@@ -1,0 +1,39 @@
+name: Something does not work
+description: A game shows an error, plays a wrong move, or the app does not start.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Which game, what you did, what you expected, and what the screen showed. Give the exact words of an error.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Games version
+      description: The name of the zip you installed, or the commit you built.
+      placeholder: gamespaper-0.1.0-arm64.zip
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Tablet and OS version
+      description: Settings, Help, About.
+      placeholder: reMarkable Paper Pro, 3.27.3
+    validations:
+      required: true
+  - type: input
+    id: appload
+    attributes:
+      label: xovi and AppLoad versions
+      description: If you know them.
+  - type: textarea
+    id: check
+    attributes:
+      label: What the self-check prints
+      description: |
+        On the tablet: `/home/root/xovi/exthome/appload/gamespaper/backend/entry --check`.
+      render: text

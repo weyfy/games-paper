@@ -1,0 +1,14 @@
+# The games of the app, in the order of its list: one folder name of games/ per line.
+# To remove a game: delete its line here and its folder games/<id>/, then run ./build.sh.
+chess
+sudoku
+nonogram
+bridges
+fourrow
+dots
+goban
+words
+letters
+patience
+fifteen
+pentest

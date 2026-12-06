@@ -1,0 +1,9 @@
+singleton Prefs Prefs.qml
+singleton Theme Theme.qml
+Btn Btn.qml
+Label Label.qml
+Ink Ink.qml
+Bar Bar.qml
+Choice Choice.qml
+Sheet Sheet.qml
+ListPage ListPage.qml

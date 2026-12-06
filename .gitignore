@@ -1,0 +1,3 @@
+dist/
+helper/registry_gen.go
+application.qrc

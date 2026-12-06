@@ -1,0 +1,3 @@
+# The art tools: the build tools image (tools/Dockerfile) plus librsvg, to draw SVG pieces as PNG (tools/make-art.sh).
+FROM gamespaper-tools
+RUN apt-get update && apt-get install -y --no-install-recommends librsvg2-bin && rm -rf /var/lib/apt/lists/*

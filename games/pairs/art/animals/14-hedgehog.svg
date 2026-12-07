@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A hedgehog walking to the left: a spiky back, a pointed nose. -->
+<path fill="#606060" d="M30 44L26 30L38 36L40 20L50 32L58 16L64 32L74 22L74 38L86 34L80 48L92 52L82 60L90 70L78 70L80 78H36C30 70 28 56 30 44Z"/>
+<path fill="#e9c98b" d="M36 44C26 44 18 52 10 62C8 66 10 70 14 70C24 72 32 76 40 78C46 70 46 52 36 44Z"/>
+<circle cx="8" cy="64" r="4" fill="#000" stroke="none"/>
+<circle cx="26" cy="56" r="3.5" fill="#000" stroke="none"/>
+<path fill="#e9c98b" d="M38 78V86H48V78ZM62 78V86H72V78Z" stroke-width="3"/>
+<path stroke="#d8d8d8" stroke-width="3" d="M50 46L56 54M62 40L68 48M58 60L64 68M70 56L76 62"/>
+</svg>

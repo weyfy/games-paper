@@ -127,8 +127,10 @@ Item {
         y: page.land ? bar.height + page.m : hand.y + hand.height + Math.round(60 * page.u)
         spacing: page.m
         Repeater {
-            model: page.v ? page.v.room : []
+            id: rep1; readonly property var items: page.v ? page.v.room : []
+            model: items.length
             Item {
+                readonly property var modelData: rep1.items[index]
                 id: placeItem
                 readonly property bool here: modelData.card >= 0
                 width: page.cw; height: page.ch + page.badgeH + Math.round(14 * page.u)
@@ -200,8 +202,10 @@ Item {
             width: parent.width
             spacing: Math.round(20 * page.u)
             Repeater {
-                model: page.chosen ? page.chosen.ways : []
+                id: rep2; readonly property var items: page.chosen ? page.chosen.ways : []
+                model: items.length
                 Btn {
+                    readonly property var modelData: rep2.items[index]
                     u: page.u; text: modelData.label; strong: index === 0
                     onClicked: page.app.act({ card: page.sel, way: modelData.way })
                 }
@@ -252,8 +256,10 @@ Item {
             font.pixelSize: Math.round(Theme.body * page.u); text: "No run has ended yet."
         }
         Repeater {
-            model: page.v ? page.v.hall : []
+            id: rep3; readonly property var items: page.v ? page.v.hall : []
+            model: items.length
             Row {
+                readonly property var modelData: rep3.items[index]
                 spacing: Math.round(20 * page.u)
                 Rectangle {
                     width: Math.round(56 * page.u); height: width; radius: width / 2; antialiasing: true

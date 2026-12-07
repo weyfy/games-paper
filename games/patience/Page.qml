@@ -135,8 +135,10 @@ Item {
         x: page.colX(1); y: page.y0; width: page.cw * 1.8; height: page.ch
         readonly property int fan: Math.round(page.cw * 0.32)
         Repeater {
-            model: page.v ? page.v.waste : []
+            id: rep1; readonly property var items: page.v ? page.v.waste : []
+            model: items.length
             Card {
+                readonly property var modelData: rep1.items[index]
                 x: index * waste.fan; width: page.cw; height: page.ch; u: page.u; c: modelData
                 picked: page.picked("w", index, page.v.waste.length) && index === page.v.waste.length - 1
                 frame: page.frameOf("w", index, page.v.waste.length)
@@ -191,8 +193,10 @@ Item {
                 Label { anchors.centerIn: parent; text: "K"; color: Theme.ink; font.pixelSize: Math.round(page.ch * 0.25) }
             }
             Repeater {
-                model: pile.cards
+                id: rep2; readonly property var items: pile.cards
+                model: items.length
                 Card {
+                    readonly property var modelData: rep2.items[index]
                     y: page.cardY(pile.i, index); width: page.cw; height: page.ch; u: page.u
                     c: modelData; up: index >= pile.down
                     picked: page.picked("t" + pile.i, index, pile.cards.length)
@@ -212,8 +216,9 @@ Item {
 
     // Frames: the places that take the chosen cards (blue), the hint's place (green), the place under a drag (black).
     Repeater {
-        model: page.targetPlaces
-        PlaceFrame { place: modelData; colour: page.app.calm ? Theme.target : Theme.pressed }
+        id: rep3; readonly property var items: page.targetPlaces
+        model: items.length
+        PlaceFrame { readonly property var modelData: rep3.items[index]; place: modelData; colour: page.app.calm ? Theme.target : Theme.pressed }
     }
     PlaceFrame { place: page.hint && page.hint.from !== "s" ? page.hint.to : ""; colour: Theme.good }
     PlaceFrame { place: page.dragging ? page.hoverPlace : ""; colour: Theme.pressed; heavy: true }

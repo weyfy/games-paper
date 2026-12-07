@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A pig's face: round snout, floppy ears. -->
+<path fill="#ffc0cb" d="M18 34L12 10L38 20ZM78 34L84 10L58 20Z"/>
+<circle cx="48" cy="52" r="34" fill="#ffc0cb"/>
+<path fill="#b33e39" stroke="none" d="M20 26L18 16L30 21ZM76 26L78 16L66 21Z"/>
+<circle cx="35" cy="42" r="4.5" fill="#000" stroke="none"/>
+<circle cx="61" cy="42" r="4.5" fill="#000" stroke="none"/>
+<circle cx="36.5" cy="40.5" r="1.5" fill="#fff" stroke="none"/>
+<circle cx="62.5" cy="40.5" r="1.5" fill="#fff" stroke="none"/>
+<ellipse cx="48" cy="60" rx="17" ry="12" fill="#fff"/>
+<ellipse cx="41" cy="60" rx="3.5" ry="5" fill="#000" stroke="none"/>
+<ellipse cx="55" cy="60" rx="3.5" ry="5" fill="#000" stroke="none"/>
+<path stroke-width="3" d="M40 78Q48 82 56 78"/>
+<ellipse cx="24" cy="62" rx="5" ry="3.5" fill="#b33e39" stroke="none"/>
+<ellipse cx="72" cy="62" rx="5" ry="3.5" fill="#b33e39" stroke="none"/>
+</svg>

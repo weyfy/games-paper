@@ -26,8 +26,10 @@ Item {
         anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
         spacing: Math.round(16 * b.u)
         Repeater {
-            model: b.names.length === 2 ? [b.seat, 1 - b.seat] : []
+            id: rep1; readonly property var items: b.names.length === 2 ? [b.seat, 1 - b.seat] : []
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep1.items[index]
                 id: pill
                 readonly property int at: modelData
                 readonly property bool current: b.now === at

@@ -61,8 +61,10 @@ Item {
         strip: Math.round(140 * page.u)
 
         Repeater {
-            model: page.players
+            id: rep1; readonly property var items: page.players
+            model: items.length
             SeatBand {
+                readonly property var modelData: rep1.items[index]
                 app: page.app
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: page.slotOf(index)
@@ -233,8 +235,10 @@ Item {
                 }
                 // The heads: each player's colour and sign.
                 Repeater {
-                    model: page.players
+                    id: rep2; readonly property var items: page.players
+                    model: items.length
                     Rectangle {
+                        readonly property var modelData: rep2.items[index]
                         x: sheet.nameW + index * sheet.cw; y: 0; width: sheet.cw + Theme.line; height: sheet.rh + Theme.line
                         color: Theme.seatFill(modelData.colour)
                         border.width: page.v && page.v.turn === index && !page.v.over ? Theme.outline : Theme.line
@@ -249,8 +253,10 @@ Item {
                     }
                 }
                 Repeater {
-                    model: sheet.lines
+                    id: rep3; readonly property var items: sheet.lines
+                    model: items.length
                     Item {
+                        readonly property var modelData: rep3.items[index]
                         readonly property int i: index
                         readonly property bool sum: i >= 12
                         x: 0; y: (i + 1) * sheet.rh
@@ -268,8 +274,10 @@ Item {
                             }
                         }
                         Repeater {
-                            model: page.players
+                            id: rep4; readonly property var items: page.players
+                            model: items.length
                             Rectangle {
+                                readonly property var modelData: rep4.items[index]
                                 readonly property bool last: !!page.v && page.v.last.length === 2 && page.v.last[0] === index && page.v.last[1] === i
                                 x: sheet.nameW + index * sheet.cw
                                 width: sheet.cw + Theme.line; height: sheet.rh + Theme.line

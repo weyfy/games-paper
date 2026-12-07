@@ -48,6 +48,8 @@ What Games does with this:
 - 80 ms after the finger lifts, the marks turn into their colour, and the screen's normal mode draws them in colour.
 - Only the changed items are drawn again. Games never asks for a full-screen colour refresh for one move.
   **Redraw** in the bar is the only full refresh, and the user asks for it.
+- A card, a die or a tile that shows a new picture in the same place draws from black once, so no ghost
+  stays (docs/refresh.md).
 - The colour test page and the colour setting do not change the refresh mode.
 
 ## The palette

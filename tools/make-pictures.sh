@@ -5,6 +5,8 @@
 #   games/<id>/tile-<size>-grey.png     the same in 16 greys, for Colour: off
 #   games/<id>/tile.sha256              the sha256 of tile.svg that the PNG files were drawn from
 #   shell/pics/colours-*.png            the colour test page's picture, from tools/pics/colours.svg
+#   games/pairs/art/<set>/<n>-<size>[-grey].png   the Pairs card pictures at the sizes the cards show them
+#                                       (152 184 232 280); their hash: games/pairs/art/<set>.sha256
 #                                       (its hash: tools/pics/colours.sha256)
 #   room/web/pics/<id>.svg              a copy of each source for the room's browser page
 #   docs/screenshots/pictures.png       a sheet of all pictures at 96 and 240 px, colour and grey
@@ -43,6 +45,10 @@ if [ "$MODE" != sheet ]; then
   done
   draw tools/pics/colours.svg shell/pics/colours
   (cd tools/pics && sha256sum colours.svg > colours.sha256)
+  for d in games/pairs/art/*/; do
+    for f in "$d"*.svg; do sizes="152 184 232 280" draw "$f" "${f%.svg}"; done
+    (cd "$d" && sha256sum *.svg > "../$(basename "$d").sha256")
+  done
 fi
 # The sheet: four blocks, each with every picture and its name: 240 colour, 240 grey, 96 colour, 96 grey.
 font=shell/fonts/Inter-Regular.ttf
@@ -70,5 +76,5 @@ convert -background white "$t/title-a.png" "$t/block-240-colour.png" "$t/title-b
 strip docs/screenshots/pictures.png
 rm -rf "$t"
 '
-[ "${1:-}" = sheet ] || du -cb games/*/tile-*.png shell/pics/*.png | tail -1 | awk '{print "PNG files: " $1 " bytes"}'
+[ "${1:-}" = sheet ] || du -cb games/*/tile-*.png shell/pics/*.png games/pairs/art/*/*.png | tail -1 | awk '{print "PNG files: " $1 " bytes"}'
 echo docs/screenshots/pictures.png

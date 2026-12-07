@@ -109,8 +109,9 @@ Item {
                 }
             }
             Repeater {
-                model: page.phase !== "play" && page.v ? page.v.theirDice : []
-                DieFace { size: Math.round(110 * page.u); value: modelData; held: modelData === page.face }
+                id: rep1; readonly property var items: page.phase !== "play" && page.v ? page.v.theirDice : []
+                model: items.length
+                DieFace { readonly property var modelData: rep1.items[index]; size: Math.round(110 * page.u); value: modelData; held: modelData === page.face }
             }
         }
     }
@@ -143,8 +144,10 @@ Item {
             text: "Before that:"
         }
         Repeater {
-            model: page.bids.length > 1 ? page.bids.slice(Math.max(0, page.bids.length - 6), page.bids.length - 1).reverse() : []
+            id: rep2; readonly property var items: page.bids.length > 1 ? page.bids.slice(Math.max(0, page.bids.length - 6), page.bids.length - 1).reverse() : []
+            model: items.length
             Row {
+                readonly property var modelData: rep2.items[index]
                 spacing: Math.round(16 * page.u)
                 Label {
                     width: Math.round(220 * page.u); anchors.verticalCenter: parent.verticalCenter
@@ -262,8 +265,9 @@ Item {
         Row {
             spacing: Math.round(28 * page.u)
             Repeater {
-                model: page.v && page.v.myDice ? page.v.myDice : []
-                DieFace { size: Math.round(170 * page.u); value: modelData; held: page.face > 0 && modelData === page.face }
+                id: rep3; readonly property var items: page.v && page.v.myDice ? page.v.myDice : []
+                model: items.length
+                DieFace { readonly property var modelData: rep3.items[index]; size: Math.round(170 * page.u); value: modelData; held: page.face > 0 && modelData === page.face }
             }
         }
     }

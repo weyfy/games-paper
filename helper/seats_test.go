@@ -13,7 +13,8 @@ import (
 // defaults they took the default side and colour and the game started. Seats that say everything start, and
 // "{}" still gives the defaults. A new game with seats must join the list: the test finds them by their source.
 func TestSeatsComeOnlyFromTheOptions(t *testing.T) {
-	withSeats := map[string]bool{"snakes": true, "pairs": true, "ludo": true, "yacht": true, "backgammon": true, "market": true}
+	withSeats := map[string]bool{"snakes": true, "pairs": true, "ludo": true, "yacht": true, "backgammon": true, "market": true,
+		"tenthousand": true, "pig": true, "hundred": true, "ship": true, "shutbox": true}
 	rnd := rand.New(rand.NewPCG(1, 2))
 	found := 0
 	for _, d := range registry() {
@@ -21,7 +22,7 @@ func TestSeatsComeOnlyFromTheOptions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		uses := strings.Contains(string(src), "[]table.Player")
+		uses := strings.Contains(string(src), "[]table.Player") || strings.Contains(string(src), "dicecore.") // the dice games: dicecore.Setup
 		if uses != withSeats[d.ID] {
 			t.Errorf("%s: seats %v, but the list says %v; add it to this test", d.ID, uses, withSeats[d.ID])
 		}

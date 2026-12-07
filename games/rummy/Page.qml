@@ -206,8 +206,10 @@ CardTable {
                 width: table.width
                 spacing: Math.round(18 * t.u)
                 Repeater {
-                    model: t.vv.melds || []
+                    id: rep1; readonly property var items: t.vv.melds || []
+                    model: items.length
                     Rectangle {
+                        readonly property var modelData: rep1.items[index]
                         id: meld
                         readonly property var cs: modelData
                         readonly property bool mine: !!(t.vv.meldMine || [])[index]
@@ -220,8 +222,9 @@ CardTable {
                         border.width: fit || meldTap.pressed ? Theme.outline * 3 : Theme.line
                         border.color: fit ? Theme.target : Theme.ink
                         Repeater {
-                            model: meld.cs
-                            Card { u: t.u; x: Math.round(10 * t.u) + index * meld.step; y: Math.round(10 * t.u); width: table.mw; height: table.mh; face: modelData }
+                            id: rep2; readonly property var items: meld.cs
+                            model: items.length
+                            Card { readonly property var modelData: rep2.items[index]; u: t.u; x: Math.round(10 * t.u) + index * meld.step; y: Math.round(10 * t.u); width: table.mw; height: table.mh; face: modelData }
                         }
                         Label {
                             x: Math.round(10 * t.u); y: table.mh + Math.round(14 * t.u)

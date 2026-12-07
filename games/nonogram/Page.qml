@@ -55,8 +55,10 @@ Item {
                 y: page.clueH - height - Math.round(6 * page.u)
                 readonly property bool ok: page.v.colOk[index]
                 Repeater {
-                    model: page.v.cols[index].length ? page.v.cols[index] : [0]
+                    id: rep1; readonly property var items: page.v.cols[index].length ? page.v.cols[index] : [0]
+                    model: items.length
                     Rectangle {
+                        readonly property var modelData: rep1.items[index]
                         width: page.cell; height: Math.round(page.k * page.cell)
                         color: parent.ok ? Theme.goodFill : "transparent"
                         Label {
@@ -78,8 +80,10 @@ Item {
                 x: page.clueW - width - Math.round(6 * page.u)
                 readonly property bool ok: page.v.rowOk[index]
                 Repeater {
-                    model: page.v.rows[index].length ? page.v.rows[index] : [0]
+                    id: rep2; readonly property var items: page.v.rows[index].length ? page.v.rows[index] : [0]
+                    model: items.length
                     Rectangle {
+                        readonly property var modelData: rep2.items[index]
                         height: page.cell; width: Math.round(page.k * page.cell)
                         color: parent.ok ? Theme.goodFill : "transparent"
                         Label {

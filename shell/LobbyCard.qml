@@ -79,14 +79,16 @@ Rectangle {
             visible: lc.st === "on" && lc.others.length > 0
             width: parent.width; spacing: Math.round(16 * lc.u)
             Repeater {
-                model: lc.others.slice(0, 2)
-                Chip { u: lc.u; name: modelData.name; sign: modelData.sign; away: modelData.state === "away" || modelData.old !== "" }
+                id: rep1; readonly property var items: lc.others.slice(0, 2)
+                model: items.length
+                Chip { readonly property var modelData: rep1.items[index]; u: lc.u; name: modelData.name; sign: modelData.sign; away: modelData.state === "away" || modelData.old !== "" }
             }
             Chip { u: lc.u; visible: lc.others.length > 2; more: lc.others.length - 2 }
         }
         Repeater {
-            model: lc.lines
-            Label { width: col.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * lc.u); text: modelData }
+            id: rep2; readonly property var items: lc.lines
+            model: items.length
+            Label { readonly property var modelData: rep2.items[index]; width: col.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * lc.u); text: modelData }
         }
         Row {
             visible: lc.waiting !== ""

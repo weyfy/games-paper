@@ -52,5 +52,20 @@ PNG files were drawn; the export that makes the public copy fails when a picture
 file of a listed game is missing from its copy, and when a PNG holds metadata. The tool also copies each source to `room/web/pics/<id>.svg` for the room, and draws the
 sheet `docs/screenshots/pictures.png` with every picture at 96 and 240 px, in colour and grey.
 
+## The Pairs cards
+
+Pairs shows its own card art: `games/pairs/art/<set>/<nn>-<name>.svg`, one animal per picture in the helper's
+order, and `back.svg` for the card back. The set `animals` has 18 (a cat, a rabbit, an owl, a fish, a snail, a
+turtle, a ladybird, a bee, a butterfly, a frog, a mouse, an elephant, a duck, a pig, a hedgehog, a whale, a crab
+and a sheep). They follow the family rules above, with these additions:
+
+- The animal fills about 80 of the 96: it is the whole card face.
+- Each animal has an outline of its own (ears, shell, wings, legs), so two animals never differ by colour only.
+- Flat fills from the palette, no gradient; eyes are ink dots of radius 3 or more, no line thinner than 4.
+
+`tools/make-pictures.sh` draws them at the four sizes a card shows (152, 184, 232 and 280 px), in colour and grey;
+the page shows the largest that fits the card, unscaled. `games/pairs/art/<set>.sha256` holds the sources' hashes,
+and `games/pairs/art_test.go` fails when an animal, a size or a hash is missing or old.
+
 To add or change a picture: draw `games/<id>/tile.svg` by these rules, run `tools/make-pictures.sh sheet` and
 look at the sheet, then run `tools/make-pictures.sh` and commit the results.

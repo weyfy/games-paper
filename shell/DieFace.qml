@@ -1,7 +1,7 @@
 import QtQuick
 
 // One die with its pips. `value` 0 is an empty place. `pressed` draws it black at once; `held` frames a die that
-// stays (a kept die), `chosen` fills it as a choice.
+// stays (a kept die), `chosen` fills it as a choice. A new value draws from black once (Clean).
 Rectangle {
     id: d
     property int value: 0
@@ -26,4 +26,6 @@ Rectangle {
             color: d.pressed ? Theme.paper : Theme.ink
         }
     }
+    // A new face (a roll) draws from black, so no ghost of the old pips stays (docs/refresh.md).
+    Clean { look: String(d.value) }
 }

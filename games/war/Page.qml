@@ -100,8 +100,9 @@ CardTable {
                 x: table.pad; anchors.verticalCenter: parent.verticalCenter
                 spacing: -Math.round(table.cw * 0.45)
                 Repeater {
-                    model: side.up
-                    Card { required property var modelData; u: t.u; width: table.cw; height: table.ch; face: modelData }
+                    id: rep1; readonly property var items: side.up
+                    model: items.length
+                    Card { readonly property var modelData: rep1.items[index]; u: t.u; width: table.cw; height: table.ch; face: modelData }
                 }
             }
             Label {

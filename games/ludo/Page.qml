@@ -52,8 +52,10 @@ Item {
 
             // The four yards: a frame in the corner of each side, in that player's light colour.
             Repeater {
-                model: page.v ? page.v.yards : []
+                id: rep1; readonly property var items: page.v ? page.v.yards : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep1.items[index]
                     readonly property int who: page.playerAt(["near", "left", "far", "right"][index])
                     readonly property var cs: modelData
                     x: Math.round(Math.min(board.cx(cs[0]), board.cx(cs[3])) - board.cell * 0.46)
@@ -66,8 +68,10 @@ Item {
             }
             // The last move: a square under the field it came from and the field it went to.
             Repeater {
-                model: page.v && page.v.last.length === 3 ? [page.v.last[1], page.v.last[2]] : []
+                id: rep2; readonly property var items: page.v && page.v.last.length === 3 ? [page.v.last[1], page.v.last[2]] : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep2.items[index]
                     x: Math.round(board.cx(modelData) - width / 2); y: Math.round(board.cy(modelData) - height / 2)
                     width: Math.round(board.cell * 0.98); height: width
                     color: index === 1 ? Theme.lastFill : "transparent"
@@ -76,8 +80,10 @@ Item {
             }
             // The fields: the ring, each start field in its player's colour, the home rows.
             Repeater {
-                model: page.v ? page.v.ring : []
+                id: rep3; readonly property var items: page.v ? page.v.ring : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep3.items[index]
                     readonly property int who: index % 10 === 0 ? page.playerAt(["near", "left", "far", "right"][index / 10]) : -1
                     x: Math.round(board.cx(modelData) - width / 2); y: Math.round(board.cy(modelData) - height / 2)
                     width: Math.round(board.cell * 0.82); height: width; radius: width / 2; antialiasing: true
@@ -93,8 +99,10 @@ Item {
                 }
             }
             Repeater {
-                model: page.v ? [].concat(page.v.homes[0], page.v.homes[1], page.v.homes[2], page.v.homes[3]) : []
+                id: rep4; readonly property var items: page.v ? [].concat(page.v.homes[0], page.v.homes[1], page.v.homes[2], page.v.homes[3]) : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep4.items[index]
                     readonly property int who: page.playerAt(["near", "left", "far", "right"][Math.floor(index / 4)])
                     x: Math.round(board.cx(modelData) - width / 2); y: Math.round(board.cy(modelData) - height / 2)
                     width: Math.round(board.cell * 0.82); height: width; radius: Math.round(width * 0.18); antialiasing: true
@@ -109,8 +117,10 @@ Item {
                 }
             }
             Repeater { // the empty yard places
-                model: page.v ? [].concat(page.v.yards[0], page.v.yards[1], page.v.yards[2], page.v.yards[3]) : []
+                id: rep5; readonly property var items: page.v ? [].concat(page.v.yards[0], page.v.yards[1], page.v.yards[2], page.v.yards[3]) : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep5.items[index]
                     x: Math.round(board.cx(modelData) - width / 2); y: Math.round(board.cy(modelData) - height / 2)
                     width: Math.round(board.cell * 0.82); height: width; radius: width / 2; antialiasing: true
                     color: Theme.paper; border.width: Math.max(3, Math.round(board.cell * 0.04)); border.color: Theme.ink
@@ -133,11 +143,15 @@ Item {
             }
             // The pieces.
             Repeater {
-                model: page.players
+                id: rep6; readonly property var items: page.players
+                model: items.length
                 Repeater {
+                    readonly property var modelData: rep6.items[index]
                     readonly property int who: index
-                    model: modelData.pieces
+                    id: rep7; readonly property var items: modelData.pieces
+                    model: items.length
                     Piece {
+                        readonly property var modelData: rep7.items[index]
                         z: 2
                         x: Math.round(board.cx(modelData.cell) - width / 2); y: Math.round(board.cy(modelData.cell) - height / 2)
                         size: board.cell; seat: page.players[who].colour
@@ -174,8 +188,10 @@ Item {
 
         // One band per player at the player's side.
         Repeater {
-            model: page.players
+            id: rep8; readonly property var items: page.players
+            model: items.length
             SeatBand {
+                readonly property var modelData: rep8.items[index]
                 app: page.app
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: area.slot(modelData.side, 0, 1, Math.round(8 * page.u), Math.round(114 * page.u))

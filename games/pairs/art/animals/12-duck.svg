@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A white duck on the water, facing right. -->
+<g stroke-width="8" fill="#000">
+<path d="M8 34C14 44 22 48 32 46C44 44 58 44 68 44C80 46 88 54 84 64C80 74 66 78 48 78C30 78 14 70 12 58C10 50 10 44 8 34Z"/>
+<path d="M54 50C50 40 52 30 58 26L72 28C72 36 72 42 74 48Z"/>
+<circle cx="64" cy="24" r="14"/>
+</g>
+<g fill="#fff" stroke="none">
+<path d="M8 34C14 44 22 48 32 46C44 44 58 44 68 44C80 46 88 54 84 64C80 74 66 78 48 78C30 78 14 70 12 58C10 50 10 44 8 34Z"/>
+<path d="M54 50C50 40 52 30 58 26L72 28C72 36 72 42 74 48Z"/>
+<circle cx="64" cy="24" r="14"/>
+</g>
+<path fill="#f7e851" d="M74 22C82 20 90 22 92 26C88 31 80 32 74 30Z"/>
+<circle cx="66" cy="20" r="3.5" fill="#000" stroke="none"/>
+<path stroke-width="3" d="M26 56C36 68 54 68 62 56C52 60 38 60 26 56Z" fill="#d8d8d8"/>
+<path stroke="#4e69c9" stroke-width="5" d="M6 86Q14 80 22 86T38 86T54 86T70 86T86 86"/>
+</svg>

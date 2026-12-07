@@ -98,4 +98,6 @@ Rectangle {
         color: Theme.select
         Label { anchors.centerIn: parent; text: "✓"; color: Theme.paper; font.bold: true; font.pixelSize: Math.round(parent.height * 0.8) }
     }
+    // A new face in the same place (a pile, a hand that closes up) draws from black once (docs/refresh.md).
+    Clean { look: card.face }
 }

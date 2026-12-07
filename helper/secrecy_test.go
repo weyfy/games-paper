@@ -26,7 +26,8 @@ import (
 
 // openGames have no hidden state: the whole board shows on both sides.
 var openGames = map[string]bool{"chess": true, "fourrow": true, "dots": true, "goban": true, "mill": true, "draughts": true,
-	"reversi": true, "mancala": true, "fiverow": true, "market": true}
+	"reversi": true, "mancala": true, "fiverow": true, "market": true,
+	"tenthousand": true, "pig": true, "hundred": true, "ship": true, "shutbox": true}
 
 type hiddenCase struct {
 	opts   []string

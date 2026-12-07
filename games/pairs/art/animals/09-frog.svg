@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A frog's face: eyes on top, a wide smile. -->
+<path fill="#a1d87d" d="M12 62C12 44 26 38 30 38C26 30 28 18 38 16C46 14 50 22 48 30C46 22 52 14 60 16C70 18 70 30 66 38C70 38 84 44 84 62C84 78 68 86 48 86C28 86 12 78 12 62Z"/>
+<circle cx="37" cy="27" r="9" fill="#fff" stroke-width="3"/>
+<circle cx="59" cy="27" r="9" fill="#fff" stroke-width="3"/>
+<circle cx="38" cy="28" r="4.5" fill="#000" stroke="none"/>
+<circle cx="58" cy="28" r="4.5" fill="#000" stroke="none"/>
+<path fill="#278034" stroke="none" d="M20 70a4 4 0 1 0 0.1 0ZM76 70a4 4 0 1 0 0.1 0ZM30 50a3 3 0 1 0 0.1 0ZM66 50a3 3 0 1 0 0.1 0Z"/>
+<path fill="#ffc0cb" d="M24 58Q48 82 72 58Q48 70 24 58Z"/>
+<path stroke-width="3" d="M43 48v2M53 48v2"/>
+</svg>

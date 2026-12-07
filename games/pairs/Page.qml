@@ -1,10 +1,16 @@
 import QtQuick
 import "../../shell"
 
-// Pairs. The tablet lies in the middle of the table with the cards face down; each player sits at a side.
-// A tap turns a card. A pair goes to the player, who turns again; a miss stays face up for all to see until
-// the next card is turned. Taken cards leave an empty place with the sign of the player who took them; the
-// last pair taken stays face up on the last-move fill.
+// Pairs. The tablet lies in the middle of the table with the cards face down on a wooden table; each player sits
+// at a side. A tap turns a card. A pair goes to the player, who turns again; a miss stays face up for all to see
+// until the next card is turned. A taken pair stays on the table, face up on the taker's colour with the taker's
+// sign; the last pair taken lies on the last-move fill.
+//
+// The screen (docs/refresh.md): the card Repeater counts the cards and each card reads its own entry, so a new
+// view redraws only the cards that changed. A card the finger presses turns black and stays black until the
+// helper's answer is on screen, so its face draws from black, with no ghost. A press while a miss is on show
+// blackens the two miss cards too. A card that changes by itself (the tablet turns it, undo) gets one black
+// step (Clean.qml).
 Item {
     id: page
     property var app
@@ -12,6 +18,17 @@ Item {
     readonly property var v: app.view
     readonly property var players: v ? v.players : []
     readonly property bool personTurns: !!v && !v.over && players.length > v.turn && !players[v.turn].tablet && !app.thinking
+    // The pictures, in the helper's order (games/pairs/art/animals/<nn>-<name>.svg).
+    readonly property var names: ["cat", "rabbit", "owl", "fish", "snail", "turtle", "ladybird", "bee", "butterfly",
+        "frog", "mouse", "elephant", "duck", "pig", "hedgehog", "whale", "crab", "sheep"]
+    readonly property string set: "animals"
+    // The cards face up now; two of them are a miss on show.
+    readonly property var upCards: v ? v.cards.map((c, i) => c.up ? i : -1).filter(i => i >= 0) : []
+    readonly property bool missOn: upCards.length === 2
+    // The cards that wait black for the helper's answer to a tap.
+    property var pend: []
+    onVChanged: { pend = []; pendMax.stop() }
+    Timer { id: pendMax; interval: 2000; onTriggered: page.pend = [] } // no answer (an error): show the cards again
 
     // The helper writes {0}, {1} … for the players; the screen puts in the colour (or with colour off the sign).
     function say(t) {
@@ -21,6 +38,11 @@ Item {
         if (!v || !v.over) return ""
         if (v.winners.length === 1) return say("{" + v.winners[0] + "}") + " wins"
         return v.winners.map(w => say("{" + w + "}")).join(" and ") + " share the win"
+    }
+    // The picture file of picture k at a drawn size: art/<set>/<nn>-<name>-<size>[-grey].png.
+    function art(k, size) {
+        const name = k < 0 ? "back" : (k < 10 ? "0" : "") + k + "-" + names[k]
+        return "art/" + set + "/" + name + "-" + size + (Theme.on ? "" : "-grey") + ".png"
     }
 
     Bar {
@@ -37,51 +59,84 @@ Item {
         sides: page.players.map(p => p.side)
         strip: Math.round(140 * page.u)
 
+        // The table under the cards.
+        Rectangle {
+            x: board.x; y: board.y; width: board.width; height: board.height
+            radius: board.gap * 2; antialiasing: true
+            color: Theme.tableBoard
+            border.width: Theme.on ? 0 : Theme.line; border.color: Theme.grey2
+        }
+
         Item {
             id: board
             readonly property int cols: page.v ? page.v.cols : 4
             readonly property int rows: page.v ? page.v.rows : 4
             readonly property int cw: Math.floor(area.boardSize / cols)
             readonly property int ch: Math.floor(area.boardSize / rows)
-            readonly property int gap: Math.max(8, Math.round(Math.min(cw, ch) * 0.07))
+            readonly property int gap: Math.max(12, Math.round(Math.min(cw, ch) * 0.08))
+            readonly property int cardW: cw - gap
+            readonly property int cardH: ch - gap
+            // The pictures are drawn at these sizes (tools/make-pictures.sh): the largest that fits shows, unscaled.
+            readonly property int picSize: {
+                const room = Math.min(cardW, cardH) * 0.84
+                for (const s of [280, 232, 184, 152]) if (s <= room) return s
+                return 152
+            }
             x: area.bx + Math.floor((area.boardSize - cols * cw) / 2); y: area.by + Math.floor((area.boardSize - rows * ch) / 2)
             width: cols * cw; height: rows * ch
 
             Repeater {
-                model: page.v ? page.v.cards : []
+                // A count, not the list: the cards stay when a view comes, and only a changed card draws again.
+                model: page.v ? page.v.cards.length : 0
                 Rectangle {
                     id: cardBox
-                    readonly property bool last: page.v.last.indexOf(index) >= 0
-                    readonly property bool shown: modelData.up || last
-                    readonly property bool down: tap.pressed && tap.k === index
+                    readonly property var card: page.v && index < page.v.cards.length ? page.v.cards[index] : ({ pic: -1, taken: -1, up: false, can: false })
+                    readonly property bool last: !!page.v && page.v.last.indexOf(index) >= 0
+                    readonly property bool taken: card.taken >= 0
+                    readonly property bool miss: card.up && page.missOn // white with the thick frame, as a card in play
+                    readonly property bool faceUp: card.pic >= 0
+                    readonly property bool black: (tap.pressed && tap.k >= 0 && (tap.k === index || miss)) || page.pend.indexOf(index) >= 0
                     x: (index % board.cols) * board.cw + Math.floor(board.gap / 2)
                     y: Math.floor(index / board.cols) * board.ch + Math.floor(board.gap / 2)
-                    width: board.cw - board.gap; height: board.ch - board.gap
-                    radius: Math.round(Math.min(width, height) * 0.1); antialiasing: true
-                    color: down ? Theme.pressed : last ? Theme.lastFill : modelData.taken >= 0 || shown ? Theme.paper : Theme.cardBack
-                    border.color: modelData.taken >= 0 && !last ? Theme.grey2 : Theme.ink
-                    border.width: modelData.up ? Math.max(6, Math.round(width * 0.04)) : Theme.outline
-                    // The back: a paper frame inside the card's colour.
+                    width: board.cardW; height: board.cardH
+                    radius: Math.round(Math.min(width, height) * 0.09); antialiasing: true
+                    color: !faceUp ? Theme.cardBack
+                        : card.up ? Theme.paper
+                        : last ? Theme.lastFill
+                        : taken ? Theme.seatFill(page.players[card.taken].colour)
+                        : Theme.paper
+                    border.color: taken && !last ? (Theme.on ? Theme.ink : Theme.grey2) : Theme.ink
+                    border.width: card.up || last ? Math.max(6, Math.round(Math.min(width, height) * 0.035)) : Theme.outline
+                    // The back: a paper frame inside the card's colour, the emblem in the middle.
                     Rectangle {
-                        visible: modelData.pic < 0 && !cardBox.down
-                        anchors.fill: parent; anchors.margins: Math.round(Math.min(parent.width, parent.height) * 0.1)
+                        visible: !cardBox.faceUp
+                        anchors.fill: parent; anchors.margins: Math.round(Math.min(parent.width, parent.height) * 0.08)
                         radius: Math.round(Math.min(width, height) * 0.08); antialiasing: true
                         color: "transparent"; border.width: Theme.outline; border.color: Theme.paper
                     }
-                    Picture {
-                        visible: cardBox.shown
-                        anchors.centerIn: parent
-                        width: Math.round(Math.min(parent.width, parent.height) * 0.78); height: width
-                        kind: Math.max(0, modelData.pic)
+                    Image {
+                        readonly property int s: board.picSize
+                        x: Math.floor((cardBox.width - s) / 2); y: Math.floor((cardBox.height - s) / 2)
+                        width: s; height: s
+                        smooth: false; mipmap: false; asynchronous: false
+                        source: page.art(cardBox.card.pic, s)
                     }
-                    // A taken card: the sign of the player who took it.
-                    Sign {
-                        visible: modelData.taken >= 0 && !cardBox.last
-                        anchors.centerIn: parent
-                        width: Math.round(Math.min(parent.width, parent.height) * 0.3); height: width
-                        kind: modelData.taken >= 0 ? Theme.seatSigns[page.players[modelData.taken].colour] : "dot"
-                        colour: Theme.grey3
+                    // A taken pair: the sign of the player who took it, in the corner.
+                    Rectangle {
+                        visible: cardBox.taken
+                        readonly property int d: Math.round(Math.min(cardBox.width, cardBox.height) * 0.22)
+                        x: cardBox.width - width - Math.round(d / 4); y: Math.round(d / 4)
+                        width: d; height: d; radius: d / 2; antialiasing: true
+                        color: Theme.seatColour(cardBox.taken ? page.players[cardBox.card.taken].colour : 0)
+                        border.width: Theme.line; border.color: Theme.ink
+                        Sign {
+                            anchors.centerIn: parent
+                            width: Math.round(parent.width * 0.6); height: width
+                            kind: cardBox.taken ? Theme.seatSigns[page.players[cardBox.card.taken].colour] : "dot"
+                            colour: Theme.seatSignInk(cardBox.taken ? page.players[cardBox.card.taken].colour : 0)
+                        }
                     }
+                    Clean { look: String(cardBox.card.pic); black: cardBox.black }
                 }
             }
             MouseArea {
@@ -94,24 +149,32 @@ Item {
                     return page.v && i >= 0 && i < page.v.cards.length && page.v.cards[i].can ? i : -1
                 }
                 onPressed: (m) => k = at(m)
-                onReleased: (m) => { if (k >= 0 && at(m) === k) page.app.act({ flip: k }); k = -1 }
+                onReleased: (m) => {
+                    if (k >= 0 && at(m) === k) {
+                        page.pend = [k].concat(page.missOn ? page.upCards : [])
+                        pendMax.restart()
+                        page.app.act({ flip: k })
+                    }
+                    k = -1
+                }
                 onCanceled: k = -1
             }
         }
 
         // One band per player at the player's side.
         Repeater {
-            model: page.players
+            model: page.players.length
             SeatBand {
+                readonly property var p: page.players[index]
                 app: page.app
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
-                place: area.slot(modelData.side, 0, 1, Math.round(8 * page.u), Math.round(124 * page.u))
-                seat: modelData.colour
-                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet " + modelData.level : "")
-                score: modelData.pairs === 1 ? "1 pair" : modelData.pairs + " pairs"
+                place: area.slot(p.side, 0, 1, Math.round(8 * page.u), Math.round(124 * page.u))
+                seat: p.colour
+                name: Theme.seatName(p.colour) + (p.tablet ? " · tablet " + p.level : "")
+                score: p.pairs === 1 ? "1 pair" : p.pairs + " pairs"
                 current: mine
                 line: mine ? page.say(page.v.prompt) : ""
-                showUndo: !modelData.tablet
+                showUndo: !p.tablet
                 canUndo: !!page.v && page.v.canUndo
                 onUndo: page.app.act({ undo: true })
             }

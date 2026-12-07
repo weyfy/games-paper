@@ -131,8 +131,9 @@ CardTable {
                 spacing: Math.round(14 * t.u)
                 Label { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: table.small; text: "Last trick, " + (t.vv.lastMine ? "yours:" : (t.theirName === "The tablet" ? "the tablet's:" : t.named ? t.theirName + "'s:" : "theirs:")) }
                 Repeater {
-                    model: t.vv.lastTrick || []
-                    Card { u: t.u; width: Math.round(table.cw * 0.6); height: Math.round(table.ch * 0.6); face: modelData }
+                    id: rep1; readonly property var items: t.vv.lastTrick || []
+                    model: items.length
+                    Card { readonly property var modelData: rep1.items[index]; u: t.u; width: Math.round(table.cw * 0.6); height: Math.round(table.ch * 0.6); face: modelData }
                 }
             }
 

@@ -40,3 +40,4 @@ LobbyCard LobbyCard.qml
 NameSheet NameSheet.qml
 NumberPad NumberPad.qml
 GamePic GamePic.qml
+Clean Clean.qml

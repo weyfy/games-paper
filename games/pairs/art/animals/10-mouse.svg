@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A mouse from the side: round ear, long curly tail. -->
+<path stroke-width="4" d="M76 72C88 74 92 62 86 56C82 52 76 56 80 60"/>
+<path fill="#d8d8d8" d="M8 62C14 48 26 38 44 38C64 38 78 52 78 70C78 76 74 78 68 78H22C14 78 10 72 8 62Z"/>
+<circle cx="34" cy="36" r="14" fill="#d8d8d8"/>
+<circle cx="34" cy="36" r="8" fill="#ffc0cb" stroke="none"/>
+<circle cx="22" cy="54" r="3.5" fill="#000" stroke="none"/>
+<circle cx="8" cy="62" r="4" fill="#ffc0cb" stroke-width="3"/>
+<path stroke-width="2.5" d="M14 66L4 72M14 66L6 76"/>
+<path fill="#ffc0cb" stroke-width="3" d="M30 78Q30 84 36 84H40M56 78Q56 84 62 84H66"/>
+</svg>

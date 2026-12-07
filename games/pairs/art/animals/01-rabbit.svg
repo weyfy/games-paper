@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A white rabbit's head with long ears. -->
+<ellipse cx="36" cy="26" rx="9" ry="22" transform="rotate(-12 36 26)" fill="#fff"/>
+<ellipse cx="60" cy="26" rx="9" ry="22" transform="rotate(12 60 26)" fill="#fff"/>
+<ellipse cx="36" cy="28" rx="4" ry="14" transform="rotate(-12 36 28)" fill="#ffc0cb" stroke="none"/>
+<ellipse cx="60" cy="28" rx="4" ry="14" transform="rotate(12 60 28)" fill="#ffc0cb" stroke="none"/>
+<ellipse cx="48" cy="62" rx="28" ry="24" fill="#fff"/>
+<circle cx="38" cy="56" r="4.5" fill="#000" stroke="none"/>
+<circle cx="58" cy="56" r="4.5" fill="#000" stroke="none"/>
+<circle cx="39.5" cy="54.5" r="1.5" fill="#fff" stroke="none"/>
+<circle cx="59.5" cy="54.5" r="1.5" fill="#fff" stroke="none"/>
+<ellipse cx="30" cy="68" rx="5" ry="3.5" fill="#ffc0cb" stroke="none"/>
+<ellipse cx="66" cy="68" rx="5" ry="3.5" fill="#ffc0cb" stroke="none"/>
+<path fill="#ffc0cb" stroke-width="3" d="M44 64H52L48 69Z"/>
+<path stroke-width="3" d="M48 69V73M48 73Q44 77 40 74M48 73Q52 77 56 74"/>
+<path fill="#fff" stroke-width="3" d="M45 75H51V81H45Z"/>
+</svg>

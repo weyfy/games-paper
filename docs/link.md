@@ -175,7 +175,7 @@ Every timer and goroutine, and when it stops:
 - Anyone in the home network can make wrong codes on purpose. That changes the open codes again and again.
 - Pacing and the view check guard the tablet against a false room, not against a room that sends wrong
   moves inside the rules: the room decides the game.
-- 23 games play on two tablets (the `Ways` of their `Def` hold `kit.WayTablets`); Poker plays in the room with
+- 28 games play on two tablets (the `Ways` of their `Def` hold `kit.WayTablets`); Poker plays in the room with
   tablets and browsers.
 - Behind Docker's userland proxy, all clients may look like one address. Then the per-address limits act
   for everyone together.

@@ -126,8 +126,9 @@ Item {
             visible: page.phase === "pick" && page.drawer && !!page.v && !page.v.own
             width: parent.width; spacing: Math.round(20 * page.u)
             Repeater {
-                model: page.v && page.v.offer ? page.v.offer : []
-                Btn { u: page.u; textSize: Theme.big; text: modelData; enabled: page.free; onClicked: page.app.act({ pick: index }) }
+                id: rep1; readonly property var items: page.v && page.v.offer ? page.v.offer : []
+                model: items.length
+                Btn { readonly property var modelData: rep1.items[index]; u: page.u; textSize: Theme.big; text: modelData; enabled: page.free; onClicked: page.app.act({ pick: index }) }
             }
             Btn { u: page.u; quiet: true; text: "New words"; enabled: page.free; onClicked: page.app.act({ giveUp: true }) }
         }

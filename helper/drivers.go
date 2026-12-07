@@ -282,6 +282,58 @@ func drivers() map[string]driver {
 			return append(out, rare(r, 20, `{"undo":true}`)...)
 		}}
 
+	d["mines"] = driver{transient: []string{"hint"}, opts: []string{`{"size":"small"}`, `{"size":"medium"}`, `{"size":"large"}`},
+		keys: []string{"open", "flag", "undo", "hint"}, max: 900,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			n := num(v["w"]) * num(v["h"])
+			out := []string{`{"hint":true}`, `{"hint":true}`}
+			// The first tap makes the field: before it, Hint has nothing to go by.
+			if v["started"] != true {
+				out = append(out, fmt.Sprintf(`{"open":%d}`, r.IntN(n)))
+			}
+			out = append(out, rare(r, 3, fmt.Sprintf(`{"open":%d}`, r.IntN(n+2)-1))...)
+			out = append(out, rare(r, 4, fmt.Sprintf(`{"flag":%d}`, r.IntN(n)))...)
+			return append(out, rare(r, 10, `{"undo":true}`)...)
+		},
+		over: func(v view) bool { return v["won"] == true || v["lost"] == true }}
+
+	d["pegs"] = driver{transient: []string{"hintFrom", "hintTo"}, opts: []string{`{"board":"cross"}`},
+		keys: []string{"jump", "undo", "hint"}, max: 600,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			out := []string{fmt.Sprintf(`{"jump":{"from":%d,"to":%d}}`, r.IntN(51)-1, r.IntN(51)-1)}
+			for _, j := range arr(v, "jumps") {
+				if j, ok := j.([]any); ok && len(j) == 3 {
+					out = append(out, fmt.Sprintf(`{"jump":{"from":%d,"to":%d}}`, num(j[0]), num(j[2])))
+				}
+			}
+			out = append(out, rare(r, 6, `{"hint":true}`)...)
+			return append(out, rare(r, 10, `{"undo":true}`)...)
+		},
+		over: func(v view) bool { return v["over"] == true }}
+
+	d["knight"] = driver{transient: []string{"hint"}, opts: []string{`{"size":5}`, `{"size":6}`, `{"size":8}`},
+		keys: []string{"go", "undo", "hint"}, max: 900,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			n := num(v["size"])
+			out := []string{`{"hint":true}`, fmt.Sprintf(`{"go":%d}`, r.IntN(n*n+2)-1)}
+			for _, s := range arr(v, "next") {
+				out = append(out, fmt.Sprintf(`{"go":%d}`, num(s)))
+			}
+			return append(out, rare(r, 8, `{"undo":true}`)...)
+		},
+		over: func(v view) bool { return v["won"] == true || v["stuck"] == true }}
+
+	d["queens"] = driver{transient: []string{"hint"},
+		opts: []string{`{"size":6}`, `{"size":7}`, `{"size":8}`, `{"size":9}`, `{"size":10}`},
+		keys: []string{"tap", "undo", "hint"}, max: 900,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			n := num(v["size"])
+			out := []string{`{"hint":true}`, `{"hint":true}`, `{"hint":true}`}
+			out = append(out, rare(r, 2, fmt.Sprintf(`{"tap":%d}`, r.IntN(n*n+2)-1))...)
+			return append(out, rare(r, 8, `{"undo":true}`)...)
+		},
+		over: func(v view) bool { return v["won"] == true }}
+
 	mo, mt := boardOpts(4, `"flying":false`)
 	d["mill"] = driver{transient: []string{"hint"}, opts: mo, tablet: mt, keys: []string{"place", "move", "take", "undo", "hint"}, max: 600, over: overField,
 		cands: func(v view, r *rand.Rand, step int) []string {
@@ -498,6 +550,7 @@ func drivers() map[string]driver {
 		}}
 
 	cardGames(d, phaseOver)
+	soloGames(d)
 	return d
 }
 
@@ -624,6 +677,79 @@ func cardGames(d map[string]driver, over func(view) bool) {
 			out = append(out, rare(r, 6, `{"fold":true}`)...)
 			return append(out, rare(r, 300, `{"end":true}`)...)
 		}}
+
+	// The five dice games of games/dicecore: real dice typed in or the tablet rolls; roll, stop, and the game's
+	// own choice (Ten thousand keeps dice by index, Shut the box shuts tiles that add up to the throw).
+	diceCands := func(v view, r *rand.Rand, step int) []string {
+		n := max(1, num(v["need"]))
+		dice := make([]int, n)
+		for i := range dice {
+			dice[i] = 1 + r.IntN(6)
+		}
+		out := []string{js(map[string]any{"enter": dice}), `{"enter":[7]}`, `{"roll":true}`, `{"bank":true}`, `{"one":true}`,
+			js(map[string]any{"enter": []int{1 + r.IntN(6)}})}
+		// Ten thousand: some sets of dice that score, and one at random.
+		var scoring []int
+		for m, x := range arr(v, "takes") {
+			if num(x) > 0 {
+				scoring = append(scoring, m)
+			}
+		}
+		for k := 0; k < 4 && len(scoring) > 0; k++ {
+			m := scoring[r.IntN(len(scoring))]
+			var idx []int
+			for i := 0; i < 6; i++ {
+				if m&(1<<i) != 0 {
+					idx = append(idx, i)
+				}
+			}
+			out = append(out, js(map[string]any{"keep": idx}))
+		}
+		out = append(out, fmt.Sprintf(`{"keep":[%d]}`, r.IntN(8)-1))
+		// Shut the box: open tiles that add up to the throw, and a set at random.
+		var open []int
+		for _, x := range arr(v, "open") {
+			open = append(open, num(x))
+		}
+		sum := num(v["sum"])
+		for m := 1; m < 1<<len(open) && len(open) > 0; m++ {
+			var set []int
+			t := 0
+			for i, x := range open {
+				if m&(1<<i) != 0 {
+					set, t = append(set, x), t+x
+				}
+			}
+			if t == sum {
+				out = append(out, js(map[string]any{"shut": set}))
+			}
+		}
+		out = append(out, fmt.Sprintf(`{"shut":[%d,%d]}`, r.IntN(11), r.IntN(11)))
+		return append(out, rare(r, 40, `{"undo":true}`)...)
+	}
+	diceKeys := []string{"enter", "roll", "bank", "keep", "one", "shut", "undo"}
+	d["tenthousand"] = driver{opts: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":5000}`, seats(2, 0)),
+		fmt.Sprintf(`{"players":%s,"dice":"real","goal":10000}`, seats(3, 0))},
+		tablet: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(2, 1)), fmt.Sprintf(`{"players":%s,"dice":"real","goal":5000}`, seats(2, 3)),
+			fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":5000}`, allTablet(4, 3))},
+		keys: diceKeys, max: 8000, over: overField, cands: diceCands}
+	for _, id := range []string{"pig", "hundred"} {
+		d[id] = driver{opts: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":100}`, seats(2, 0)),
+			fmt.Sprintf(`{"players":%s,"dice":"real","goal":50}`, seats(4, 0))},
+			tablet: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(2, 1)), fmt.Sprintf(`{"players":%s,"dice":"real"}`, seats(3, 3)),
+				fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, allTablet(4, 3))},
+			keys: diceKeys, max: 6000, over: overField, cands: diceCands}
+	}
+	d["ship"] = driver{opts: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":3}`, seats(2, 0)),
+		fmt.Sprintf(`{"players":%s,"dice":"real","goal":5}`, seats(4, 0)), fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":9}`, seats(2, 0))},
+		tablet: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(2, 1)), fmt.Sprintf(`{"players":%s,"dice":"real","goal":3}`, seats(3, 3)),
+			fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":9}`, allTablet(4, 3))},
+		keys: diceKeys, max: 4000, over: overField, cands: diceCands}
+	d["shutbox"] = driver{opts: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(1, 0)),
+		fmt.Sprintf(`{"players":%s,"dice":"real"}`, seats(4, 0))},
+		tablet: []string{fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(2, 1)), fmt.Sprintf(`{"players":%s,"dice":"real"}`, seats(3, 3)),
+			fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, allTablet(4, 3))},
+		keys: diceKeys, max: 3000, over: overField, cands: diceCands}
 
 	// The dungeons: one player, a run ends by a win or a loss; random play may wander, so a step limit stops it.
 	runOver := func(v view) bool { return v["over"] != "" && v["over"] != nil }

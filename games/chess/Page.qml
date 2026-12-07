@@ -110,8 +110,10 @@ Item {
             clip: true
             spacing: -Math.round(14 * page.u)
             Repeater {
-                model: page.taken(pl.side).split("").filter(c => c !== "")
+                id: rep1; readonly property var items: page.taken(pl.side).split("").filter(c => c !== "")
+                model: items.length
                 Image {
+                    readonly property var modelData: rep1.items[index]
                     width: Math.round(52 * page.u); height: width; smooth: true
                     source: "pieces/" + (modelData === modelData.toUpperCase() ? "w" : "b") + modelData.toUpperCase() + ".png"
                 }

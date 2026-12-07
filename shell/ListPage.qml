@@ -16,8 +16,11 @@ Item {
         patience: "cards", ludo: "cards", yacht: "cards", snakes: "cards", dominoes: "cards", liarsdice: "cards",
         sudoku: "puzzle", nonogram: "puzzle", bridges: "puzzle", fifteen: "puzzle", pairs: "puzzle",
         sudokurace: "puzzle", deephalls: "puzzle",
+        mines: "puzzle", pegs: "puzzle", knight: "puzzle", queens: "puzzle",
         eights: "cards", sixtysix: "cards", rummy: "cards", gofish: "cards", war: "cards", torchdeck: "cards",
         market: "cards", poker: "cards",
+        spider: "cards", freecells: "cards", golf: "cards", pyramid: "cards", yukon: "cards", clock: "cards",
+        tenthousand: "cards", pig: "cards", hundred: "cards", ship: "cards", shutbox: "cards",
         words: "words", letters: "words", letterstwo: "words", drawguess: "words", categories: "words",
         pentest: "tool" })
     // Older kind names: a kind and its tab. "table" was the tab of table games (now "Cards and dice").

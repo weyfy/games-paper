@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A crab: two big claws held up, eyes on stalks. -->
+<path stroke-width="4" d="M22 60L8 68M22 66L10 78M74 60L88 68M74 66L86 78M26 70L18 84M70 70L78 84"/>
+<path stroke-width="4" d="M30 48L20 34M66 48L76 34"/>
+<path fill="#b33e39" d="M8 26C6 14 16 8 24 12L18 22L28 20C30 30 22 36 14 36C10 34 8 30 8 26Z"/>
+<path fill="#b33e39" d="M88 26C90 14 80 8 72 12L78 22L68 20C66 30 74 36 82 36C86 34 88 30 88 26Z"/>
+<path stroke-width="3" d="M40 44V34M56 44V34"/>
+<circle cx="40" cy="32" r="5" fill="#fff" stroke-width="3"/>
+<circle cx="56" cy="32" r="5" fill="#fff" stroke-width="3"/>
+<circle cx="40" cy="32" r="2.5" fill="#000" stroke="none"/>
+<circle cx="56" cy="32" r="2.5" fill="#000" stroke="none"/>
+<path fill="#b33e39" d="M16 58C16 46 30 42 48 42C66 42 80 46 80 58C80 70 66 76 48 76C30 76 16 70 16 58Z"/>
+<path stroke-width="3" d="M40 62Q48 68 56 62"/>
+<circle cx="30" cy="54" r="3" fill="#ffc0cb" stroke="none"/>
+<circle cx="66" cy="54" r="3" fill="#ffc0cb" stroke="none"/>
+</svg>

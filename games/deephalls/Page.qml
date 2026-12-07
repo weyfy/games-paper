@@ -180,8 +180,10 @@ Item {
         // On its side: the foes in sight and the log.
         Label { visible: page.land; font.pixelSize: Math.round(Theme.body * page.u); font.bold: true; text: page.v && page.v.foes.length > 0 ? "In sight" : "No foe in sight" }
         Repeater {
-            model: page.land && page.v ? page.v.foes : []
+            id: rep1; readonly property var items: page.land && page.v ? page.v.foes : []
+            model: items.length
             Row {
+                readonly property var modelData: rep1.items[index]
                 spacing: Math.round(14 * page.u)
                 Tile { width: side.icon; height: side.icon; code: " v" + String.fromCharCode((modelData.awake ? 65 : 97) + ["mite", "moth", "lump", "hound", "beetle", "eel", "owl", "keeper"].indexOf(modelData.kind)) + " " }
                 Label {
@@ -193,8 +195,10 @@ Item {
         }
         Rectangle { visible: page.land; width: parent.width; height: Theme.line; color: Theme.grey2 }
         Repeater {
-            model: page.land && page.v ? page.v.log.slice().reverse() : []
+            id: rep2; readonly property var items: page.land && page.v ? page.v.log.slice().reverse() : []
+            model: items.length
             Label {
+                readonly property var modelData: rep2.items[index]
                 width: side.width; wrapMode: Text.Wrap
                 font.pixelSize: Math.round(Theme.small * page.u); font.bold: index === 0
                 text: modelData
@@ -256,8 +260,10 @@ Item {
             text: page.v ? "You carry " + page.v.packN + " of 8 things." + (page.v.packN === 0 ? " Walk onto a draught or a scroll to pick it up." : "") : ""
         }
         Repeater {
-            model: page.v ? page.v.pack : []
+            id: rep3; readonly property var items: page.v ? page.v.pack : []
+            model: items.length
             Row {
+                readonly property var modelData: rep3.items[index]
                 spacing: Math.round(20 * page.u)
                 Tile { width: Math.round(96 * page.u); height: width; code: " v" + ({ potion: "!", spark: "?", light: "=" })[modelData.kind] + " " }
                 Label {
@@ -312,8 +318,10 @@ Item {
             font.pixelSize: Math.round(Theme.body * page.u); text: "No run has ended yet."
         }
         Repeater {
-            model: page.v ? page.v.hall : []
+            id: rep4; readonly property var items: page.v ? page.v.hall : []
+            model: items.length
             Row {
+                readonly property var modelData: rep4.items[index]
                 spacing: Math.round(20 * page.u)
                 Rectangle {
                     width: Math.round(56 * page.u); height: width; radius: width / 2; antialiasing: true

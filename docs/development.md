@@ -93,7 +93,7 @@ A game is a folder `games/<id>/` and a line `<id>` in `games.list`. The id is lo
 - `<id>_test.go`: legal and illegal actions, the end of a game, the puzzle generator, and a hostile save.
 - `rules.md`: the rules for the player, in the fixed format of [Rules](#rules).
 - One kind entry in `kinds` of `shell/ListPage.qml`: `table`, `board`, `puzzle`, `words`, `cards` or `tool`. The
-  kind picks the tab of the list and the colour of the tile. A game without an entry shows under Tools.
+  kind picks the tab of the list and the colour of the tile. A game without an entry shows under Board.
 
 A game for players round the table uses the table kit: `kit/table` in Go, and `TableSetup`, `TableArea`,
 `SeatBand` and `DicePad` in `shell/`. [table-games.md](table-games.md) describes it; `games/ludo/` is an example.

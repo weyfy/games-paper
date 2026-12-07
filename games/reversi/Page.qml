@@ -121,6 +121,8 @@ Item {
                         width: page.ev(parent.width * 0.32); height: width; radius: width / 2; antialiasing: true
                         color: "transparent"; border.width: Math.max(5, Math.round(9 * page.u)); border.color: parent.mark
                     }
+                    // A disc that turns draws from black once (docs/refresh.md).
+                    Clean { look: String(sqItem.c) }
                 }
                 // A legal square, after the calm wait.
                 Rectangle {

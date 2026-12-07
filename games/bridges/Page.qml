@@ -73,8 +73,10 @@ Item {
         }
         // Bridges: one or two lanes.
         Repeater {
-            model: page.v ? page.v.links : []
+            id: rep1; readonly property var items: page.v ? page.v.links : []
+            model: items.length
             Item {
+                readonly property var modelData: rep1.items[index]
                 id: br
                 readonly property bool hinted: page.isHint(modelData) // the last hint: drawn green (inside, modelData is the lane)
                 readonly property var a: page.v.islands[modelData.a]
@@ -115,8 +117,10 @@ Item {
         }
         // Islands.
         Repeater {
-            model: page.v ? page.v.islands : []
+            id: rep2; readonly property var items: page.v ? page.v.islands : []
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep2.items[index]
                 readonly property bool full: modelData.have === modelData.n
                 readonly property bool over: modelData.have > modelData.n
                 readonly property bool sel: page.chosen === index || page.dragFrom === index

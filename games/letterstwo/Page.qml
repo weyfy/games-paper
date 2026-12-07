@@ -85,8 +85,10 @@ Item {
                 text: page.v ? "Round " + page.v.round + " of " + page.v.rounds : ""
             }
             Repeater {
-                model: page.v ? [["You", page.v.me, Theme.good], [page.they, page.v.they, Theme.player2]] : []
+                id: rep1; readonly property var items: page.v ? [["You", page.v.me, Theme.good], [page.they, page.v.they, Theme.player2]] : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep1.items[index]
                     width: Math.round(score.implicitWidth + 50 * page.u); height: Math.round(90 * page.u)
                     radius: height / 2; antialiasing: true
                     color: Theme.paper; border.width: Theme.outline; border.color: Theme.on ? modelData[2] : Theme.ink

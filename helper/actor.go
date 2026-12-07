@@ -819,13 +819,21 @@ func (a *actor) soloVariants(def kit.Def) []string {
 		return lv(func(l int) string { return fmt.Sprintf(`{"players":%s,"size":8}`, seats(2, l)) })
 	case "market":
 		return lv(func(l int) string { return fmt.Sprintf(`{"players":%s,"dice":"tablet","length":"short"}`, seats(2, l)) })
+	case "tenthousand", "pig", "hundred", "ship", "shutbox": // the shortest goal: dicecore.Spec.Goals
+		short := map[string]int{"tenthousand": 5000, "pig": 50, "hundred": 50, "ship": 3}[id]
+		return lv(func(l int) string {
+			if short == 0 {
+				return fmt.Sprintf(`{"players":%s,"dice":"tablet"}`, seats(2, l))
+			}
+			return fmt.Sprintf(`{"players":%s,"dice":"tablet","goal":%d}`, seats(2, l), short)
+		})
 	case "drawguess":
 		return nil // on two tablets only: one tablet alone refuses every action
 	case "goban", "words", "letters", "patience", "fifteen", "torchdeck", "pentest":
 		if dr, ok := drivers()[id]; ok && len(dr.opts) > 0 {
 			return dr.opts[:1]
 		}
-	case "sudoku", "nonogram", "bridges", "deephalls":
+	case "sudoku", "nonogram", "bridges", "deephalls", "mines", "pegs", "knight", "queens":
 		if dr, ok := drivers()[id]; ok {
 			return dr.opts
 		}
@@ -992,6 +1000,11 @@ func roomOpts(id string) json.RawMessage {
 		o["level"] = "easy"
 	case "poker":
 		o["level"] = 1
+	case "tenthousand", "pig", "hundred", "ship", "shutbox":
+		o["dice"] = "tablet"
+		if g := map[string]int{"tenthousand": 5000, "pig": 50, "hundred": 50, "ship": 3}[id]; g > 0 {
+			o["goal"] = g
+		}
 	}
 	b, _ := json.Marshal(o)
 	return b

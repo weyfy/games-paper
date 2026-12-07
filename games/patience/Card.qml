@@ -46,4 +46,6 @@ Rectangle {
         y: Math.round(card.height * 0.36)
         width: Math.round(card.width * 0.56); height: width; s: card.s
     }
+    // A new face in the same place (the waste, a pile that closes up) draws from black once (docs/refresh.md).
+    Clean { look: card.up ? String(card.c) : "back" }
 }

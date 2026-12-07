@@ -80,7 +80,9 @@ if [ -n "$remove" ]; then
   echo "To delete them too: ssh $host 'rm -rf $data /home/root/.config/$id'"
   exit 0
 fi
-tar cf - -C dist $id | tablet "rm -rf $dir.new && mkdir $dir.new && tar xf - -C $dir.new && chmod 755 $dir.new/$id/backend/entry \
+# The archive names root as the owner, and no file stays writable by group or others on the tablet.
+tar --owner=0 --group=0 --numeric-owner -cf - -C dist $id | tablet "rm -rf $dir.new && mkdir $dir.new && tar xf - -C $dir.new \
+  && chmod -R go-w $dir.new/$id && chmod 755 $dir.new/$id/backend/entry \
   && if [ -d $dir ]; then mkdir -p /home/root/appload-retired && mv $dir $retired; fi && mv $dir.new/$id $dir && rmdir $dir.new"
 # The check: the manifest names this app, and the helper starts, saves and loads every game on this processor.
 tablet "grep -q '\"id\":\"$id\"' $dir/manifest.json && $dir/backend/entry --check" \

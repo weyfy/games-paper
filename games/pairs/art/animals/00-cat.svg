@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- A black cat, sitting, its tail round its side. -->
+<path d="M64 82C82 84 90 70 84 58C81 52 76 52 74 56" stroke-width="12"/>
+<path d="M64 82C82 84 90 70 84 58C81 52 76 52 74 56" stroke="#606060" stroke-width="4"/>
+<path fill="#606060" d="M34 50C26 62 24 76 28 86H68C72 76 70 62 62 50Z"/>
+<path fill="#606060" d="M29 32L28 8L44 19ZM67 32L68 8L52 19Z"/>
+<circle cx="48" cy="34" r="20" fill="#606060"/>
+<path fill="#ffc0cb" stroke="none" d="M32 14L32 24L39 19ZM64 14L64 24L57 19Z"/>
+<ellipse cx="40" cy="32" rx="5" ry="6" fill="#f7e851" stroke-width="3"/>
+<ellipse cx="56" cy="32" rx="5" ry="6" fill="#f7e851" stroke-width="3"/>
+<path fill="#000" stroke="none" d="M38.5 27.5h3v9h-3zM54.5 27.5h3v9h-3z"/>
+<path fill="#ffc0cb" stroke-width="2.5" d="M45 40H51L48 44Z"/>
+<path stroke-width="3" d="M42 46Q48 50 54 46"/>
+<path fill="#606060" d="M34 86C34 80 46 80 46 86ZM50 86C50 80 62 80 62 86Z" stroke-width="3"/>
+</svg>

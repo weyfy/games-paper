@@ -185,8 +185,10 @@ Item {
 
         // Where the last move came from (a frame) and went to (a fill), under the places.
         Repeater {
-            model: page.ready ? [page.v.from, page.v.to] : []
+            id: rep1; readonly property var items: page.ready ? [page.v.from, page.v.to] : []
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep1.items[index]
                 readonly property var sp: modelData >= 0 && modelData < 28 ? page.geo.spots[modelData] : null
                 visible: !!sp && !(index === 0 && page.v.from === page.v.to)
                 width: ring.d + Math.round(30 * page.u); height: width; radius: width / 2; antialiasing: true
@@ -237,8 +239,10 @@ Item {
         }
         // The seats' pieces stand on the inner edge, side by side when several share a place.
         Repeater {
-            model: page.seats
+            id: rep2; readonly property var items: page.seats
+            model: items.length
             Piece {
+                readonly property var modelData: rep2.items[index]
                 readonly property int at: modelData.pos
                 readonly property var sp: page.geo.spots[at]
                 readonly property var here: page.seats.map((s, i) => i).filter(i => !page.seats[i].out && page.seats[i].pos === at)
@@ -289,8 +293,10 @@ Item {
                     text: parent.parent.o ? (parent.parent.o.counter ? "Counter offer: " : "Offer: ") + page.seatName(parent.parent.o.from) + " to " + page.seatName(parent.parent.o.to) : ""
                 }
                 Repeater {
-                    model: parent.parent.o ? [parent.parent.o.from, parent.parent.o.to] : []
+                    id: rep3; readonly property var items: parent.parent.o ? [parent.parent.o.from, parent.parent.o.to] : []
+                    model: items.length
                     Row {
+                        readonly property var modelData: rep3.items[index]
                         readonly property var o: page.v.offer
                         readonly property var plots: index === 0 ? o.give : o.get
                         readonly property int pays: index === 0 ? Math.max(0, o.coins) : Math.max(0, -o.coins)
@@ -324,8 +330,9 @@ Item {
             Btn { u: page.u; strong: true; text: "Buy for " + (page.ready && page.v.to >= 0 ? page.places[page.v.to].price : 0); visible: parent.on && page.can.buy; onClicked: page.app.act({ buy: true }) }
             Btn { u: page.u; text: "Auction"; visible: parent.on && page.can.pass; onClicked: page.app.act({ buy: false }) }
             Repeater {
-                model: parent.on && page.v.auction ? page.can.bid : []
-                Btn { u: page.u; strong: index === 0; text: "Bid " + modelData; onClicked: page.app.act({ bid: modelData }) }
+                id: rep4; readonly property var items: parent.on && page.v.auction ? page.can.bid : []
+                model: items.length
+                Btn { readonly property var modelData: rep4.items[index]; u: page.u; strong: index === 0; text: "Bid " + modelData; onClicked: page.app.act({ bid: modelData }) }
             }
             Btn { u: page.u; text: "Pass"; visible: parent.on && !!page.v.auction && page.can.seat >= 0; onClicked: page.app.act({ bid: 0 }) }
             Btn { u: page.u; strong: true; text: "Yes"; visible: parent.on && page.can.answer; onClicked: page.app.act({ answer: "yes" }) }
@@ -351,8 +358,10 @@ Item {
         spacing: Math.round(4 * page.u)
         readonly property int lines: Math.max(1, Math.floor(page.logBox.h / (Theme.small * 1.45 * page.u)))
         Repeater {
-            model: page.ready ? page.v.log.slice(-parent.lines) : []
+            id: rep5; readonly property var items: page.ready ? page.v.log.slice(-parent.lines) : []
+            model: items.length
             Label {
+                readonly property var modelData: rep5.items[index]
                 width: parent.width; elide: Text.ElideRight
                 font.pixelSize: Math.round(Theme.small * page.u)
                 font.bold: index === parent.lines - 1 || index === page.v.log.length - 1
@@ -363,8 +372,10 @@ Item {
 
     // ---- The seats ----
     Repeater {
-        model: page.seats
+        id: rep6; readonly property var items: page.seats
+        model: items.length
         SeatBand {
+            readonly property var modelData: rep6.items[index]
             app: page.app
             readonly property int col: index % 2
             readonly property int row: Math.floor(index / 2)
@@ -527,8 +538,10 @@ Item {
             onValueChanged: if (value !== trade.other) { trade.other = value; trade.get = []; trade.coins = 0 }
         }
         Repeater {
-            model: [page.me, trade.other]
+            id: rep7; readonly property var items: [page.me, trade.other]
+            model: items.length
             Column {
+                readonly property var modelData: rep7.items[index]
                 width: parent.width; spacing: Math.round(12 * page.u)
                 readonly property int who: modelData
                 Label {
@@ -538,8 +551,10 @@ Item {
                 Flow {
                     width: parent.width; spacing: Math.round(12 * page.u)
                     Repeater {
-                        model: parent.parent.who >= 0 ? trade.tradeable(parent.parent.who) : []
+                        id: rep8; readonly property var items: parent.parent.who >= 0 ? trade.tradeable(parent.parent.who) : []
+                        model: items.length
                         Btn {
+                            readonly property var modelData: rep8.items[index]
                             readonly property bool mine: index >= 0 && parent.parent.who === page.me
                             u: page.u; quiet: true; text: page.plotName(modelData)
                             on: (mine ? trade.give : trade.get).indexOf(modelData) >= 0
@@ -646,8 +661,10 @@ Item {
         Column {
             width: parent.width; spacing: Math.round(14 * page.u)
             Repeater {
-                model: setup.seatList
+                id: rep9; readonly property var items: setup.seatList
+                model: items.length
                 Row {
+                    readonly property var modelData: rep9.items[index]
                     spacing: Math.round(14 * page.u)
                     Rectangle {
                         width: Math.round(400 * page.u); height: Math.round(Theme.touch * page.u)

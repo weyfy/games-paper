@@ -132,13 +132,13 @@ Risks:
   anything already; still, the code ships to every tablet.
 - A stale or forgotten order would play while the person holds the tablet. The age limit and the single use
   narrow it; they do not remove it.
-- The handlers are not functions today. About 300 tap handlers sit inline in the 39 game pages (`onClicked`
-  and the like). Calling them needs each page refactored into named functions. That touches every game screen,
+- The handlers are not functions today. Several hundred tap handlers sit inline in the game pages, one page per
+  game (`onClicked` and the like). Calling them needs each page refactored into named functions. That touches every game screen,
   and a fault there would reach the person.
 - The temp data folder needs a second start path in the helper. A fault there could write into the real folder.
 - The screen actor would still not prove what a finger proves: hit areas, sizes, the refresh of e-ink.
 
 The decision: not built. It adds attack surface (step 2) and a second data path (step 3) to the app on every
-tablet. The emulator could test it, but the refactor of 39 pages is a larger change than the test is worth.
+tablet. The emulator could test it, but the refactor of every game page is a larger change than the test is worth.
 What a screen test needs today, the emulator gives: `tools/emulate.sh click`, `shot` and `log` drive the real
 QML pages on the PC, with no change in the app.

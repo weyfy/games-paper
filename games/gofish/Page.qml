@@ -82,10 +82,11 @@ CardTable {
             }
 
             Repeater {
-                model: [{ who: "Your books", list: t.vv.books || [], mine: true },
+                id: rep1; readonly property var items: [{ who: "Your books", list: t.vv.books || [], mine: true },
                         { who: t.theirName + "'s books", list: t.vv.theirBooks || [], mine: false }]
+                model: items.length
                 Column {
-                    required property var modelData
+                    readonly property var modelData: rep1.items[index]
                     width: table.width
                     spacing: Math.round(8 * t.u)
                     Label {
@@ -106,8 +107,9 @@ CardTable {
                             anchors.centerIn: parent
                             spacing: Math.round(Math.min(8 * t.u, (parent.width - 13 * table.bw) / 14))
                             Repeater {
-                                model: modelData.list
-                                Card { required property var modelData; u: t.u; width: table.bw; height: table.bh; face: t.letters.charAt(modelData - 1) + "H" }
+                                id: rep2; readonly property var items: modelData.list
+                                model: items.length
+                                Card { readonly property var modelData: rep2.items[index]; u: t.u; width: table.bw; height: table.bh; face: t.letters.charAt(modelData - 1) + "H" }
                             }
                         }
                     }

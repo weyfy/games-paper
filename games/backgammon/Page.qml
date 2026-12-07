@@ -154,8 +154,10 @@ Item {
             }
             // The marks of the last turn at the base of each point: filled where a checker arrived.
             Repeater {
-                model: page.v ? page.v.last : []
+                id: rep1; readonly property var items: page.v ? page.v.last : []
+                model: items.length
                 Item {
+                    readonly property var modelData: rep1.items[index]
                     readonly property int from: modelData[0]
                     readonly property int to: modelData[1]
                     Repeater {
@@ -198,8 +200,10 @@ Item {
 
             // The checkers on the points.
             Repeater {
-                model: page.v ? page.v.points : []
+                id: rep2; readonly property var items: page.v ? page.v.points : []
+                model: items.length
                 Item {
+                    readonly property var modelData: rep2.items[index]
                     readonly property int b: index + 1
                     readonly property int n: modelData.n
                     readonly property bool own: page.v.turn === modelData.who
@@ -253,8 +257,10 @@ Item {
             }
             // Where the chosen checker may go: a ring at its place on the point.
             Repeater {
-                model: page.targets().filter(t => t >= 1 && t <= 24)
+                id: rep3; readonly property var items: page.targets().filter(t => t >= 1 && t <= 24)
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep3.items[index]
                     readonly property var pt: page.v.points[modelData - 1]
                     readonly property int k: pt.who === page.v.turn ? pt.n : 0
                     x: board.px(modelData); y: board.py(modelData, Math.min(k, 5), Math.max(pt.n, k + 1))
@@ -291,8 +297,10 @@ Item {
 
         // Each player's band and, on the turn, the dice.
         Repeater {
-            model: page.players
+            id: rep4; readonly property var items: page.players
+            model: items.length
             SeatBand {
+                readonly property var modelData: rep4.items[index]
                 app: page.app
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: page.bandPlace(modelData.side)
@@ -330,8 +338,10 @@ Item {
                 anchors.centerIn: parent
                 spacing: Math.round(20 * page.u)
                 Repeater {
-                    model: page.v ? page.v.faces : []
+                    id: rep5; readonly property var items: page.v ? page.v.faces : []
+                    model: items.length
                     DieFace {
+                        readonly property var modelData: rep5.items[index]
                         size: Math.round(110 * page.u); value: modelData
                         opacity: page.v.used[index] ? 0.3 : 1
                     }

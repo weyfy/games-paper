@@ -173,8 +173,10 @@ Item {
             }
             // My ships: a rounded bar each; a sunk one has a heavy red frame.
             Repeater {
-                model: sea.mine ? sea.pg.fleet() : []
+                id: rep1; readonly property var items: sea.mine ? sea.pg.fleet() : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep1.items[index]
                     readonly property int len: Math.max(1, Math.min(modelData.len, 5))
                     visible: modelData.at >= 0 && modelData.at < 100 && !(sea.pg.dragShip === index && sea.pg.dragFromGrid)
                     readonly property int inset: Math.max(4, Math.round(sea.cell * 0.1))
@@ -190,8 +192,10 @@ Item {
             }
             // Their sunk ships: a heavy frame round each run of sunk cells.
             Repeater {
-                model: !sea.mine ? sea.pg.sunkRuns(sea.cells) : []
+                id: rep2; readonly property var items: !sea.mine ? sea.pg.sunkRuns(sea.cells) : []
+                model: items.length
                 Rectangle {
+                    readonly property var modelData: rep2.items[index]
                     readonly property int inset: Math.max(3, Math.round(sea.cell * 0.06))
                     x: Theme.outline / 2 + (modelData.at % 10) * sea.cell + inset
                     y: Theme.outline / 2 + Math.floor(modelData.at / 10) * sea.cell + inset
@@ -374,8 +378,10 @@ Item {
                 spacing: Math.round(24 * page.u)
                 visible: page.phase === "place"
                 Repeater {
-                    model: page.fleet()
+                    id: rep3; readonly property var items: page.fleet()
+                    model: items.length
                     Rectangle {
+                        readonly property var modelData: rep3.items[index]
                         // A ship on its way to the grid stays in the tray, drawn as an outline, so the drag keeps its finger.
                         readonly property bool away: page.dragShip === index
                         visible: modelData.at < 0

@@ -35,17 +35,22 @@ import (
 	"gamespaper/games/fourrow"
 	"gamespaper/games/goban"
 	"gamespaper/games/gofish"
+	"gamespaper/games/hundred"
 	"gamespaper/games/letterstwo"
 	"gamespaper/games/liarsdice"
 	"gamespaper/games/mancala"
 	"gamespaper/games/market"
 	"gamespaper/games/mill"
+	"gamespaper/games/pig"
 	"gamespaper/games/poker"
 	"gamespaper/games/reversi"
 	"gamespaper/games/rummy"
 	"gamespaper/games/seabattle"
+	"gamespaper/games/ship"
+	"gamespaper/games/shutbox"
 	"gamespaper/games/sixtysix"
 	"gamespaper/games/sudokurace"
+	"gamespaper/games/tenthousand"
 	"gamespaper/games/war"
 	"gamespaper/kit"
 	"gamespaper/room"
@@ -69,11 +74,13 @@ func main() {
 	cfg := room.Config{
 		Games: []kit.Def{seabattle.Def(), dominoes.Def(), liarsdice.Def(), sudokurace.Def(), drawguess.Def(), categories.Def(),
 			letterstwo.Def(), codebreaker.Def(), fourrow.Def(), reversi.Def(), mill.Def(), draughts.Def(), mancala.Def(),
-			fiverow.Def(), dots.Def(), goban.Def(), chess.Def(), eights.Def(), sixtysix.Def(), rummy.Def(), gofish.Def(), war.Def(), market.Def(), poker.Def()},
+			fiverow.Def(), dots.Def(), goban.Def(), chess.Def(), eights.Def(), sixtysix.Def(), rummy.Def(), gofish.Def(), war.Def(), market.Def(), poker.Def(),
+			tenthousand.Def(), pig.Def(), hundred.Def(), ship.Def(), shutbox.Def()},
 		Rules: map[string]string{"seabattle": seabattle.Rules, "dominoes": dominoes.Rules, "liarsdice": liarsdice.Rules,
 			"sudokurace": sudokurace.Rules, "drawguess": drawguess.Rules, "categories": categories.Rules,
 			"letterstwo": letterstwo.Rules, "codebreaker": codebreaker.Rules, "eights": eights.Rules, "sixtysix": sixtysix.Rules,
-			"rummy": rummy.Rules, "gofish": gofish.Rules, "war": war.Rules, "market": market.Rules, "poker": poker.Rules},
+			"rummy": rummy.Rules, "gofish": gofish.Rules, "war": war.Rules, "market": market.Rules, "poker": poker.Rules,
+			"tenthousand": tenthousand.Rules, "pig": pig.Rules, "hundred": hundred.Rules, "ship": ship.Rules, "shutbox": shutbox.Rules},
 		Hosts: hosts,
 		Log:   logger,
 	}

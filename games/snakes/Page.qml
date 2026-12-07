@@ -152,8 +152,10 @@ Item {
             }
             // The pieces; several on one square share it.
             Repeater {
-                model: page.players
+                id: rep1; readonly property var items: page.players
+                model: items.length
                 Piece {
+                    readonly property var modelData: rep1.items[index]
                     readonly property int m: page.onSquare(modelData.at)
                     readonly property int k: page.placeOn(index)
                     readonly property int cols: m === 1 ? 1 : m <= 4 ? 2 : 3
@@ -172,8 +174,10 @@ Item {
 
         // One band per player at the player's side.
         Repeater {
-            model: page.players
+            id: rep2; readonly property var items: page.players
+            model: items.length
             SeatBand {
+                readonly property var modelData: rep2.items[index]
                 app: page.app
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: page.slotOf(index)

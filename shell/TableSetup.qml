@@ -91,8 +91,10 @@ Sheet {
         width: parent.width
         spacing: Math.round((s.seats.length > 4 ? 8 : 14) * s.app.u)
         Repeater {
-            model: s.seats
+            id: rep1; readonly property var items: s.seats
+            model: items.length
             Row {
+                readonly property var modelData: rep1.items[index]
                 spacing: Math.round(14 * s.app.u)
                 // Colour and sign.
                 Rectangle {

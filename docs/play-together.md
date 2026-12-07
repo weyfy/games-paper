@@ -142,33 +142,59 @@ test moved into Settings, under Tools.
 
 | Game | Tab | Two tablets |
 |---|---|---|
-| Chess | Board | |
-| Go | Board | |
-| Four in a row | Board | |
-| Dots and boxes | Board | |
-| Mill | Board | |
-| Draughts | Board | |
-| Reversi | Board | |
-| Mancala | Board | |
-| Five in a row | Board | |
+| Chess | Board | Together (lobby) and with a code |
+| Four in a row | Board | Together (lobby) and with a code |
+| Dots and boxes | Board | Together (lobby) and with a code |
+| Go | Board | Together (lobby) and with a code |
+| Mill | Board | Together (lobby) and with a code |
+| Draughts | Board | Together (lobby) and with a code |
+| Reversi | Board | Together (lobby) and with a code |
+| Mancala | Board | Together (lobby) and with a code |
+| Five in a row | Board | Together (lobby) and with a code |
 | Backgammon | Board | |
 | Sea battle | Board | Together (lobby) and with a code |
-| Patience | Cards and dice | |
+| Code breaker | Board | Together (lobby) and with a code |
+| Solitaire | Cards and dice | |
 | Ludo | Cards and dice | |
 | Yacht | Cards and dice | |
 | Snakes and ladders | Cards and dice | |
-| Dominoes | Cards and dice | with a code; to convert (section 7) |
-| Liar's dice | Cards and dice | with a code; to convert (section 7) |
+| Dominoes | Cards and dice | Together (lobby) and with a code |
+| Liar's dice | Cards and dice | Together (lobby) and with a code |
+| Crazy eights | Cards and dice | Together (lobby) and with a code |
+| Sixty-six | Cards and dice | Together (lobby) and with a code |
+| Rummy | Cards and dice | Together (lobby) and with a code |
+| Go fish | Cards and dice | Together (lobby) and with a code |
+| War | Cards and dice | Together (lobby) and with a code |
+| Torch and deck | Cards and dice | |
+| Harbour market | Cards and dice | Together (lobby) and with a code |
+| Poker | Cards and dice | with a code; tablets and browsers, not the lobby |
+| Spider | Cards and dice | |
+| Free cells | Cards and dice | |
+| Golf | Cards and dice | |
+| Pyramid | Cards and dice | |
+| Yukon | Cards and dice | |
+| Clock patience | Cards and dice | |
+| Ten thousand | Cards and dice | Together (lobby) and with a code |
+| Pig | Cards and dice | Together (lobby) and with a code |
+| Hundred | Cards and dice | Together (lobby) and with a code |
+| Ship, captain and crew | Cards and dice | Together (lobby) and with a code |
+| Shut the box | Cards and dice | Together (lobby) and with a code |
 | Sudoku | Puzzles | |
 | Nonogram | Puzzles | |
 | Bridges | Puzzles | |
 | Fifteen | Puzzles | |
 | Pairs | Puzzles | |
-| Sudoku race | Puzzles | with a code; to convert (section 7) |
-| Words | Words | |
+| Sudoku race | Puzzles | Together (lobby) and with a code |
+| Deep halls | Puzzles | |
+| Mines | Puzzles | |
+| Peg solitaire | Puzzles | |
+| Knight's tour | Puzzles | |
+| Eight queens | Puzzles | |
+| Five letters | Words | |
 | Letters | Words | |
-| Draw and guess | Words | with a code; to convert (section 7) |
-| Categories | Words | with a code; to convert (section 7) |
+| Letters for two | Words | Together (lobby) and with a code |
+| Draw and guess | Words | Together (lobby) and with a code |
+| Categories | Words | Together (lobby) and with a code |
 | Pen test | Settings, Tools | |
 | Colour test | Settings, Tools | |
 
@@ -374,7 +400,7 @@ Connect is always a tap, so a person who plays alone never wakes the room or the
 
 ## 7. Convert a game
 
-The recipe for a game that plays only with a code and should join the lobby; all 23 two-tablet games have
+The recipe for a game that plays only with a code and should join the lobby; all 28 two-tablet games have
 taken it. Sea battle is the worked example (`games/seabattle/`). A conversion changes only the
 game's folder; the shell and the room need nothing new.
 

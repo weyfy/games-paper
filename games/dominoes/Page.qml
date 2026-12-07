@@ -197,8 +197,10 @@ Item {
 
         // Where the line turns to the next row: a bar between the two touching halves.
         Repeater {
-            model: page.places
+            id: rep1; readonly property var items: page.places
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep1.items[index]
                 readonly property var p: modelData
                 visible: !!p.prev && p.prev.row !== p.row
                 readonly property int upper: Math.min(p.row, p.prev ? p.prev.row : p.row)
@@ -211,8 +213,10 @@ Item {
         }
         // The tiles of the line.
         Repeater {
-            model: page.places
+            id: rep2; readonly property var items: page.places
+            model: items.length
             Bone {
+                readonly property var modelData: rep2.items[index]
                 readonly property var p: modelData
                 readonly property bool newest: !!page.v && p.i === page.v.last
                 visible: p.ghost === 0
@@ -226,8 +230,10 @@ Item {
         }
         // The free ends while it is my turn: the number to match; a chosen tile that fits both makes them targets.
         Repeater {
-            model: page.places
+            id: rep3; readonly property var items: page.places
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep3.items[index]
                 readonly property var p: modelData
                 readonly property bool target: !!page.chosenTile && ((p.ghost < 0 && page.chosenTile.l) || (p.ghost > 0 && page.chosenTile.r))
                 visible: p.ghost !== 0
@@ -287,8 +293,9 @@ Item {
                     text: (page.v && page.v.mode === "tablet" ? "Tablet's" : "Their") + " tiles:" + (page.v && page.v.theirHand && page.v.theirHand.length === 0 ? " none" : "")
                 }
                 Repeater {
-                    model: page.v && page.v.theirHand ? page.v.theirHand : []
-                    Bone { s: Math.round(56 * page.u); a: Number(modelData.charAt(0)); b: Number(modelData.charAt(2)) }
+                    id: rep4; readonly property var items: page.v && page.v.theirHand ? page.v.theirHand : []
+                    model: items.length
+                    Bone { readonly property var modelData: rep4.items[index]; s: Math.round(56 * page.u); a: Number(modelData.charAt(0)); b: Number(modelData.charAt(2)) }
                 }
             }
             Label {
@@ -334,8 +341,10 @@ Item {
             width: parent.width
             spacing: page.handSp
             Repeater {
-                model: page.hand
+                id: rep5; readonly property var items: page.hand
+                model: items.length
                 Bone {
+                    readonly property var modelData: rep5.items[index]
                     readonly property bool fits: page.phase === "play" && !!page.v.myTurn
                         && (page.v.line.length === 0 ? modelData.t === page.v.opener : (modelData.l || modelData.r))
                     readonly property bool isChosen: page.chosen === modelData.id

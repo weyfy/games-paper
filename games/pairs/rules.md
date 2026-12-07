@@ -25,7 +25,7 @@ Find more pairs of matching cards than the other players.
 - This is the traditional game, with no special cards.
 - Tap a card to turn it.
 - A miss stays face up until the next card is turned.
-- Each picture has its own shape, so colour is not needed.
+- Each picture is an animal with its own outline, so colour is not needed.
 - A taken card leaves the sign of the player who took it.
 - The last pair taken stays on show.
 - Choose 16 cards for a small table and 36 for a large one.

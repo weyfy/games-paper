@@ -48,8 +48,10 @@ Item {
         antialiasing: true; radius: Math.round(12 * page.u)
 
         Repeater {
-            model: page.v ? page.v.tiles : []
+            id: rep1; readonly property var items: page.v ? page.v.tiles : []
+            model: items.length
             Rectangle {
+                readonly property var modelData: rep1.items[index]
                 readonly property bool home: modelData === index + 1
                 readonly property bool moving: page.moves(index, page.down)
                 visible: modelData !== 0
@@ -70,6 +72,8 @@ Item {
                     text: modelData
                     font.pixelSize: Math.round(page.tile * 0.42); font.bold: true
                 }
+                // A tile that moves in draws from black once (docs/refresh.md).
+                Clean { look: String(modelData) }
                 // A tap moves; so does a slide towards the gap. A slide of half a tile away from it cancels.
                 MouseArea {
                     anchors.fill: parent

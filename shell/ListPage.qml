@@ -103,11 +103,19 @@ Item {
         x: page.m; y: (lobbyCard.visible ? lobbyCard.y + lobbyCard.height : tabRow.y + tabRow.height) + page.m
         width: page.width - 2 * page.m; height: page.height - y - page.m
         readonly property int cols: page.app.landscape ? 3 : 2
-        readonly property int gap: Math.round(32 * page.u)
-        readonly property int tileW: Math.floor((width - (cols - 1) * gap) / cols)
         readonly property int tileH: Math.round(230 * page.u)
+        // The gap between tiles narrows from 32 to 24 only when that saves a page turn; tiles keep their size.
+        function rowsWith(h, g) { return Math.max(1, Math.floor((h + g) / (tileH + g))) }
+        function pagesWith(g) {
+            const n = page.shown.length
+            if (n <= cols * rowsWith(height, g)) return 1
+            return Math.ceil(n / (cols * rowsWith(height - Math.round(Theme.touch * page.u) - g, g)))
+        }
+        readonly property int gap: pagesWith(Math.round(24 * page.u)) < pagesWith(Math.round(32 * page.u))
+            ? Math.round(24 * page.u) : Math.round(32 * page.u)
+        readonly property int tileW: Math.floor((width - (cols - 1) * gap) / cols)
         readonly property int pagerH: Math.round(Theme.touch * page.u) + gap
-        function rowsIn(h) { return Math.max(1, Math.floor((h + gap) / (tileH + gap))) }
+        function rowsIn(h) { return rowsWith(h, gap) }
         readonly property bool paged: page.shown.length > cols * rowsIn(height)
         readonly property int perPage: cols * rowsIn(paged ? height - pagerH : height)
         readonly property int pages: Math.max(1, Math.ceil(page.shown.length / perPage))

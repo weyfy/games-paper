@@ -15,7 +15,15 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.5.0 (the file `VERSION`).
+Version: 0.5.1 (the file `VERSION`).
+
+## New in 0.5.1
+- **No screen scrolls by finger.** E-ink is slow at scrolling, so every list and text that does not fit has
+  pages, and a page turn is one tap. A test reads the screens' source and fails on any new scroll area.
+- The chess move list pages with Older and Newer. The Moves sheet shows two columns: a game of 35 moves fits
+  one page.
+- Cards and dice, fourteen games, fits one page, upright and on its side.
+- The colour test fits one page. An info sheet shows one Close.
 
 ## New in 0.5.0
 - **Eleven new games.** Letters for two, Code breaker, Crazy eights, Sixty-six, Rummy, Go fish, War, Torch and
@@ -36,7 +44,7 @@ Version: 0.5.0 (the file `VERSION`).
 
 <p>
   <img src="docs/screenshots/list-together.png" width="32%" alt="The tab Together: the games that play on two tablets, three pages">
-  <img src="docs/screenshots/list-cards.png" width="32%" alt="The tab Cards and dice, page 1 of 2">
+  <img src="docs/screenshots/list-cards.png" width="32%" alt="The tab Cards and dice: all fourteen games on one page">
   <img src="docs/screenshots/poker-open.png" width="32%" alt="Poker against three seats the tablet plays: the own two cards below, chips only">
 </p>
 <p>

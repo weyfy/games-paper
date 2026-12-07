@@ -265,19 +265,52 @@ Item {
         }
     }
 
-    // The moves in pairs: "12. Nf3 Nc6". The newest pair stays in sight.
-    component MoveList: ListView {
+    // The moves in pairs: "12. Nf3 Nc6", read in pages, never scrolled. A wide list stands in columns, so a
+    // whole game fits one page; the newest pairs that fit stay in sight. When more pairs are played than fit,
+    // Older and Newer turn one page with one redraw.
+    component MoveList: Item {
         id: ml
+        readonly property int pairs: page.v ? Math.ceil(page.v.moves.length / 2) : 0
+        readonly property int rowH: Math.round(54 * page.u)
+        readonly property int turnH: Math.round(Theme.touch * page.u) + Math.round(16 * page.u)
+        readonly property int cols: Math.max(1, Math.floor(width / Math.round(480 * page.u)))
+        readonly property int colW: Math.floor(width / cols)
+        readonly property int fitAll: cols * Math.max(1, Math.floor(height / rowH))
+        readonly property bool paged: pairs > fitAll
+        readonly property int perCol: Math.max(1, Math.floor((height - (paged ? turnH : 0)) / rowH))
+        readonly property int per: cols * perCol
+        readonly property int pages: Math.max(1, Math.ceil(pairs / per))
+        property int back: 0 // pages back from the newest; a new move shows the newest page again
+        onPairsChanged: back = 0
+        onVisibleChanged: back = 0
+        readonly property int at: Math.min(back, pages - 1)
+        readonly property int last: pairs - at * per
+        readonly property int first: Math.max(0, last - per)
         clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        flickDeceleration: 100000
-        model: page.v ? Math.ceil(page.v.moves.length / 2) : 0
-        onCountChanged: positionViewAtEnd()
-        delegate: Item {
-            width: ml.width; height: Math.round(54 * page.u)
-            Label { x: 0; width: Math.round(90 * page.u); font.pixelSize: Math.round(Theme.body * page.u); color: Theme.grey3; text: (index + 1) + "." }
-            Label { x: Math.round(90 * page.u); font.pixelSize: Math.round(Theme.body * page.u); font.bold: true; text: page.v.moves[2 * index] }
-            Label { x: Math.round(300 * page.u); font.pixelSize: Math.round(Theme.body * page.u); font.bold: true; text: page.v.moves[2 * index + 1] || "" }
+        Repeater {
+            model: ml.last - ml.first
+            Item {
+                required property int index
+                readonly property int pair: ml.first + index
+                // Column by column: the oldest pair on top of the first column.
+                x: Math.floor(index / ml.perCol) * ml.colW
+                y: (index % ml.perCol) * ml.rowH
+                width: ml.colW; height: ml.rowH
+                Label { x: 0; width: Math.round(90 * page.u); font.pixelSize: Math.round(Theme.body * page.u); color: Theme.grey3; text: (pair + 1) + "." }
+                Label { x: Math.round(90 * page.u); font.pixelSize: Math.round(Theme.body * page.u); font.bold: true; text: page.v ? page.v.moves[2 * pair] || "" : "" }
+                Label { x: Math.round(290 * page.u); font.pixelSize: Math.round(Theme.body * page.u); font.bold: true; text: page.v ? page.v.moves[2 * pair + 1] || "" : "" }
+            }
+        }
+        Row {
+            visible: ml.paged
+            anchors.bottom: parent.bottom
+            spacing: Math.round(16 * page.u)
+            Btn { u: page.u; text: "Older"; enabled: ml.at < ml.pages - 1; onClicked: ml.back = ml.at + 1 }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: Math.round(Theme.body * page.u); text: (ml.pages - ml.at) + " / " + ml.pages
+            }
+            Btn { u: page.u; text: "Newer"; enabled: ml.at > 0; onClicked: ml.back = ml.at - 1 }
         }
     }
 

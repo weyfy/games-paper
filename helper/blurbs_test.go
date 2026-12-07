@@ -10,7 +10,7 @@ import (
 // Every blurb fits its card in the list, upright and in landscape (the desk's decision for the merge): three
 // lines at most, no "…". The test measures with the app's own font (shell/fonts/Inter-Regular.ttf, Theme.small
 // = 30 px at u = 1) and wraps at spaces as the card's Label does. The widths are those of shell/ListPage.qml:
-// margins 40, gap 32; inside the tile the text starts after the band (34), a gap (18), the picture (144) and a
+// margins 40, gap 32 (24 only when that saves a page: wider tiles); inside the tile the text starts after the band (34), a gap (18), the picture (144) and a
 // gap (22), and ends 32 before the right edge (the two-tablets sign stands beside the title only). Kerning is
 // not counted, so 3 % of the width stays free.
 const (

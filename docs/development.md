@@ -104,6 +104,21 @@ does not load moves aside to `<id>.json.bad`, and the game starts new.
 The screen of the tablet is slow and grey. Keep pages still: no animation, no scrolling, buttons large enough for
 a finger. A page must work upright and on its side (`app.landscape`).
 
+### No scrolling
+
+The owner's rule: "eink is not good for scrolling generally".
+
+- No screen scrolls by finger.
+- First fit the content on one page: use columns, or close a gap.
+- Keep text sizes and touch targets as they are.
+- When it still does not fit, cut the content into pages.
+- A page turn is one tap and one redraw: Back and Next, or Older and Newer.
+- The list pages its tiles (`shell/ListPage.qml`); the rule book pages its text (`shell/RuleBook.qml`).
+- Use no `ScrollView`, `ScrollBar` or `ScrollIndicator`.
+- Give every `Flickable`, `ListView` or `GridView` the line `interactive: false`.
+- `helper/noscroll_test.go` checks every QML file and fails on a new scroll area.
+- Its allow-list `noScrollKept` names each kept case and its reason. It is empty now.
+
 Colour: take every colour from a role in `shell/Theme.qml` (`Theme.select`, `Theme.good`, `Theme.bad` …), never a
 value. Each role has a black-and-white form for **Colour: off**. Give every coloured mark a second sign: a shape, a
 frame, a weight or a word. While the finger is down, draw the mark in `Theme.pressed`; after `app.calm`, in its

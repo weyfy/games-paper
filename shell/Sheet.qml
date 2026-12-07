@@ -52,7 +52,7 @@ Rectangle {
             anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.rightMargin: col.x; anchors.bottomMargin: col.y
             spacing: Math.round(20 * s.app.u)
-            Btn { u: s.app.u; text: "Close"; quiet: true; onClicked: s.visible = false }
+            Btn { u: s.app.u; text: "Close"; quiet: true; visible: s.okText !== "Close"; onClicked: s.visible = false } // one Close is enough
             Btn { u: s.app.u; text: s.okText; strong: true; onClicked: { s.visible = false; s.ok() } }
         }
     }

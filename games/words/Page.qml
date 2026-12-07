@@ -2,7 +2,9 @@ import QtQuick
 import "../../shell"
 
 // Five letters. Type a word on the keys below (or on a keyboard cover), then Enter.
-// Black tile: right letter, right place. Grey tile: the word holds the letter elsewhere. White: not in the word.
+// Colour off: black tile: right letter, right place. Grey tile: the word holds the letter elsewhere. White: not in it.
+// Colour on: green with a heavy frame: right place; yellow with a dot: elsewhere; white with grey letter: not in it.
+// The frame and the dot are the second sign: the marks read without colour too.
 Item {
     id: page
     property var app
@@ -20,6 +22,15 @@ Item {
         if (typed.length < 5 && v.alpha.indexOf(c) >= 0) typed += c
     }
     function erase() { typed = typed.slice(0, -1) }
+    // Marks: 2 right place, 1 elsewhere, 0 not in the word, -1 not tried.
+    function markFill(m) { return m === 2 ? (Theme.on ? Theme.goodFill : Theme.ink) : m === 1 ? (Theme.on ? Theme.lastFill : Theme.grey2) : Theme.paper }
+    function markText(m) { return m === 2 && !Theme.on ? Theme.paper : m === 0 ? Theme.grey3 : Theme.ink }
+    // The second sign of "elsewhere" with colour on: a black dot in the top right corner.
+    component Dot: Rectangle {
+        property int size: 20
+        width: size; height: size; antialiasing: true; radius: size / 2; color: Theme.ink
+        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: Math.round(size * 0.5)
+    }
     function enter() {
         if (!v || v.over) return
         if (typed.length < 5) { app.notice("A guess has five letters.", false); return }
@@ -79,26 +90,31 @@ Item {
                         readonly property string c: gr.done ? gr.done.letters[index]
                             : (gr.r === page.done && index < page.typed.length ? page.typed[index] : "")
                         width: page.tile; height: page.tile
-                        color: m === 2 ? Theme.ink : m === 1 ? Theme.grey2 : Theme.paper
-                        border.width: m === 2 ? 0 : (c !== "" ? Theme.outline : Theme.line)
-                        border.color: m === 0 ? Theme.grey2 : (c !== "" ? Theme.ink : Theme.grey2)
+                        color: page.markFill(m)
+                        border.width: m === 2 ? (Theme.on ? Theme.outline * 3 : 0) : (c !== "" ? Theme.outline : Theme.line)
+                        border.color: c !== "" ? Theme.ink : Theme.grey2
                         Label {
                             anchors.centerIn: parent
                             text: page.up(parent.c)
                             font.pixelSize: Math.round(parent.height * 0.5); font.bold: true
-                            color: parent.m === 2 ? Theme.paper : parent.m === 0 ? Theme.grey3 : Theme.ink
+                            color: page.markText(parent.m)
                         }
+                        Dot { visible: parent.m === 1 && Theme.on; size: Math.round(parent.height * 0.16) }
                     }
                 }
             }
         }
     }
     Label {
-        visible: !!page.v && page.v.over
-        anchors.horizontalCenter: grid.horizontalCenter
+        visible: !!page.v
+        x: grid.x; width: grid.width
+        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
         y: grid.y + grid.height + Math.round(30 * page.u)
-        font.pixelSize: Math.round(Theme.big * page.u); font.bold: true
-        text: !page.v ? "" : page.v.won ? "Found." : "The word: " + page.v.answer.split("").map(page.up).join("")
+        font.pixelSize: Math.round((page.v && page.v.over ? Theme.big : Theme.small) * page.u); font.bold: !!page.v && page.v.over
+        // The legend: the marks have a second sign (frame, dot) beside the colour.
+        text: !page.v ? "" : page.v.won ? "Found."
+            : page.v.over ? "The word: " + page.v.answer.split("").map(page.up).join("")
+            : Theme.on ? "Green, heavy frame: right place. Yellow, dot: elsewhere." : "Black: right place. Grey: elsewhere."
     }
 
     // On-screen keys, marked with the best result each letter had so far.
@@ -116,17 +132,25 @@ Item {
                     model: modelData.split("")
                     Rectangle {
                         readonly property int m: page.v && page.v.keys[modelData] !== undefined ? page.v.keys[modelData] : -1
-                        width: page.key; height: page.keyH; radius: Math.round(8 * page.u)
-                        color: m === 2 ? Theme.ink : m === 1 ? Theme.grey2 : Theme.paper
-                        border.width: m === 0 ? Theme.line : Theme.outline
-                        border.color: m === 0 ? Theme.grey2 : Theme.ink
+                        readonly property bool down: keyTouch.pressed
+                        width: page.key; height: page.keyH; antialiasing: true; radius: Math.round(8 * page.u)
+                        color: down ? Theme.pressed : page.markFill(m)
+                        border.width: m === 0 ? Theme.line : m === 2 && Theme.on ? Theme.outline * 2 : Theme.outline
+                        border.color: Theme.ink
                         Label {
                             anchors.centerIn: parent
                             text: page.up(modelData)
                             font.pixelSize: Math.round(Theme.big * page.u); font.bold: parent.m !== 0
-                            color: parent.m === 2 ? Theme.paper : parent.m === 0 ? Theme.grey2 : Theme.ink
+                            color: parent.down ? Theme.paper : parent.m === 0 ? Theme.ink : page.markText(parent.m)
                         }
-                        MouseArea { anchors.fill: parent; anchors.margins: -page.gap / 2; onClicked: page.type(modelData) }
+                        // A letter not in the word is struck through: its sign beside the thin frame.
+                        Rectangle {
+                            visible: parent.m === 0 && !parent.down
+                            anchors.centerIn: parent; width: Math.round(parent.width * 0.9); height: Math.max(3, Math.round(5 * page.u))
+                            rotation: -35; antialiasing: true; color: Theme.bad
+                        }
+                        Dot { visible: parent.m === 1 && Theme.on && !parent.down; size: Math.round(parent.height * 0.14) }
+                        MouseArea { id: keyTouch; anchors.fill: parent; anchors.margins: -page.gap / 2; onClicked: page.type(modelData) }
                     }
                 }
             }
@@ -139,9 +163,17 @@ Item {
         }
     }
 
+    EndCard {
+        app: page.app
+        result: !page.v || !page.v.over ? "" : page.v.won ? "win" : "loss"
+        winWord: "Found"; lossWord: "Not found"
+        text: page.v ? page.v.status : ""
+        onAgain: page.app.newGame({ lang: page.v.lang })
+    }
+
     Sheet {
         id: newSheet
-        app: page.app; title: "New word"
+        app: page.app; pic: page.app.gameId; title: "New word"
         onOk: page.app.newGame({ lang: lang.value })
         Choice { id: lang; width: parent.width; u: page.u; title: "Language"; value: page.v ? page.v.lang : "de"; options: [["de", "German"], ["en", "English"]] }
     }

@@ -1,0 +1,224 @@
+#!/bin/sh
+# actor-run: the desk's runner for the actor (entry --actor, docs/actor.md). It starts the actors on two tablets
+# (SSH names), or on one tablet and this PC ("local"), collects their reports into a folder and prints one table:
+# game, host result, guest result, time. It copies nothing: the app must be installed where it runs.
+#
+#   tools/actor-run [options] A B        A hosts, B is the guest; each an SSH name or "local"
+#   tools/actor-run --plan solo A [B]    every game against the tablet, on each named device
+#
+# Options:
+#   --plan lobby|code|solo  lobby (default): the lobby games through the lobby, then poker with a table code;
+#                           code: every room game with a table code; solo: against the tablet
+#   --games a,b,c           only these games
+#   --minutes N             each actor stops clean after N minutes (default 40; the actor's own default is 15)
+#   --calm                  lobby: no unhappy paths
+#   --out DIR               the report folder (default actor-reports/<time>, made new)
+#   --entry PATH            the app's entry on the tablets (default: AppLoad's folder)
+#   --room HOST:PORT        "local" only: the game room's address (a PC has no tablet settings)
+#   --local-entry PATH      "local" only: the entry to run (default dist/pc/gamespaper/backend/entry)
+#   --local-name NAME       "local" only: the base of the lobby name (default pc; -actor is added)
+#
+# It works with BusyBox sh, awk and sed. Exit 0 only when every actor passed.
+set -u
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+plan=lobby games= minutes=40 calm= out= room= lname=pc
+entry=/home/root/xovi/exthome/appload/gamespaper/backend/entry
+lentry=$here/dist/pc/gamespaper/backend/entry
+
+die() { echo "actor-run: $*" >&2; exit 2; }
+usage() { sed -n '2,24s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+
+while [ $# -gt 0 ]; do
+  case $1 in
+    --plan) plan=${2:-}; shift 2 ;;
+    --games) games=${2:-}; shift 2 ;;
+    --minutes) minutes=${2:-}; shift 2 ;;
+    --calm) calm=--calm; shift ;;
+    --out) out=${2:-}; shift 2 ;;
+    --entry) entry=${2:-}; shift 2 ;;
+    --room) room=${2:-}; shift 2 ;;
+    --local-entry) lentry=${2:-}; shift 2 ;;
+    --local-name) lname=${2:-}; shift 2 ;;
+    -h|--help) usage ;;
+    -*) die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+
+# Every value goes into a remote command line: only plain characters.
+case $plan in lobby|code|solo) ;; *) die "--plan is lobby, code or solo" ;; esac
+case $games in *[!a-z0-9,]*) die "--games: ids and commas only" ;; esac
+case $minutes in ''|*[!0-9.]*) die "--minutes: a number" ;; esac
+case $room in *[!A-Za-z0-9.:-]*) die "--room: host:port" ;; esac
+case $lname in ''|*[!A-Za-z0-9]*) die "--local-name: letters and digits" ;; esac
+case $entry in ''|*[!A-Za-z0-9/._-]*) die "--entry: a plain path" ;; esac
+for d in "$@"; do
+  case $d in ''|-*|*[!A-Za-z0-9._@-]*) die "not an SSH name: $d" ;; esac
+done
+if [ "$plan" = solo ]; then
+  [ $# -ge 1 ] && [ $# -le 2 ] || usage
+else
+  [ $# -eq 2 ] || usage
+fi
+for d in "$@"; do
+  [ "$d" != local ] || [ -x "$lentry" ] || die "no local entry at $lentry (./build.sh pc)"
+done
+
+[ -n "$out" ] || out=actor-reports/$(date -u +%Y%m%d-%H%M%S)
+[ -e "$out" ] && die "$out exists"
+mkdir -p "$out" || exit 2
+
+# run DEVICE NUMBER ARGS...: the actor on a device; stdin and stdout as given. The local one gets the room and a
+# name of its own; a tablet reads its own settings. Only in a background job: it ends with exec, so the job's
+# pid is the actor's (or ssh's), and stop reaches it.
+run() {
+  dev=$1 n=$2; shift 2
+  if [ "$dev" = local ]; then
+    set -- "$@" --name "$lname$n"
+    [ -n "$room" ] && set -- "$@" --room "$room"
+    exec "$lentry" --actor "$@"
+  else
+    exec ssh -o BatchMode=yes -o ConnectTimeout=15 "$dev" "exec $entry --actor $*"
+  fi
+}
+
+common="--max-minutes $minutes"
+[ -n "$games" ] && common="$common --games $games"
+
+pids= tmp=
+stop() {
+  for p in $pids; do kill "$p" 2>/dev/null; done
+  wait
+  [ -n "$tmp" ] && rm -rf "$tmp"
+  echo "actor-run: stopped; the actors end their tables and leave the lobby (reports in $out)" >&2
+  exit 3
+}
+trap stop INT TERM HUP
+
+name() { [ "$1" = local ] && echo "local$2" || echo "$1"; }
+
+# codes: the host's stderr; "code <game> <code>" lines go on to the guest, the rest into the host's .err file.
+# No code is written into the folder.
+codes() {
+  while IFS= read -r l; do
+    case $l in
+      "code "*) printf '%s\n' "$l" ;;
+      *) printf '%s\n' "$l" >> "$1" ;;
+    esac
+  done
+}
+
+# pair HOSTDEV GUESTDEV TAG ARGS: the code plan, the host's codes piped to the guest through two pipes in a
+# private temp folder (pipes hold nothing on disk).
+pair() {
+  h=$1 g=$2 tag=$3; shift 3
+  hn=$(name "$h" 1) gn=$(name "$g" 2)
+  tmp=$(mktemp -d) || exit 2
+  mkfifo "$tmp/err" "$tmp/codes" || exit 2
+  run "$g" 2 code --code - $common "$@" <"$tmp/codes" >"$out/$gn.$tag.jsonl" 2>"$out/$gn.$tag.err" &
+  pids=$!
+  codes "$out/$hn.$tag.err" <"$tmp/err" >"$tmp/codes" &
+  pids="$pids $!"
+  run "$h" 1 code $common "$@" </dev/null >"$out/$hn.$tag.jsonl" 2>"$tmp/err" &
+  pids="$pids $!"
+  wait
+  pids=
+  rm -rf "$tmp"
+  tmp=
+}
+
+t0=$(date +%s)
+case $plan in
+  solo)
+    i=0
+    for d in "$@"; do
+      i=$((i + 1))
+      run "$d" $i solo $common </dev/null >"$out/$(name "$d" $i).solo.jsonl" 2>"$out/$(name "$d" $i).solo.err" &
+      pids="$pids $!"
+    done
+    wait
+    ;;
+  lobby)
+    run "$2" 2 guest $common $calm </dev/null >"$out/$(name "$2" 2).guest.jsonl" 2>"$out/$(name "$2" 2).guest.err" &
+    pids=$!
+    run "$1" 1 host $common $calm </dev/null >"$out/$(name "$1" 1).host.jsonl" 2>"$out/$(name "$1" 1).host.err" &
+    pids="$pids $!"
+    wait
+    pids=
+    # Poker plays with a table code only.
+    case ",${games:-poker}," in
+      *,poker,*) pair "$1" "$2" code --games poker ;;
+    esac
+    ;;
+  code)
+    pair "$1" "$2" code
+    ;;
+esac
+trap - INT TERM HUP
+
+# The table: each game's "end" step of the host and of the guest (the lines are the actor's, one JSON object each,
+# fields in a fixed order).
+T=$(printf '\t')
+lines() {
+  sed -n "s/^{\"plan\":\"\([a-z]*\)\",\"game\":\"\([a-z0-9]*\)\",\"step\":\"\([^\"]*\)\",\"ok\":\([a-z]*\),\"ms\":\([0-9]*\),\"detail\":\"\(.*\)\"}\$/\1$T\2$T\3$T\4$T\5$T\6/p" "$@" 2>/dev/null
+}
+{
+  if [ "$plan" = solo ]; then
+    for f in "$out"/*.solo.jsonl; do lines "$f" | sed "s|^|$(basename "$f" .solo.jsonl)$T|"; done
+  else
+    hn=$(name "$1" 1) gn=$(name "$2" 2)
+    for f in "$out/$hn".*.jsonl; do [ -f "$f" ] && lines "$f" | sed "s/^/H$T/"; done
+    for f in "$out/$gn".*.jsonl; do [ -f "$f" ] && lines "$f" | sed "s/^/G$T/"; done
+  fi
+} | awk -F "$T" -v solo="$plan" '
+  function short(ok, d) { sub(/ after [0-9]+ moves.*/, "", d); if (length(d) > 28) d = substr(d, 1, 28); return (ok == "true" ? "" : "FAIL ") d }
+  solo == "solo" {
+    if ($4 != "game" && $4 != "skip" && $5 == "true") next
+    key = $1 " " $3
+    if (!(key in seen)) { order[++n] = key; seen[key] = 1 }
+    r[key] = r[key] (r[key] == "" ? "" : ", ") ($5 == "true" ? "ok" : "FAIL") ; t[key] += $6
+    next
+  }
+  {
+    side = $1; game = $3; step = $4
+    if (step == "end" || ($5 == "false" && game != "")) {
+      if (!(game in seen)) { order[++n] = game; seen[game] = 1 }
+      v = short($5, step == "end" ? $7 : step ": " $7)
+      if (side == "H") { h[game] = (h[game] == "" ? v : h[game] "; " v); if (step == "end") t[game] = $6 }
+      else g[game] = (g[game] == "" ? v : g[game] "; " v)
+    } else if ($5 == "false") {
+      other[++m] = side " " step ": " $7
+    }
+  }
+  END {
+    if (solo == "solo") {
+      printf "%-22s %-40s %8s\n", "device game", "levels", "seconds"
+      for (i = 1; i <= n; i++) printf "%-22s %-40s %8.1f\n", order[i], r[order[i]], t[order[i]] / 1000
+      exit
+    }
+    printf "%-12s %-30s %-30s %8s\n", "game", "host", "guest", "seconds"
+    for (i = 1; i <= n; i++) {
+      k = order[i]
+      printf "%-12s %-30s %-30s %8.1f\n", k, (k in h) ? h[k] : "-", (k in g) ? g[k] : "-", t[k] / 1000
+    }
+    for (i = 1; i <= m; i++) print "failed: " other[i]
+  }'
+
+# The verdicts: the last line of each report.
+code=0
+for f in "$out"/*.jsonl; do
+  [ -f "$f" ] || continue
+  last=$(tail -n 1 "$f")
+  case $last in
+    *'"verdict":"pass"'*) v=pass ;;
+    *'"verdict":"stopped"'*) v=stopped; code=1 ;;
+    *'"verdict":"fail"'*) v=fail; code=1 ;;
+    *) v="no report"; code=1 ;;
+  esac
+  steps=$(printf '%s' "$last" | sed -n 's/.*"steps":\([0-9]*\).*/\1/p')
+  failed=$(printf '%s' "$last" | sed -n 's/.*"failed":\([0-9]*\).*/\1/p')
+  echo "$(basename "$f" .jsonl): $v (${steps:-0} steps, ${failed:-?} failed)"
+done
+echo "time: $(( $(date +%s) - t0 )) s; reports: $out"
+exit $code

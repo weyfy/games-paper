@@ -1,12 +1,15 @@
 import QtQuick
 import "../../shell"
 
-// One suit sign, drawn as a path so that no font needs it. Black suits are filled, red suits are hollow:
-// the screen has no red, so the outline tells the colour.
+// One suit sign, drawn as a path so that no font needs it. Black suits are filled black.
+// Red suits: colour on, filled red (the shape names the suit); colour off, hollow, so the outline tells the colour.
 Canvas {
     id: c
     property int s: 0 // 0 spades, 1 hearts, 2 diamonds, 3 clubs
-    readonly property bool hollow: s === 1 || s === 2
+    readonly property bool red: s === 1 || s === 2
+    readonly property bool hollow: red && !Theme.on
+    readonly property color tone: red ? Theme.suitRed : Theme.ink
+    onToneChanged: requestPaint()
     onSChanged: requestPaint()
     onWidthChanged: requestPaint()
     onPaint: {
@@ -46,7 +49,7 @@ Canvas {
             g.strokeStyle = Theme.ink
             g.stroke()
         } else {
-            g.fillStyle = Theme.ink
+            g.fillStyle = tone
             g.fill()
         }
     }

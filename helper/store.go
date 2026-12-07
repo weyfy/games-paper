@@ -53,6 +53,12 @@ func (s store) save(id string, state []byte) error {
 	if err != nil {
 		return err
 	}
+	// The same bytes are already on disk (the player left without a change): write nothing.
+	if fi, err := os.Lstat(p); err == nil && fi.Mode().IsRegular() && fi.Size() == int64(len(data)) {
+		if old, err := os.ReadFile(p); err == nil && bytes.Equal(old, data) {
+			return nil
+		}
+	}
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return err
 	}
@@ -117,6 +123,45 @@ func (s store) load(id string) ([]byte, error) {
 		return nil, errors.New("save of another version or game")
 	}
 	return env.State, nil
+}
+
+// The tablet's own game, kept while a lobby game of the same kind uses <id>.json: <id>.solo.json. A game id has
+// no dot, so the name never meets another game's save.
+func (s store) soloPath(id string) (string, error) {
+	p, err := s.path(id)
+	if err != nil {
+		return "", err
+	}
+	return p[:len(p)-len(".json")] + ".solo.json", nil
+}
+
+func (s store) hasSolo(id string) bool {
+	p, err := s.soloPath(id)
+	if err != nil {
+		return false
+	}
+	fi, err := os.Lstat(p)
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// keepSolo moves the save to <id>.solo.json (one rename: the file is whole in one place or the other).
+func (s store) keepSolo(id string) error {
+	p, err := s.path(id)
+	if err != nil {
+		return err
+	}
+	q, _ := s.soloPath(id)
+	return os.Rename(p, q)
+}
+
+// soloBack moves <id>.solo.json back to <id>.json, over the save of the lobby game that is done.
+func (s store) soloBack(id string) error {
+	p, err := s.path(id)
+	if err != nil {
+		return err
+	}
+	q, _ := s.soloPath(id)
+	return os.Rename(q, p)
 }
 
 // setAside keeps a save that did not load, for a look later.

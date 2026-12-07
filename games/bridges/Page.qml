@@ -3,7 +3,9 @@ import "../../shell"
 
 // Bridges. Drag from one island to the next one in a straight line, or tap one island and then the other.
 // The same pair again gives a second lane; a third time removes the bridge. A tap on a bridge also counts.
-// A full island turns black; an island with too many bridges turns grey.
+// A full island turns black (with colour: green ring on light green). An island with too many bridges turns grey
+// (light red) and shows "!"; with "Show wrong entries" so does an island that can no longer reach its number.
+// After a touch on an island, rings (blue) mark the islands it can still reach. Hint draws one lane (green).
 Item {
     id: page
     property var app
@@ -40,12 +42,17 @@ Item {
         }
         return null
     }
+    readonly property var stuck: v ? (Prefs.markWrong ? v.stuck : v.islands.map((is, i) => is.have > is.n ? i : -1).filter(i => i >= 0)) : []
+    readonly property int source: dragFrom >= 0 ? dragFrom : chosen
+    readonly property var reach: v && source >= 0 && (app.calm || dragFrom >= 0) ? v.islands[source].to : []
+    function isHint(l) { return !!v && v.hint.length === 2 && l.a === v.hint[0] && l.b === v.hint[1] }
     function link(a, b) { page.chosen = -1; page.app.act({ link: { a: a, b: b } }) }
 
     Bar {
         id: bar
         app: page.app; title: "Bridges"; width: parent.width
-        status: page.v ? page.v.status : ""
+        status: !page.v ? "" : page.v.status + (page.v.hint.length ? " Hint: the green lane." : "")
+            + (page.v.hints > 0 ? " Hints: " + page.v.hints + "." : "")
         Btn { u: page.u; quiet: true; text: "New"; onClicked: newSheet.open() }
     }
 
@@ -59,9 +66,9 @@ Item {
         Repeater {
             model: page.gw * page.gh
             Rectangle {
-                width: Math.max(4, Math.round(6 * page.u)); height: width; radius: width / 2; color: Theme.grey2
-                x: (index % page.gw + 0.5) * page.cell - width / 2
-                y: (Math.floor(index / page.gw) + 0.5) * page.cell - height / 2
+                width: Math.max(4, Math.round(6 * page.u)); height: width; antialiasing: true; radius: width / 2; color: Theme.grey2
+                x: Math.round((index % page.gw + 0.5) * page.cell - width / 2)
+                y: Math.round((Math.floor(index / page.gw) + 0.5) * page.cell - height / 2)
             }
         }
         // Bridges: one or two lanes.
@@ -69,23 +76,24 @@ Item {
             model: page.v ? page.v.links : []
             Item {
                 id: br
+                readonly property bool hinted: page.isHint(modelData) // the last hint: drawn green (inside, modelData is the lane)
                 readonly property var a: page.v.islands[modelData.a]
                 readonly property var b: page.v.islands[modelData.b]
                 readonly property int lanes: modelData.c
                 readonly property bool across: a.y === b.y
                 readonly property int lw: Math.max(4, Math.round(8 * page.u))
                 readonly property int gap: Math.round(page.cell * 0.14)
-                x: (Math.min(a.x, b.x) + 0.5) * page.cell
-                y: (Math.min(a.y, b.y) + 0.5) * page.cell
+                x: Math.round((Math.min(a.x, b.x) + 0.5) * page.cell)
+                y: Math.round((Math.min(a.y, b.y) + 0.5) * page.cell)
                 width: across ? Math.abs(b.x - a.x) * page.cell : 0
                 height: across ? 0 : Math.abs(b.y - a.y) * page.cell
                 Repeater {
                     model: br.lanes
                     Rectangle {
                         readonly property real off: br.lanes === 2 ? (index ? 1 : -1) * br.gap : 0
-                        color: Theme.ink
-                        x: br.across ? 0 : off - width / 2
-                        y: br.across ? off - height / 2 : 0
+                        color: br.hinted ? Theme.good : Theme.ink
+                        x: br.across ? 0 : Math.round(off - width / 2)
+                        y: br.across ? Math.round(off - height / 2) : 0
                         width: br.across ? br.width : br.lw
                         height: br.across ? br.lw : br.height
                     }
@@ -112,18 +120,39 @@ Item {
                 readonly property bool full: modelData.have === modelData.n
                 readonly property bool over: modelData.have > modelData.n
                 readonly property bool sel: page.chosen === index || page.dragFrom === index
-                width: Math.round(page.cell * 0.78); height: width; radius: width / 2
-                x: (modelData.x + 0.5) * page.cell - width / 2
-                y: (modelData.y + 0.5) * page.cell - height / 2
-                color: full ? Theme.ink : over ? Theme.grey2 : Theme.paper
-                border.color: Theme.ink
-                border.width: sel ? Math.round(12 * page.u) : Math.max(3, Math.round(5 * page.u))
-                Text {
+                readonly property bool stuck: page.stuck.indexOf(index) >= 0
+                readonly property bool target: page.reach.indexOf(index) >= 0
+                width: Math.round(page.cell * 0.78); height: width; antialiasing: true; radius: width / 2
+                x: Math.round((modelData.x + 0.5) * page.cell - width / 2)
+                y: Math.round((modelData.y + 0.5) * page.cell - height / 2)
+                // Colour off: 0.1.0's black (full) and grey (over). Colour on: light fills, the number stays black.
+                color: Theme.on ? (over || stuck ? Theme.badFill : full ? Theme.goodFill : Theme.paper)
+                                : (full ? Theme.ink : over ? Theme.grey2 : Theme.paper)
+                border.color: sel ? (page.app.calm ? Theme.select : Theme.pressed) : over || stuck ? Theme.bad : full ? Theme.good : Theme.ink
+                border.width: sel || (Theme.on && full) ? Math.round(12 * page.u) : Math.max(3, Math.round(5 * page.u))
+                Label {
                     anchors.centerIn: parent
-                    renderType: Text.NativeRendering; font.family: Theme.sans; font.bold: true
+                    font.bold: true
                     font.pixelSize: Math.round(page.cell * 0.42)
-                    color: parent.full ? Theme.paper : Theme.ink
+                    color: parent.full && !Theme.on ? Theme.paper : Theme.ink
                     text: modelData.n
+                }
+                // A target of the chosen island: a ring round it.
+                Rectangle {
+                    visible: parent.target
+                    anchors.centerIn: parent; width: parent.width + Math.round(page.cell * 0.18); height: width; antialiasing: true; radius: width / 2
+                    color: "transparent"; border.width: Math.max(4, Math.round(7 * page.u)); border.color: Theme.target
+                }
+                // Too many bridges, or no way to its number: "!".
+                Rectangle {
+                    visible: parent.over || parent.stuck
+                    x: parent.width - width * 0.7; y: -height * 0.3
+                    width: Math.round(page.cell * 0.34); height: width; antialiasing: true; radius: width / 2
+                    color: Theme.bad; border.width: 2; border.color: Theme.ink
+                    Label {
+                        anchors.centerIn: parent; font.bold: true
+                        font.pixelSize: Math.round(parent.height * 0.75); color: Theme.paper; text: "!"
+                    }
                 }
             }
         }
@@ -165,12 +194,21 @@ Item {
         width: page.land ? page.toolsW - Math.round(30 * page.u) : page.width - 2 * x
         spacing: Math.round(16 * page.u)
         Btn { u: page.u; text: "Undo"; enabled: !!page.v && page.v.canUndo; onClicked: page.app.act({ undo: true }) }
+        Btn { u: page.u; text: "Hint"; enabled: !!page.v && !page.v.solved; onClicked: { page.chosen = -1; page.app.act({ hint: true }) } }
         Btn { u: page.u; text: "Clear all"; onClicked: page.app.act({ reset: true }) }
+    }
+
+    EndCard {
+        app: page.app
+        result: page.v && page.v.solved ? "win" : ""
+        winWord: "Solved"
+        text: !page.v ? "" : page.v.hints > 0 ? "With " + page.v.hints + (page.v.hints === 1 ? " hint." : " hints.") : "Without a hint."
+        onAgain: page.app.newGame({ size: page.v.size || "small" })
     }
 
     Sheet {
         id: newSheet
-        app: page.app; title: "New bridges"
+        app: page.app; pic: page.app.gameId; title: "New bridges"
         onOk: page.app.newGame({ size: sz.value })
         Choice { id: sz; width: parent.width; u: page.u; title: "Size"; value: "small"; options: [["small", "Small"], ["medium", "Medium"], ["large", "Large"]] }
     }

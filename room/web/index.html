@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games room</title>
+<link rel="stylesheet" href="/room.css">
+<script src="/room.js" defer></script>
+<script src="/g/seabattle.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Games room</h1>
+  <button id="rulesBtn" class="quiet" type="button">Rules</button>
+</header>
+<main>
+  <p id="note" class="note" hidden></p>
+
+  <section id="start" class="card">
+    <h2><img class="pic" src="/pics/seabattle.svg" alt="" width="48" height="48">Sea battle</h2>
+    <p>Hide your fleet, find theirs.</p>
+    <div class="row">
+      <label for="name">Your name</label>
+      <input id="name" class="wide" autocomplete="nickname" maxlength="16" placeholder="Name">
+    </div>
+    <div class="row">
+      <label for="code">Code from the other screen</label>
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+      <button id="joinBtn" type="button" class="strong">Play</button>
+    </div>
+    <div class="row">
+      <label for="level">Against the room, level</label>
+      <select id="level"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+      <button id="soloBtn" type="button">Play against the room</button>
+    </div>
+    <div class="row">
+      <button id="hostBtn" type="button">Show a code for a second screen</button>
+    </div>
+    <p class="small">Poker, up to six at a table: <a href="/poker.html">the Poker page</a>. A Poker code works here too.</p>
+  </section>
+
+  <section id="game" hidden>
+    <div id="linkCard" class="card" hidden>
+      <p id="linkText"></p>
+      <p id="codeLine" class="code" hidden></p>
+      <div class="row">
+        <button id="endBtn" type="button" class="quiet">End game</button>
+      </div>
+    </div>
+    <p id="status" class="status"></p>
+    <div class="boards">
+      <div class="board">
+        <h2>Your fleet</h2>
+        <div id="mine" class="grid" role="grid" aria-label="Your grid"></div>
+        <p id="myLeft" class="small"></p>
+      </div>
+      <div class="board">
+        <h2>Their waters</h2>
+        <div id="theirs" class="grid" role="grid" aria-label="Their grid"></div>
+        <p id="left" class="small"></p>
+      </div>
+    </div>
+    <div id="place" class="card" hidden>
+      <p>Tap a ship, then tap a cell of your grid. Tap Turn to lay it down or across.</p>
+      <div id="tray" class="tray"></div>
+      <div class="row">
+        <button id="turnBtn" type="button">Turn</button>
+        <button id="liftBtn" type="button">Lift</button>
+        <button id="randomBtn" type="button">Random fleet</button>
+        <button id="readyBtn" type="button" class="strong">Ready</button>
+      </div>
+    </div>
+    <div id="over" class="card" hidden>
+      <p id="overText" class="big"></p>
+      <div class="row">
+        <button id="againBtn" type="button" class="strong">Again</button>
+        <button id="newBtn" type="button">Back to the start</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="leaveBtn" type="button" class="quiet">End game</button>
+    </div>
+    <p class="small">Legend: • miss, ✕ hit, ■ sunk, · water next to a sunk ship.</p>
+  </section>
+
+  <section id="rules" class="card" hidden></section>
+</main>
+</body>
+</html>

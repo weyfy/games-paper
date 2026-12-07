@@ -1,0 +1,14 @@
+# Words no word game may give as the answer: rude or dark. One per line, lowercase; "de:" or "en:" first.
+# tools/filter-words.sh drops them from de.txt and en.txt, and wordlists_test.go checks that none is left.
+en:bitch
+en:crack
+en:heroin
+en:killer
+en:murder
+en:suicide
+de:bombe
+de:heroin
+de:pistole
+de:schwanz
+de:selbstmord
+de:waffe

@@ -28,6 +28,8 @@ type state struct {
 	Sol   []bool `json:"sol"`
 	Marks []int8 `json:"marks"` // 0 empty, 1 filled, 2 crossed out
 	Undo  []step `json:"undo"`
+	Hints int    `json:"hints,omitempty"`
+	hint  int    // the cell of the last hint plus one, until the next move
 	rows  [][]int
 	cols  [][]int
 }
@@ -118,7 +120,17 @@ func (g *state) Solved() bool {
 	return true
 }
 
+// Act applies one action. A refused action changes nothing: the mark of the last hint stays.
 func (g *state) Act(raw json.RawMessage) error {
+	hint := g.hint
+	err := g.act(raw)
+	if err != nil {
+		g.hint = hint
+	}
+	return err
+}
+
+func (g *state) act(raw json.RawMessage) error {
 	var a struct {
 		Set *struct {
 			Cells []int `json:"cells"`
@@ -126,12 +138,30 @@ func (g *state) Act(raw json.RawMessage) error {
 		} `json:"set"`
 		Undo  bool `json:"undo"`
 		Reset bool `json:"reset"`
+		Hint  bool `json:"hint"`
 	}
 	if err := kit.Decode(raw, &a); err != nil {
 		return err
 	}
 	n := g.Size
+	g.hint = 0
 	switch {
+	case a.Hint:
+		if g.Solved() {
+			return kit.Errorf("the puzzle is solved")
+		}
+		c := g.hintCell()
+		want := int8(2)
+		if g.Sol[c] {
+			want = 1
+		}
+		g.Undo = append(g.Undo, step{Cells: []int{c}, Old: []int8{g.Marks[c]}})
+		if len(g.Undo) > maxUndo {
+			g.Undo = g.Undo[1:]
+		}
+		g.Marks[c] = want
+		g.Hints++
+		g.hint = c + 1
 	case a.Undo:
 		if len(g.Undo) == 0 {
 			return kit.Errorf("nothing to undo")
@@ -183,6 +213,61 @@ func (g *state) Act(raw json.RawMessage) error {
 	return nil
 }
 
+// wrong: filled cells that the picture leaves empty, and crossed cells that it fills.
+func (g *state) wrong() []int {
+	out := []int{}
+	for i, m := range g.Marks {
+		if (m == 1 && !g.Sol[i]) || (m == 2 && g.Sol[i]) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// hintCell: a wrong mark first; else a cell that line logic finds from the right marks so far; else the
+// first filled cell of the picture that is still open.
+func (g *state) hintCell() int {
+	if w := g.wrong(); len(w) > 0 {
+		return w[0]
+	}
+	n := g.Size
+	grid := make([]int8, n*n)
+	for i, m := range g.Marks {
+		if m == 1 {
+			grid[i] = 1
+		} else if m == 2 {
+			grid[i] = 2
+		}
+	}
+	for k := 0; k < 2*n; k++ {
+		line, idx := make([]int8, n), make([]int, n)
+		clue := g.rows[k%n]
+		if k >= n {
+			clue = g.cols[k-n]
+		}
+		for j := 0; j < n; j++ {
+			idx[j] = k*n + j
+			if k >= n {
+				idx[j] = j*n + (k - n)
+			}
+			line[j] = grid[idx[j]]
+		}
+		if out, ok := solveLine(line, clue); ok {
+			for j := 0; j < n; j++ {
+				if line[j] == 0 && out[j] == 1 {
+					return idx[j]
+				}
+			}
+		}
+	}
+	for i, s := range g.Sol {
+		if s && g.Marks[i] != 1 {
+			return i
+		}
+	}
+	return 0
+}
+
 type view struct {
 	Size    int     `json:"size"`
 	Rows    [][]int `json:"rows"`
@@ -193,12 +278,22 @@ type view struct {
 	Solved  bool    `json:"solved"`
 	CanUndo bool    `json:"canUndo"`
 	Status  string  `json:"status"`
+	Wrong   []int   `json:"wrong"` // marks that differ from the picture; the page shows them when asked to
+	Hint    int     `json:"hint"`  // the cell of the last hint, or -1
+	Hints   int     `json:"hints"`
+	Left    int     `json:"left"` // filled cells of the picture that are still open
 }
 
 func (g *state) View() any {
 	n := g.Size
 	v := view{Size: n, Rows: g.rows, Cols: g.cols, Marks: g.Marks, RowOK: make([]bool, n), ColOK: make([]bool, n),
-		Solved: g.Solved(), CanUndo: len(g.Undo) > 0}
+		Solved: g.Solved(), CanUndo: len(g.Undo) > 0, Wrong: g.wrong(), Hint: g.hint - 1, Hints: g.Hints}
+	for i, s := range g.Sol {
+		if s && g.Marks[i] != 1 {
+			v.Left++
+		}
+	}
+	rowsDone := 0
 	for i := 0; i < n; i++ {
 		r, c := make([]bool, n), make([]bool, n)
 		for j := 0; j < n; j++ {
@@ -206,13 +301,24 @@ func (g *state) View() any {
 		}
 		v.RowOK[i] = equal(runs(r), g.rows[i])
 		v.ColOK[i] = equal(runs(c), g.cols[i])
+		if v.RowOK[i] {
+			rowsDone++
+		}
+		if v.ColOK[i] {
+			rowsDone++
+		}
 	}
 	if v.Solved {
 		v.Status = "Solved."
 	} else {
-		v.Status = "Numbers of a finished line turn grey."
+		v.Status = itoa(rowsDone) + " of " + itoa(2*n) + " lines done. " + itoa(v.Left) + " cells left."
 	}
 	return v
+}
+
+func itoa(n int) string {
+	b, _ := json.Marshal(n)
+	return string(b)
 }
 
 func equal(a, b []int) bool {

@@ -1,0 +1,9 @@
+# The categories and the tablet's answers: "Name: word word ...", lowercase, one category per line.
+Animal: ant ape badger bear camel cat deer dog eagle elephant fox frog goat gorilla hare horse ibis iguana jaguar jellyfish kangaroo koala lamb lion mole mouse newt owl otter panda pig rabbit rat seal snake tiger turtle walrus wolf
+Food: apple bacon bread cake carrot date dumpling egg fig grape ham honey icing jam jelly kiwi lemon lentil melon mushroom noodle nut olive onion pasta pear rice salad soup tart toast waffle walnut
+Country: argentina austria belgium brazil canada chile denmark ecuador egypt finland france ghana greece hungary iceland india ireland japan jordan kenya kuwait laos latvia mali mexico nepal norway oman peru poland russia spain sweden togo turkey wales
+Plant: ash aster beech birch cactus clover daisy dandelion elm fern gorse heather holly iris ivy juniper kale lavender lily maple mint nettle oak orchid pine poppy rose sage thyme tulip willow
+Job: actor baker builder chef cook dentist doctor editor engineer farmer fisher gardener guard hunter inventor janitor judge lawyer librarian mechanic miner nurse officer painter pilot plumber ranger sailor singer tailor teacher waiter writer
+In the house: armchair basket bed candle chair desk door eggcup fan fork gate glass hammer iron jug kettle ladder lamp mirror napkin needle oven pan pillow rug shelf sofa table towel window
+Clothing: apron belt boots cap coat dress earmuffs fleece gloves hat jacket jeans jumper kilt leggings mask mittens nightgown overalls poncho pyjamas robe scarf shirt socks tie waistcoat
+Sport or game: archery badminton bowling chess cricket darts diving fencing football golf hiking hockey judo juggling karate kayaking lacrosse netball polo rowing rugby sailing skiing surfing tennis wrestling

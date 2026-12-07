@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker · Games room</title>
+<link rel="stylesheet" href="/room.css">
+<link rel="stylesheet" href="/poker.css">
+<script src="/g/poker.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Poker</h1>
+  <button id="rulesBtn" class="quiet" type="button">Rules</button>
+</header>
+<main>
+  <p id="note" class="note" hidden></p>
+
+  <section id="start" class="card">
+    <h2><img class="pic" src="/pics/poker.svg" alt="" width="48" height="48">A table for up to six</h2>
+    <p>Tablets, phones and laptops sit at one table. Everybody starts with 1000 play chips.</p>
+    <div class="row">
+      <label for="name">Your name</label>
+      <input id="name" class="wide" autocomplete="nickname" maxlength="16" placeholder="Name">
+    </div>
+    <div class="row">
+      <label for="code">Code from the other screen</label>
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+      <button id="joinBtn" type="button" class="strong">Sit down</button>
+    </div>
+    <div class="row">
+      <button id="hostBtn" type="button">Open a table and show a code</button>
+    </div>
+    <div class="row">
+      <label for="soloBots">Alone, the room plays:</label>
+      <select id="soloBots" aria-label="Seats the room plays">
+        <option value="1">1 seat</option><option value="2">2 seats</option><option value="3" selected>3 seats</option>
+        <option value="4">4 seats</option><option value="5">5 seats</option>
+      </select>
+      <select id="soloLevel" aria-label="Level">
+        <option value="1">Level 1</option><option value="2" selected>Level 2</option><option value="3">Level 3</option>
+      </select>
+      <button id="soloBtn" type="button">Play</button>
+    </div>
+    <p class="small">Sea battle is on <a href="/">the room's first page</a>.</p>
+  </section>
+
+  <section id="game" hidden>
+    <div id="linkCard" class="card" hidden>
+      <p id="linkText"></p>
+    </div>
+
+    <div id="lobby" class="card" hidden>
+      <p id="codeText" hidden>Others type this code, on a tablet (Poker, New, With a code, Type a code) or on this page:</p>
+      <p id="codeLine" class="code" hidden></p>
+      <h2>At the table</h2>
+      <ul id="sitting" class="sitting"></ul>
+      <div id="dealBox" hidden>
+        <div class="row">
+          <label for="bots">Fill up with</label>
+          <select id="bots"></select>
+          <select id="level" aria-label="Level">
+            <option value="1">Level 1</option><option value="2" selected>Level 2</option><option value="3">Level 3</option>
+          </select>
+          <select id="rise" aria-label="Blinds">
+            <option value="0" selected>Blinds stay at 10 and 20</option><option value="1">Blinds double every 10 hands</option>
+          </select>
+        </div>
+        <div class="row"><button id="dealBtn" type="button" class="strong">Deal</button></div>
+      </div>
+    </div>
+
+    <p id="status" class="status"></p>
+    <div id="seats" class="seats"></div>
+
+    <div id="table" class="felt">
+      <div id="board" class="boardcards"></div>
+      <p id="pots" class="pots"></p>
+      <p id="blinds" class="small"></p>
+    </div>
+
+    <div id="own" class="own">
+      <div id="ownCards" class="owncards"></div>
+      <p id="ownHand" class="ownhand"></p>
+    </div>
+    <div id="acts" class="row acts"></div>
+
+    <div id="over" class="card" hidden>
+      <p id="overText" class="big"></p>
+      <ol id="ranking"></ol>
+      <div class="row">
+        <button id="againBtn" type="button" class="strong">Again</button>
+        <button id="newBtn" type="button">Back to the start</button>
+      </div>
+    </div>
+
+    <h2>What happened</h2>
+    <ul id="log" class="log"></ul>
+    <div class="row">
+      <button id="endBtn" type="button" hidden>End the game</button>
+      <button id="leaveBtn" type="button" class="quiet">Leave the table</button>
+    </div>
+    <p class="small">Legend: ▶ whose turn, D the button, ✓ won chips, ♥ ♦ red, ♠ ♣ black.</p>
+  </section>
+
+  <section id="rules" class="card" hidden></section>
+</main>
+</body>
+</html>

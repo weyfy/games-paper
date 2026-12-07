@@ -10,11 +10,13 @@ import (
 	"math/rand/v2"
 
 	"gamespaper/kit"
+	"gamespaper/kit/duo"
 )
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "goban", Title: "Go", Blurb: "Go on a small board, for two players.", New: newGame, Load: load}
+	return duo.Def(kit.Def{ID: "goban", Title: "Go", Blurb: "Go on a small board, for two players here or on two tablets.", New: newGame, Load: load,
+		Ways: []string{kit.WayTwo}}, link)
 }
 
 const (
@@ -28,6 +30,11 @@ type state struct {
 	Dead     []int  `json:"dead"`  // in the count: points of stones marked dead
 	Phase    string `json:"phase"` // "play", "count" or "over"
 	Resigned int    `json:"resigned"`
+	// A game on two devices (kit/duo, duo.go): the count needs both players. Counter is the side that marks
+	// now (1 or 2); Agree is the side that tapped Done and waits for the other's Done. Both 0 outside the count.
+	Linked  bool `json:"linked,omitempty"`
+	Counter int  `json:"counter,omitempty"`
+	Agree   int  `json:"agree,omitempty"`
 	// Derived by replaying Moves.
 	b     []int8
 	caps  [3]int // stones each player has captured
@@ -38,7 +45,8 @@ type state struct {
 
 func newGame(raw json.RawMessage, _ *rand.Rand) (kit.Game, error) {
 	o := struct {
-		Size int `json:"size"`
+		Size   int  `json:"size"`
+		Linked bool `json:"linked"`
 	}{Size: 9}
 	if err := kit.Decode(raw, &o); err != nil {
 		return nil, err
@@ -46,7 +54,7 @@ func newGame(raw json.RawMessage, _ *rand.Rand) (kit.Game, error) {
 	if o.Size != 9 && o.Size != 13 {
 		return nil, kit.Errorf("the board is 9 or 13 points wide")
 	}
-	g := &state{Size: o.Size, Phase: "play"}
+	g := &state{Size: o.Size, Phase: "play", Linked: o.Linked}
 	g.replay(nil)
 	return g, nil
 }
@@ -69,6 +77,13 @@ func load(data []byte) (kit.Game, error) {
 	}
 	if g.Resigned != 0 && g.Phase != "over" {
 		return nil, kit.Errorf("bad resign")
+	}
+	if g.Linked && g.Phase == "count" {
+		if (g.Counter != 1 && g.Counter != 2) || (g.Agree != 0 && g.Agree != 3-g.Counter) {
+			return nil, kit.Errorf("bad count turn")
+		}
+	} else if g.Counter != 0 || g.Agree != 0 {
+		return nil, kit.Errorf("bad count turn")
 	}
 	seen := map[int]bool{}
 	for _, p := range g.Dead {
@@ -195,6 +210,14 @@ func (g *state) twoPasses() bool {
 	return n >= 2 && g.Moves[n-1] == pass && g.Moves[n-2] == pass
 }
 
+// mover is the side that acts now: in the count of a game on two devices the counter, else the side to play.
+func (g *state) mover() int {
+	if g.Linked && g.Phase == "count" {
+		return g.Counter
+	}
+	return int(g.turn)
+}
+
 func (g *state) Act(raw json.RawMessage) error {
 	var a struct {
 		Play   *int `json:"play"`
@@ -213,12 +236,12 @@ func (g *state) Act(raw json.RawMessage) error {
 		if len(g.Moves) == 0 || g.Resigned != 0 {
 			return kit.Errorf("nothing to undo")
 		}
-		g.Phase, g.Dead = "play", []int{}
+		g.Phase, g.Dead, g.Counter, g.Agree = "play", []int{}, 0, 0
 		return g.replay(g.Moves[:len(g.Moves)-1])
 	case g.Phase == "over":
 		return kit.Errorf("the game is over")
 	case a.Resign:
-		g.Resigned, g.Phase = int(g.turn), "over"
+		g.Resigned, g.Phase, g.Counter, g.Agree = g.mover(), "over", 0, 0
 	case a.Mark != nil:
 		p := *a.Mark
 		if g.Phase != "count" {
@@ -242,17 +265,23 @@ func (g *state) Act(raw json.RawMessage) error {
 				g.Dead = append(g.Dead, i)
 			}
 		}
+		g.Agree = 0 // a changed count needs the other player's Done again
 	case a.Done:
 		if g.Phase != "count" {
 			return kit.Errorf("count after two passes")
 		}
-		g.Phase = "over"
+		if g.Linked && g.Agree == 0 {
+			// On two devices the first Done offers this count; the other player's Done accepts it.
+			g.Agree, g.Counter = g.Counter, 3-g.Counter
+			return nil
+		}
+		g.Phase, g.Counter, g.Agree = "over", 0, 0
 	case a.Resume:
 		// Back to play from the count: undo the last pass.
 		if g.Phase != "count" {
 			return kit.Errorf("the game is not in the count")
 		}
-		g.Phase, g.Dead = "play", []int{}
+		g.Phase, g.Dead, g.Counter, g.Agree = "play", []int{}, 0, 0
 		return g.replay(g.Moves[:len(g.Moves)-1])
 	case g.Phase != "play":
 		return kit.Errorf("mark dead stones, then tap Done")
@@ -260,6 +289,9 @@ func (g *state) Act(raw json.RawMessage) error {
 		g.play(pass)
 		if g.twoPasses() {
 			g.Phase = "count"
+			if g.Linked {
+				g.Counter = int(g.turn) // the player who passed first marks first
+			}
 		}
 	case a.Play != nil:
 		return g.play(*a.Play)
@@ -327,11 +359,13 @@ type view struct {
 	Status   string  `json:"status"`
 	Passes   int     `json:"passes"`
 	Resigned int     `json:"resigned"`
+	Counter  int     `json:"counter"` // on two devices, in the count: the side that marks now
+	Agree    int     `json:"agree"`   // on two devices, in the count: the side that tapped Done
 }
 
 func (g *state) View() any {
 	v := view{Size: g.Size, Cells: g.b, Turn: g.turn, Last: -1, Caps: g.caps, Phase: g.Phase, Dead: g.Dead,
-		Owner: []int8{}, CanUndo: len(g.Moves) > 0 && g.Resigned == 0, Resigned: g.Resigned}
+		Owner: []int8{}, CanUndo: len(g.Moves) > 0 && g.Resigned == 0, Resigned: g.Resigned, Counter: g.Counter, Agree: g.Agree}
 	if n := len(g.Moves); n > 0 {
 		v.Last = g.Moves[n-1]
 		if g.Moves[n-1] == pass {
@@ -347,6 +381,11 @@ func (g *state) View() any {
 	switch {
 	case g.Resigned != 0:
 		v.Status = name[g.Resigned] + " resigned. " + name[3-g.Resigned] + " wins."
+	case g.Phase == "count" && g.Agree != 0:
+		v.Status = fmt.Sprintf("%s tapped Done. %s: Done to agree, or tap a group. Black %g, White %g (komi %g).",
+			name[g.Agree], name[g.Counter], v.Black, v.White, komi)
+	case g.Phase == "count" && g.Linked:
+		v.Status = fmt.Sprintf("%s taps dead groups, then Done. Black %g, White %g (komi %g).", name[g.Counter], v.Black, v.White, komi)
 	case g.Phase == "count":
 		v.Status = fmt.Sprintf("Tap dead groups, then Done. Black %g, White %g (komi %g).", v.Black, v.White, komi)
 	case g.Phase == "over" && v.Black > v.White:

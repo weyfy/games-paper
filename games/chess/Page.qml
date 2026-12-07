@@ -3,21 +3,30 @@ import "../../shell"
 
 // Chess. Portrait: the bar, the far player's line, the board (1600 px at u = 1), the near player's line, the buttons.
 // Landscape: the board on the left at full height; the side panel holds the bar's buttons, the clocks, the moves.
+// On two devices (v.duo, kit/duo) the game room checks each move; this tablet plays one colour, its own pieces near.
+// There is no clock and no agreed draw on two devices; Resign ends the game.
 Item {
     id: page
     property var app
     readonly property real u: app.u
-    readonly property var v: app.view
+    readonly property var lk: app.view && app.view.link ? app.view.link : null
+    readonly property var v: app.view && (!lk || app.view.duo) ? app.view : null
+    readonly property var duo: v && v.duo ? v.duo : null
+    // At a table of two tablets the band names the other person; with a code it says "They".
+    readonly property string duoThey: lk && lk.together && lk.with ? lk.with : "They"
+    readonly property bool offerDraw: !!v && v.mode === "two" && !duo
+    readonly property string statusText: duo ? (card.note !== "" ? card.note : duoEnd.line + (duo.mine ? " " + v.status : ""))
+        : lk ? card.note : v ? v.status : ""
     readonly property bool land: app.landscape
     readonly property int gap: Math.round(10 * u)
 
     // Whose turn the screen may take.
-    readonly property bool myTurn: !!v && v.result === "" && !app.thinking && !app.busy
-        && (v.mode === "two" || (v.human === "w") === v.white)
+    readonly property bool myTurn: !!v && v.result === "" && !(app.thinking && !lk) && !app.busy
+        && (duo ? duo.mine && card.free : v.mode === "two" || (v.human === "w") === v.white)
     property bool flipped: false
     property bool flipSet: false // the player turned the board by hand
     onVChanged: {
-        if (v && !flipSet) flipped = v.mode === "tablet" && v.human === "b"
+        if (v && !flipSet) flipped = duo ? duo.side === 1 : v.mode === "tablet" && v.human === "b"
         if (!v) return
         // A full refresh every few moves clears what fast refreshes leave behind.
         const n = v.moves.length
@@ -26,12 +35,12 @@ Item {
         clockBase = Date.now()
     }
     property int lastCount: -1
-    readonly property bool faceToFace: !!v && v.mode === "two" && Prefs.faceToFace
+    readonly property bool faceToFace: offerDraw && Prefs.faceToFace
 
     // The clocks run here between views; the helper keeps the true time and charges it at each move.
     property double clockBase: Date.now()
     property double now: Date.now()
-    Timer { interval: 1000; repeat: true; running: !!page.v && page.v.clock > 0 && page.v.running !== ""; onTriggered: page.tick() }
+    Timer { interval: 1000; repeat: true; running: !!page.v && page.v.clock > 0 && page.v.running !== "" && page.app.rulesId === ""; onTriggered: page.tick() }
     property bool flagSent: false
     function msLeft(side) {
         if (!v || v.clock === 0) return 0
@@ -51,6 +60,7 @@ Item {
     }
     function sideName(side) {
         if (!v) return ""
+        if (duo) return ((side === "w") === (duo.side === 0) ? "You, " : duoThey + ", ") + (side === "w" ? "white" : "black")
         if (v.mode === "two") return side === "w" ? "White" : "Black"
         if (v.human === side) return "You"
         return "Tablet, level " + v.level
@@ -117,7 +127,7 @@ Item {
             visible: !!page.v && page.v.clock > 0
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: Math.round(200 * page.u); height: Math.round(80 * page.u)
-            radius: Math.round(8 * page.u); antialiasing: false
+            radius: Math.round(8 * page.u); antialiasing: true
             color: page.v && page.v.running === pl.side ? Theme.ink : Theme.paper
             border.width: Theme.outline; border.color: Theme.ink
             Label {
@@ -148,7 +158,7 @@ Item {
         visible: !page.land
         app: page.app; title: "Chess"
         width: parent.width
-        status: page.v ? page.v.status : ""
+        status: page.statusText
     }
 
     PlayerLine {
@@ -186,13 +196,15 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: nearLine.y + nearLine.height + page.gap + Math.round(12 * page.u)
         spacing: Math.round(18 * page.u)
-        Btn { u: page.u; text: "New game"; strong: true; onClicked: newSheet.open() }
-        Btn { u: page.u; text: "Undo"; enabled: !!page.v && page.v.canUndo && !page.app.busy; onClicked: page.app.act({ undo: true }) }
+        Btn { u: page.u; text: "New game"; strong: true; visible: !page.app.togetherLive; onClicked: newSheet.open() }
+        Btn { u: page.u; visible: !page.duo; text: "Undo"; enabled: !!page.v && page.v.canUndo && !page.app.busy; onClicked: page.app.act({ undo: true }) }
         Btn {
-            u: page.u; text: page.v && page.v.mode === "two" ? "Draw" : "Resign"
-            enabled: !!page.v && page.v.result === ""
-            onClicked: confirmSheet.ask(page.v.mode === "two" ? "draw" : "resign")
+            u: page.u; text: page.offerDraw ? "Draw" : "Resign"
+            visible: !page.duo || !page.duo.over
+            enabled: !!page.v && page.v.result === "" && (!page.duo || page.myTurn)
+            onClicked: confirmSheet.ask(page.offerDraw ? "draw" : "resign")
         }
+        Btn { u: page.u; visible: !!page.duo && page.duo.over; enabled: !!page.duo && !page.duo.again; text: "Again"; onClicked: page.app.act({ again: true }) }
         Btn { u: page.u; text: "Moves"; enabled: !!page.v && page.v.moves.length > 0; onClicked: movesSheet.open() }
         Btn { u: page.u; text: "Flip"; onClicked: { page.flipSet = true; page.flipped = !page.flipped } }
         Btn { u: page.u; text: "Board"; onClicked: lookSheet.open() }
@@ -214,6 +226,7 @@ Item {
             Flow {
                 width: parent.width; spacing: Math.round(14 * page.u)
                 Btn { u: page.u; quiet: true; text: "‹ Games"; keys: "Backspace"; onClicked: page.app.back() }
+                Btn { u: page.u; quiet: true; text: "Rules"; onClicked: page.app.showRules("chess") }
                 Btn { u: page.u; quiet: true; text: "Turn"; onClicked: page.app.rotate() }
                 Btn { u: page.u; quiet: true; text: "Redraw"; onClicked: page.app.redraw() }
             }
@@ -223,7 +236,7 @@ Item {
             Label {
                 width: parent.width; wrapMode: Text.Wrap
                 font.pixelSize: Math.round(Theme.body * page.u); font.bold: true
-                text: page.v ? page.v.status : ""
+                text: page.statusText
             }
             Rectangle { width: parent.width; height: Theme.line; color: Theme.ink }
         }
@@ -238,13 +251,15 @@ Item {
             width: parent.width
             columns: 2; spacing: Math.round(14 * page.u)
             readonly property int bw: Math.floor((width - spacing) / 2)
-            Btn { width: sideButtons.bw; u: page.u; text: "New game"; strong: true; onClicked: newSheet.open() }
-            Btn { width: sideButtons.bw; u: page.u; text: "Undo"; enabled: !!page.v && page.v.canUndo && !page.app.busy; onClicked: page.app.act({ undo: true }) }
+            Btn { width: sideButtons.bw; u: page.u; text: "New game"; strong: true; visible: !page.app.togetherLive; onClicked: newSheet.open() }
+            Btn { width: sideButtons.bw; u: page.u; visible: !page.duo; text: "Undo"; enabled: !!page.v && page.v.canUndo && !page.app.busy; onClicked: page.app.act({ undo: true }) }
             Btn {
-                width: sideButtons.bw; u: page.u; text: page.v && page.v.mode === "two" ? "Draw" : "Resign"
-                enabled: !!page.v && page.v.result === ""
-                onClicked: confirmSheet.ask(page.v.mode === "two" ? "draw" : "resign")
+                width: sideButtons.bw; u: page.u; text: page.offerDraw ? "Draw" : "Resign"
+                visible: !page.duo || !page.duo.over
+                enabled: !!page.v && page.v.result === "" && (!page.duo || page.myTurn)
+                onClicked: confirmSheet.ask(page.offerDraw ? "draw" : "resign")
             }
+            Btn { width: sideButtons.bw; u: page.u; visible: !!page.duo && page.duo.over; enabled: !!page.duo && !page.duo.again; text: "Again"; onClicked: page.app.act({ again: true }) }
             Btn { width: sideButtons.bw; u: page.u; text: "Flip"; onClicked: { page.flipSet = true; page.flipped = !page.flipped } }
             Btn { width: sideButtons.bw; u: page.u; text: "Board"; onClicked: lookSheet.open() }
         }
@@ -266,28 +281,47 @@ Item {
         }
     }
 
-    // ---- sheets ----
-    Sheet {
-        id: newSheet
-        app: page.app; title: "New game"
-        onOk: {
-            const o = { mode: mode.value, clock: clock.value }
-            if (mode.value === "tablet") { o.side = sideChoice.value; o.level = level.value }
+    // The end of a game. Against the tablet: win or loss from your side; two players: the winner's colour.
+    EndCard {
+        app: page.app
+        readonly property string res: page.v ? page.v.result : ""
+        readonly property bool whiteWon: res === "1-0"
+        result: res === "" || page.duo ? "" : res === "1/2-1/2" ? "draw"
+            : page.v.mode === "two" ? "win" : (whiteWon === (page.v.human === "w") ? "win" : "loss")
+        winWord: page.v && page.v.mode === "two" ? (whiteWon ? "White wins" : "Black wins") : "You win"
+        text: page.v ? page.v.status : ""
+        onAgain: {
+            const o = { mode: page.v.mode, clock: page.v.clock }
+            if (page.v.mode === "tablet") { o.side = page.v.human; o.level = page.v.level }
             page.flipSet = false
             page.app.newGame(o)
         }
-        Choice { id: mode; width: parent.width; u: page.u; title: "Play"; value: "tablet"; options: [["tablet", "Against the tablet"], ["two", "Two players"]] }
+    }
+
+    DuoEnd { id: duoEnd; app: page.app; duo: page.duo; lk: page.lk }
+    LinkCard { id: card; app: page.app; lk: page.lk; game: "Chess"; onNewGame: newSheet.open() }
+
+
+    // ---- sheets ----
+    // New: "Who plays?" and the game's own rows (shell/WhoSheet.qml); two tablets through the lobby, or with a code.
+    WhoSheet {
+        id: newSheet
+        app: page.app; game: "chess"; lk: page.lk
+        current: page.v && !page.duo ? page.v.mode : "tablet"
+        linkOpts: ({ mode: "linked" })
+        onStart: (way) => { const o = { mode: way, clock: clock.value }; if (way === "tablet") { o.side = sideChoice.value; o.level = level.value }; page.flipSet = false; page.app.newGame(o) }
         Choice {
-            id: sideChoice; width: parent.width; u: page.u; title: "Your pieces"; value: "w"; visible: mode.value === "tablet"
+            id: sideChoice; width: parent.width; u: page.u; title: "Your pieces"; value: "w"; visible: newSheet.way === "tablet"
             options: [["w", "White"], ["b", "Black"], ["random", "Random"]]
         }
         Choice {
             id: level; width: parent.width; u: page.u; title: "Level of the tablet (1 easy, 8 strong)"; value: 3
-            visible: mode.value === "tablet"
+            visible: newSheet.way === "tablet"
             options: [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"], [7, "7"], [8, "8"]]
         }
         Choice {
             id: clock; width: parent.width; u: page.u; title: "Clock, minutes per player"; value: 0
+            visible: newSheet.way !== "tablets"
             options: [[0, "None"], [5, "5"], [10, "10"], [15, "15"], [30, "30"], [60, "60"]]
         }
     }
@@ -317,7 +351,7 @@ Item {
         title: what === "draw" ? "Agree a draw?" : "Resign this game?"
         okText: what === "draw" ? "Draw" : "Resign"
         onOk: page.app.act(what === "draw" ? { draw: true } : { resign: true })
-        Label { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * page.u); text: "Undo can take it back." }
+        Label { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * page.u); text: page.duo ? "The other player wins this game." : "Undo can take it back." }
     }
     Sheet {
         id: movesSheet
@@ -334,7 +368,7 @@ Item {
             anchors.centerIn: parent
             width: promoRow.width + Math.round(80 * page.u); height: promoRow.height + Math.round(160 * page.u)
             color: Theme.paper; border.width: Theme.outline; border.color: Theme.ink
-            radius: Math.round(16 * page.u); antialiasing: false
+            radius: Math.round(16 * page.u); antialiasing: true
             MouseArea { anchors.fill: parent }
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter; y: Math.round(24 * page.u)
@@ -349,7 +383,7 @@ Item {
                     Rectangle {
                         width: Math.round(220 * page.u); height: width
                         border.width: Theme.outline; border.color: Theme.ink; color: Theme.paper
-                        radius: Math.round(12 * page.u); antialiasing: false
+                        radius: Math.round(12 * page.u); antialiasing: true
                         Image {
                             anchors.centerIn: parent; width: Math.round(190 * page.u); height: width; smooth: true
                             source: "pieces/" + (page.v && page.v.white ? "w" : "b") + modelData.toUpperCase() + ".png"

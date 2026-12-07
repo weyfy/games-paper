@@ -33,7 +33,9 @@ type state struct {
 	Notes   [81]uint16 `json:"notes"` // bit n = note n (1..9)
 	Undo    []step     `json:"undo"`
 	Checked bool       `json:"checked"` // show wrong numbers until the next change
+	Hints   int        `json:"hints,omitempty"`
 	sol     [81]int8
+	hint    int // the cell of the last hint plus one, until the next move
 }
 
 type opts struct {
@@ -93,14 +95,49 @@ type action struct {
 	Note  *struct{ I, N int } `json:"note"` // toggles note N
 	Undo  bool                `json:"undo"`
 	Check bool                `json:"check"`
+	Hint  *int                `json:"hint"` // a cell, or -1: the tablet picks one
 }
 
+// Act applies one action. A refused action changes nothing: the mark of the last hint stays.
 func (g *state) Act(raw json.RawMessage) error {
+	hint := g.hint
+	err := g.act(raw)
+	if err != nil {
+		g.hint = hint
+	}
+	return err
+}
+
+func (g *state) act(raw json.RawMessage) error {
 	var a action
 	if err := kit.Decode(raw, &a); err != nil {
 		return err
 	}
+	g.hint = 0
 	switch {
+	case a.Hint != nil:
+		if g.Solved() {
+			return kit.Errorf("the puzzle is solved")
+		}
+		i := *a.Hint
+		if i < -1 || i > 80 {
+			return kit.Errorf("no such cell")
+		}
+		if i >= 0 && (g.Givens[i] != 0 || g.Cells[i] == g.sol[i]) {
+			i = -1 // this cell is right already: help elsewhere
+		}
+		if i < 0 {
+			i = g.hintCell()
+		}
+		g.Undo = append(g.Undo, step{i, g.Cells[i], g.Notes[i]})
+		if len(g.Undo) > maxUndo {
+			g.Undo = g.Undo[1:]
+		}
+		g.Cells[i] = g.sol[i]
+		g.clearNotes(i, int(g.sol[i]))
+		g.Hints++
+		g.hint = i + 1
+		g.Checked = false
 	case a.Undo:
 		if len(g.Undo) == 0 {
 			return kit.Errorf("nothing to undo")
@@ -150,6 +187,33 @@ func (g *state) Act(raw json.RawMessage) error {
 	return nil
 }
 
+// hintCell: a wrong number first; else the empty cell with the fewest candidates, the next step a person
+// would find.
+func (g *state) hintCell() int {
+	best, bestN := -1, 10
+	for i := 0; i < 81; i++ {
+		if g.Givens[i] != 0 {
+			continue
+		}
+		if g.Cells[i] != 0 {
+			if g.Cells[i] != g.sol[i] {
+				return i
+			}
+			continue
+		}
+		var used uint16
+		for j := 0; j < 81; j++ {
+			if peers(i, j) {
+				used |= 1 << g.value(j)
+			}
+		}
+		if n := bits.OnesCount16(0x3fe &^ used); n < bestN {
+			best, bestN = i, n
+		}
+	}
+	return best
+}
+
 // clearNotes removes note n from cell i (it now holds n) and from its row, column and box. The undo step
 // restores only cell i: the notes of the other cells stay cleared.
 func (g *state) clearNotes(i, n int) {
@@ -197,11 +261,15 @@ type view struct {
 	Status   string     `json:"status"`
 	Checked  bool       `json:"checked"`
 	Complete []int      `json:"complete"` // numbers placed nine times
+	Mistakes []int      `json:"mistakes"` // the player's numbers that differ from the solution, always
+	Hint     int        `json:"hint"`     // the cell of the last hint, or -1
+	Hints    int        `json:"hints"`
 }
 
 func (g *state) View() any {
 	v := view{Level: g.Level, Givens: g.Givens, Cells: g.Cells, Notes: g.Notes, Clash: []int{}, Wrong: []int{},
-		Solved: g.Solved(), CanUndo: len(g.Undo) > 0, Checked: g.Checked, Complete: []int{}}
+		Solved: g.Solved(), CanUndo: len(g.Undo) > 0, Checked: g.Checked, Complete: []int{},
+		Mistakes: []int{}, Hint: g.hint - 1, Hints: g.Hints}
 	var count [10]int
 	for i := 0; i < 81; i++ {
 		x := g.value(i)
@@ -216,8 +284,11 @@ func (g *state) View() any {
 				break
 			}
 		}
-		if g.Checked && g.Givens[i] == 0 && x != g.sol[i] {
-			v.Wrong = append(v.Wrong, i)
+		if g.Givens[i] == 0 && x != g.sol[i] {
+			v.Mistakes = append(v.Mistakes, i)
+			if g.Checked {
+				v.Wrong = append(v.Wrong, i)
+			}
 		}
 	}
 	for n := 1; n <= 9; n++ {

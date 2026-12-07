@@ -383,7 +383,6 @@ bird
 birthday
 biscuit
 bishop
-bitch
 bitcoin
 bite
 bitter
@@ -935,7 +934,6 @@ cow
 cowboy
 coyote
 crab
-crack
 craft
 craftsman
 crash
@@ -1881,7 +1879,6 @@ herb
 herd
 hermit
 hero
-heroin
 hesitate
 hexagon
 hibernate
@@ -2168,7 +2165,6 @@ kick
 kid
 kidney
 kill
-killer
 kind
 kindergarten
 king
@@ -2580,7 +2576,6 @@ multiple
 multiply
 mummy
 municipal
-murder
 murderer
 muscle
 museum
@@ -3881,7 +3876,6 @@ sufficient
 sugar
 suggest
 suggestion
-suicide
 suit
 suitcase
 suite

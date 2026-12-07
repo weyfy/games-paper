@@ -568,7 +568,6 @@ bohnenstange
 bohren
 bohrmaschine
 bolzen
-bombe
 bomber
 bonbon
 bongo
@@ -1670,7 +1669,6 @@ herausforderung
 herausgeber
 herbst
 herde
-heroin
 herrlich
 herrschaft
 hersteller
@@ -2844,7 +2842,6 @@ pinzette
 pionier
 pirat
 pistazie
-pistole
 pizza
 planen
 planet
@@ -3371,7 +3368,6 @@ schwalbe
 schwamm
 schwan
 schwanger
-schwanz
 schwarm
 schwarz
 schwarzwald
@@ -3442,7 +3438,6 @@ sektor
 sekunde
 sekundär
 selbst
-selbstmord
 selten
 seltsam
 seminar
@@ -4229,7 +4224,6 @@ wachs
 wachsen
 wachstum
 wackeln
-waffe
 waffel
 wagen
 wahl

@@ -13,7 +13,7 @@ import (
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "bridges", Title: "Bridges", Blurb: "Join the islands: each number tells its bridges.", New: newGame, Load: load}
+	return kit.Def{ID: "bridges", Title: "Bridges", Blurb: "Connect the islands: each number tells its bridges.", New: newGame, Load: load}
 }
 
 type size struct{ W, H, Islands int }
@@ -44,7 +44,9 @@ type state struct {
 	Sol     []Link   `json:"sol"`
 	Links   []Link   `json:"links"`
 	Undo    [][]Link `json:"undo"`
+	Hints   int      `json:"hints,omitempty"`
 	at      map[[2]int]int
+	hint    []int // the two islands of the last hint, until the next move
 }
 
 func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
@@ -197,16 +199,37 @@ func (g *state) solvedBy(ls []Link) bool {
 	return groups == 1
 }
 
+// Act applies one action. A refused action changes nothing: the mark of the last hint stays.
 func (g *state) Act(raw json.RawMessage) error {
+	hint := g.hint
+	err := g.act(raw)
+	if err != nil {
+		g.hint = hint
+	}
+	return err
+}
+
+func (g *state) act(raw json.RawMessage) error {
 	var a struct {
 		Link  *struct{ A, B int } `json:"link"`
 		Undo  bool                `json:"undo"`
 		Reset bool                `json:"reset"`
+		Hint  bool                `json:"hint"`
 	}
 	if err := kit.Decode(raw, &a); err != nil {
 		return err
 	}
+	g.hint = nil
 	switch {
+	case a.Hint:
+		if g.solvedBy(g.Links) {
+			return kit.Errorf("the puzzle is solved")
+		}
+		l, ok := g.nextHint()
+		if !ok {
+			return kit.Errorf("no hint fits these bridges: take back a bridge first")
+		}
+		return g.addLane(l.A, l.B, true)
 	case a.Undo:
 		if len(g.Undo) == 0 {
 			return kit.Errorf("nothing to undo")
@@ -220,40 +243,124 @@ func (g *state) Act(raw json.RawMessage) error {
 		if g.solvedBy(g.Links) {
 			return kit.Errorf("the puzzle is solved")
 		}
-		x, y := a.Link.A, a.Link.B
-		if x > y {
-			x, y = y, x
-		}
-		if x < 0 || y >= len(g.Islands) || x == y || !g.neighbours(x, y) {
-			return kit.Errorf("a bridge goes straight to the next island")
-		}
-		next := make([]Link, 0, len(g.Links)+1)
-		found := false
-		for _, l := range g.Links {
-			if l.A == x && l.B == y {
-				found = true
-				if l.C == 1 {
-					next = append(next, Link{x, y, 2})
-				}
-				continue
-			}
-			next = append(next, l)
-		}
-		if !found {
-			n := Link{x, y, 1}
-			for _, l := range g.Links {
-				if g.crosses(n, l) {
-					return kit.Errorf("bridges may not cross")
-				}
-			}
-			next = append(next, n)
-		}
-		g.push()
-		g.Links = next
+		return g.addLane(a.Link.A, a.Link.B, false)
 	default:
 		return kit.Errorf("unknown action")
 	}
 	return nil
+}
+
+// addLane: one lane more between islands x and y; a third lane removes the bridge. A hint counts.
+func (g *state) addLane(x, y int, hint bool) error {
+	if x > y {
+		x, y = y, x
+	}
+	if x < 0 || y >= len(g.Islands) || x == y || !g.neighbours(x, y) {
+		return kit.Errorf("a bridge goes straight to the next island")
+	}
+	next := make([]Link, 0, len(g.Links)+1)
+	found := false
+	for _, l := range g.Links {
+		if l.A == x && l.B == y {
+			found = true
+			if l.C == 1 {
+				next = append(next, Link{x, y, 2})
+			}
+			continue
+		}
+		next = append(next, l)
+	}
+	if !found {
+		n := Link{x, y, 1}
+		for _, l := range g.Links {
+			if g.crosses(n, l) {
+				return kit.Errorf("bridges may not cross")
+			}
+		}
+		next = append(next, n)
+	}
+	g.push()
+	g.Links = next
+	if hint {
+		g.Hints++
+		g.hint = []int{x, y}
+	}
+	return nil
+}
+
+// lanes between islands a and b in ls.
+func lanes(ls []Link, a, b int) int {
+	if a > b {
+		a, b = b, a
+	}
+	for _, l := range ls {
+		if l.A == a && l.B == b {
+			return l.C
+		}
+	}
+	return 0
+}
+
+// canAdd: one more lane between a and b keeps the rules (no third lane, no crossing).
+func (g *state) canAdd(a, b int) bool {
+	c := lanes(g.Links, a, b)
+	if c == 2 || !g.neighbours(a, b) {
+		return false
+	}
+	if c == 1 {
+		return true
+	}
+	n := Link{min(a, b), max(a, b), 1}
+	for _, l := range g.Links {
+		if g.crosses(n, l) {
+			return false
+		}
+	}
+	return true
+}
+
+// nextHint: a lane of the stored solution that is still missing and can be drawn now. Islands that are short of
+// bridges come first.
+func (g *state) nextHint() (Link, bool) {
+	for _, l := range g.Sol {
+		if lanes(g.Links, l.A, l.B) < l.C && g.canAdd(l.A, l.B) {
+			return l, true
+		}
+	}
+	return Link{}, false
+}
+
+// targets: the neighbours of island i that can take one more lane from it now.
+func (g *state) targets(i int) []int {
+	out := []int{}
+	for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		if j := g.neighbour(i, d[0], d[1]); j >= 0 && g.canAdd(i, j) {
+			out = append(out, j)
+		}
+	}
+	return out
+}
+
+// stuck: islands that break a rule or can no longer reach their number: too many bridges, or too few
+// with every free lane to a neighbour that still needs bridges counted in.
+func (g *state) stuck() []int {
+	c := g.counts(g.Links)
+	out := []int{}
+	for i, is := range g.Islands {
+		if c[i] > is.N {
+			out = append(out, i)
+			continue
+		}
+		room := 0
+		for _, j := range g.targets(i) {
+			free := 2 - lanes(g.Links, i, j)
+			room += min(free, max(0, g.Islands[j].N-c[j]))
+		}
+		if c[i]+room < is.N {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 func (g *state) push() {
@@ -264,13 +371,15 @@ func (g *state) push() {
 }
 
 type islandView struct {
-	X    int `json:"x"`
-	Y    int `json:"y"`
-	N    int `json:"n"`
-	Have int `json:"have"`
+	X    int   `json:"x"`
+	Y    int   `json:"y"`
+	N    int   `json:"n"`
+	Have int   `json:"have"`
+	To   []int `json:"to"` // islands that can take one more lane from this one now
 }
 
 type view struct {
+	Size    string       `json:"size"`
 	W       int          `json:"w"`
 	H       int          `json:"h"`
 	Islands []islandView `json:"islands"`
@@ -278,14 +387,21 @@ type view struct {
 	Solved  bool         `json:"solved"`
 	CanUndo bool         `json:"canUndo"`
 	Status  string       `json:"status"`
+	Stuck   []int        `json:"stuck"` // islands that cannot meet their number any more
+	Hint    []int        `json:"hint"`  // the two islands of the last hint, or empty
+	Hints   int          `json:"hints"`
 }
 
 func (g *state) View() any {
 	c := g.counts(g.Links)
-	v := view{W: g.W, H: g.H, Links: g.Links, Solved: g.solvedBy(g.Links), CanUndo: len(g.Undo) > 0}
+	v := view{Size: g.Size, W: g.W, H: g.H, Links: g.Links, Solved: g.solvedBy(g.Links), CanUndo: len(g.Undo) > 0,
+		Stuck: g.stuck(), Hint: []int{}, Hints: g.Hints}
+	if g.hint != nil {
+		v.Hint = g.hint
+	}
 	full := 0
 	for i, is := range g.Islands {
-		v.Islands = append(v.Islands, islandView{is.X, is.Y, is.N, c[i]})
+		v.Islands = append(v.Islands, islandView{is.X, is.Y, is.N, c[i], g.targets(i)})
 		if c[i] == is.N {
 			full++
 		}
@@ -293,12 +409,19 @@ func (g *state) View() any {
 	switch {
 	case v.Solved:
 		v.Status = "Solved."
+	case len(v.Stuck) > 0:
+		v.Status = itoa(len(v.Stuck)) + " island(s) cannot reach their number. Undo or change a bridge."
 	case full == len(g.Islands):
-		v.Status = "Every number is met, but not every island is joined."
+		v.Status = "Every number is met, but not every island is connected."
 	default:
-		v.Status = "Draw from island to island. Again: two lanes. Third time: none."
+		v.Status = itoa(full) + " of " + itoa(len(g.Islands)) + " islands full. Again: two lanes. Third time: none."
 	}
 	return v
+}
+
+func itoa(n int) string {
+	b, _ := json.Marshal(n)
+	return string(b)
 }
 
 // Generate grows a solution: from a random island, a straight bridge to a new island, again and again.

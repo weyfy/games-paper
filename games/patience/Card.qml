@@ -7,21 +7,22 @@ Rectangle {
     property int c: 0
     property bool up: true
     property bool picked: false
+    property color frame: Theme.ink // the colour of the heavy frame when picked
     property real u: 1
     readonly property int s: Math.floor(c / 13)
     readonly property int r: c % 13 + 1
     readonly property string name: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"][r]
 
-    radius: Math.round(width * 0.07)
-    color: up ? Theme.paper : Theme.grey2
+    antialiasing: true; radius: Math.round(width * 0.07)
+    color: up ? Theme.paper : Theme.cardBack
     border.width: picked ? Math.round(width * 0.06) : Math.max(2, Math.round(3 * u))
-    border.color: Theme.ink
+    border.color: picked ? frame : Theme.ink
 
-    // The back: an inner frame on grey.
+    // The back: an inner frame on grey (blue with colour).
     Rectangle {
         visible: !card.up
         anchors.fill: parent; anchors.margins: Math.round(card.width * 0.1)
-        radius: card.radius / 2
+        antialiasing: true; radius: card.radius / 2
         color: "transparent"; border.width: Math.max(2, Math.round(3 * card.u)); border.color: Theme.paper
     }
 

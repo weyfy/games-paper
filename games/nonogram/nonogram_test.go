@@ -69,8 +69,6 @@ func TestGeneratedPuzzlesHaveOneSolution(t *testing.T) {
 	}
 }
 
-func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
-
 func TestLineSolver(t *testing.T) {
 	out, ok := solveLine(make([]int8, 10), []int{8})
 	if !ok || out[2] != 1 || out[7] != 1 || out[0] != 0 {
@@ -124,5 +122,42 @@ func TestAmbiguousPuzzleIsNotSolvable(t *testing.T) {
 	// A 2 x 2 with one cell per row and column has two pictures.
 	if Solvable([][]int{{1}, {1}}, [][]int{{1}, {1}}) {
 		t.Fatal("two pictures counted as one")
+	}
+}
+
+func TestHintsAndWrongMarks(t *testing.T) {
+	for seed := uint64(1); seed <= 8; seed++ {
+		g0, _ := newGame(json.RawMessage(`{"size":10}`), kit.Rand(seed, 6))
+		g := g0.(*state)
+		// One wrong fill and one wrong cross.
+		empty, full := -1, -1
+		for i, s := range g.Sol {
+			if !s && empty < 0 {
+				empty = i
+			}
+			if s && full < 0 {
+				full = i
+			}
+		}
+		g.Marks[empty], g.Marks[full] = 1, 2
+		if w := g.View().(view).Wrong; len(w) != 2 {
+			t.Fatalf("seed %d: wrong %v", seed, w)
+		}
+		for k := 0; k < 200 && !g.Solved(); k++ {
+			if err := g.Act(json.RawMessage(`{"hint":true}`)); err != nil {
+				t.Fatal(err)
+			}
+			if v := g.View().(view); v.Hint < 0 {
+				t.Fatal("hint cell not shown")
+			}
+		}
+		v := g.View().(view)
+		if !v.Solved || len(v.Wrong) != 0 || v.Hints == 0 {
+			t.Fatalf("seed %d: hints did not solve: wrong %v, hints %d", seed, v.Wrong, v.Hints)
+		}
+		g.Act(json.RawMessage(`{"undo":true}`))
+		if g.Solved() || g.View().(view).Hint != -1 {
+			t.Fatal("undo of a hint")
+		}
 	}
 }

@@ -12,15 +12,18 @@ Games is an AppLoad app with a backend. AppLoad loads the app folder `gamespaper
 | `backend/entry` | the helper: one static Go program; AppLoad starts it and talks to it over a socket |
 
 The helper holds the rules, the chess engine and the save files. The screen only draws views and sends taps.
-The app opens no network connection.
+The app opens no network connection, except in a linked game: then the helper asks a game room in the home
+network, only while that game's page is open ([link.md](link.md)). The tablet never listens.
 
 | Folder | What |
 |---|---|
 | `helper/` | the backend: AppLoad's socket protocol (`appload.go`), the message loop (`main.go`), save files (`store.go`), the self-check (`check.go`) |
 | `kit/` | the contract between the helper and each game (`kit.go`) |
-| `games/<id>/` | one game: rules in Go, screen in `Page.qml`, tests |
+| `games/<id>/` | one game: the logic in Go, the screen in `Page.qml`, the rules text in `rules.md`, tests |
 | `games/wordlists/` | the word lists of Five letters and Letters |
 | `shell/` | the list page, the top bar, buttons, choices, fonts |
+| `link/` | linked games, the tablet's side: messages, client, reconnect ([link.md](link.md)) |
+| `room/` | the game room for linked games, and its browser page (`room/web/`) |
 | `tools/` | the build image, the emulator, the art and word-list tools |
 
 ## Build and test
@@ -29,14 +32,18 @@ The app opens no network connection.
 |---|---|
 | Tablet build (arm64, static) | `./build.sh` writes `dist/gamespaper` |
 | PC build for the emulator (amd64) | `./build.sh pc` writes `dist/pc/gamespaper` |
-| Tests: gofmt, go vet, every test | `./build.sh test` |
+| Tests: gofmt, go vet, every test; the race detector for link, room and helper | `./build.sh test` |
+| The game room (amd64; `ROOM_ARCH=arm64` for arm64) | `./build.sh room` writes `dist/room/gamesroom` |
 | Only the generated files | `./build.sh gen` |
 | One Go command | `tools/go.sh go test ./games/chess/...` |
+| Every game played at random to the end, also against the tablet; the tablet's strength (about 10 min) | `tools/go.sh env GAMES_PLAY=long go test -count=1 -timeout 30m -run 'TestPlay\|TestTopLevel\|TestChildCanWin' ./helper/` |
+| Random actions and save files for one game, 30 s | `tools/go.sh env GAMES_FUZZ=chess go test -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/` |
 | Self-check of a built helper | `dist/pc/gamespaper/backend/entry --check` |
+| The actor: the person's part without a screen, solo or two devices in the room ([actor.md](actor.md)) | `dist/pc/gamespaper/backend/entry --actor solo --games fourrow`; `tools/actor-run` |
 
 The builds need only Docker:
 
-- Go comes from the image `golang:1.25`. Its cache is `~/.cache/gamespaper-go`.
+- Go comes from the image `golang:1.25`, pinned by its digest (`GO_IMAGE` in `build.sh`; `tools/go.sh` reads it there). Its cache is `~/.cache/gamespaper-go`.
 - Qt's `rcc` comes from the image `gamespaper-tools`, made from `tools/Dockerfile`: Debian trixie with Qt 6.8 (the
   Qt of the tablet's OS 3.27) and AppLoad's PC emulator. `build.sh` builds it on the first run.
 
@@ -52,7 +59,8 @@ give the same list.
 ## The emulator
 
 `tools/emulate.sh` runs `dist/pc/gamespaper` in AppLoad's PC emulator, in the container `gamespaper-emu`. The
-container has no network. Each start begins with an empty data folder.
+container has no network. Each start begins with an empty data folder. For a linked game, `GAMESPAPER_NETWORK`
+names a Docker network and `GAMESPAPER_ROOM` the room's address on it; use only a Docker network.
 
 ```
 ./build.sh pc
@@ -83,12 +91,50 @@ A game is a folder `games/<id>/` and a line `<id>` in `games.list`. The id is lo
   `app.act({...})` and starts a new game with `app.newGame({...})`. It uses `Bar` from `shell/` for its top line,
   so Back, Turn and Redraw are there. `games/fifteen/Page.qml` is a short example.
 - `<id>_test.go`: legal and illegal actions, the end of a game, the puzzle generator, and a hostile save.
+- `rules.md`: the rules for the player, in the fixed format of [Rules](#rules).
+- One kind entry in `kinds` of `shell/ListPage.qml`: `table`, `board`, `puzzle`, `words`, `cards` or `tool`. The
+  kind picks the tab of the list and the colour of the tile. A game without an entry shows under Tools.
+
+A game for players round the table uses the table kit: `kit/table` in Go, and `TableSetup`, `TableArea`,
+`SeatBand` and `DicePad` in `shell/`. [table-games.md](table-games.md) describes it; `games/ludo/` is an example.
 
 A save file is hostile input. Read it with `kit.Decode`, then check every number and every length. A save that
 does not load moves aside to `<id>.json.bad`, and the game starts new.
 
 The screen of the tablet is slow and grey. Keep pages still: no animation, no scrolling, buttons large enough for
 a finger. A page must work upright and on its side (`app.landscape`).
+
+Colour: take every colour from a role in `shell/Theme.qml` (`Theme.select`, `Theme.good`, `Theme.bad` …), never a
+value. Each role has a black-and-white form for **Colour: off**. Give every coloured mark a second sign: a shape, a
+frame, a weight or a word. While the finger is down, draw the mark in `Theme.pressed`; after `app.calm`, in its
+colour. `shell/EndCard.qml` shows the end of a game. [colour.md](colour.md) says why.
+
+## Rules
+
+Each game explains itself in `games/<id>/rules.md`. The Rules button in the top bar opens it over the game
+(`shell/RulesPage.qml`). Rules in the list header opens the rule book (`shell/RuleBook.qml`), which lists all games.
+
+The format is the same for every game:
+
+- Line 1 is `# ` and the game's title in the list.
+- Then come `## ` sections in this order: Goal, Setup, Your turn, End of the game, On this tablet.
+  Setup may be left out.
+- Use plain paragraphs and `- ` list lines only. No tables, links, bold, pictures or HTML.
+- A sentence has at most 20 words. A file has 120 to 300 words.
+- Describe the variant this app plays. "On this tablet" names the real buttons.
+- Say a colour only with its condition, for example "red with colour". Colour can be off.
+
+`helper/rules_test.go` checks each file and fails on a fault, so `./build.sh test` finds it.
+
+Packing: Qt 6 reads no file in a qrc by XMLHttpRequest. So `build.sh` turns each `rules.md` into
+`dist/gen/rules/<id>.qml`, a `QtObject` whose `text` holds the file. The qrc lists it as `games/<id>/Rules.qml`.
+The reader loads it relative to `shell/`, like the game pages, because AppLoad adds its own qrc prefix.
+A game without the file shows "No rules written yet."
+
+The reader shows the rules in pages without scrolling. A page breaks only between sentences, and a heading never
+ends a page. While it is open, the screen sends the helper message 5, as when leaving a game: the tablet stops
+thinking and the chess clock stops. Closing sends message 2, and the game goes on as it was. The reader runs no
+timer.
 
 ## Messages between the screen and the helper
 
@@ -113,6 +159,8 @@ These tools run once after a change of their sources; their results are committe
 - `tools/make-art.sh` draws `games/chess/pieces/*.png`, `hatch.png` and `icon.png` from the SVG pieces in
   `games/chess/pieces/svg/`. It needs the image `gamespaper-art` (`tools/Dockerfile.art`: the tools image plus
   librsvg), which it builds when missing.
+- `tools/make-pictures.sh` draws each game's picture (`games/<id>/tile.svg`) as PNG files at the sizes the shell
+  shows, in colour and grey, and the sheet `docs/screenshots/pictures.png`. Rules and sizes: `docs/pictures.md`.
 - `tools/filter-words.sh` keeps only the words of `games/wordlists/` that Debian's spelling lists `wngerman` and
   `wamerican` also hold. It drops names and brands. No word comes from the spelling lists.
 

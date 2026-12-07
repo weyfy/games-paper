@@ -5,6 +5,9 @@ import "../../shell"
 // Moving: tap a piece, then tap a target; or press a piece, drag, and lift on the target. No piece follows
 // the pen (e-ink): the square under the pen gets a frame instead. Marks: dots on free targets, corners on
 // captures, a heavy frame on the chosen piece, a thin frame on the last move, a ring round a king in check.
+// Colour on: the last move's squares turn yellow, targets and the chosen frame blue, captures and check red.
+// The marks of a choice are black while the finger is down (fast draw), then take their colour (app.calm).
+// The pieces stay black and white. The edge letters lie on top of every mark.
 Item {
     id: b
     property var app
@@ -30,12 +33,14 @@ Item {
         return "abcdefgh"[f] + (k + 1)
     }
     function canStart(name) { return active && view && !!view.legal[name] }
-    function choose(name) { sel = name; hover = ""; b.app.inkMethod = "Fast" }
+    // Colour off keeps 0.1.0's fast mode while a piece is chosen; colour on uses it only while the finger is down.
+    function choose(name) { sel = name; hover = ""; if (!Theme.on) b.app.inkMethod = "Fast" }
     function clear() { sel = ""; hover = ""; b.app.inkMethod = "" }
     onViewChanged: clear()
 
-    readonly property color darkColour: style === "green" ? "#7d945d" : (style === "grey" ? "#a8a8a8" : Theme.paper)
-    readonly property color lightColour: style === "green" ? "#e8ecd0" : Theme.paper
+    readonly property color darkColour: style === "green" ? Theme.chessDark : (style === "grey" ? Theme.chessGrey : Theme.paper)
+    readonly property color lightColour: style === "green" ? Theme.chessLight : Theme.paper
+    readonly property color markColour: b.app.calm ? Theme.target : Theme.pressed
 
     Repeater {
         model: 64
@@ -56,17 +61,17 @@ Item {
                 anchors.fill: parent; visible: cell.dark && b.style === "hatch"
                 source: "pieces/hatch.png"; fillMode: Image.Tile; smooth: false
             }
-            // Last move: a thin frame inside the square.
+            // Last move: a thin frame inside the square; with colour, a yellow square too.
             Rectangle {
                 visible: b.last.indexOf(cell.name) >= 0
                 anchors.fill: parent; anchors.margins: 3
-                color: "transparent"; border.width: 6; border.color: Theme.ink
+                color: Theme.on ? Theme.lastFill : "transparent"; border.width: 6; border.color: Theme.ink
             }
             // Check: a ring round the king.
             Rectangle {
                 visible: b.view && b.view.check === cell.name
-                anchors.centerIn: parent; width: b.sq - 8; height: b.sq - 8; radius: width / 2
-                color: Theme.paper; border.width: 10; border.color: Theme.ink
+                anchors.centerIn: parent; width: b.sq - 8; height: b.sq - 8; antialiasing: true; radius: width / 2
+                color: Theme.on ? Theme.badFill : Theme.paper; border.width: 10; border.color: Theme.bad
             }
             Image {
                 visible: cell.piece !== ""
@@ -76,7 +81,40 @@ Item {
                 smooth: true; mipmap: false
                 rotation: b.turnBlack && cell.piece !== "" && cell.piece !== cell.piece.toUpperCase() ? 180 : 0
             }
-            // Coordinates inside the edge squares: the board keeps its full size.
+            // The chosen piece: a heavy frame.
+            Rectangle {
+                visible: b.sel === cell.name
+                anchors.fill: parent; color: "transparent"; border.width: 14; border.color: b.markColour
+            }
+            // The square under the pen while dragging.
+            Rectangle {
+                visible: b.hover === cell.name && cell.target
+                anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 10; border.color: Theme.pressed
+            }
+            // A free target: a dot with a white ring (shows on hatched squares too).
+            Rectangle {
+                visible: cell.target && cell.piece === ""
+                anchors.centerIn: parent; width: Math.round(b.sq * 0.3); height: width; antialiasing: true; radius: width / 2
+                color: b.markColour; border.width: 5; border.color: Theme.paper
+            }
+            // A capture: black corners; with colour, red.
+            Repeater {
+                model: cell.target && cell.piece !== "" ? 4 : 0
+                Canvas {
+                    readonly property color fill: b.app.calm ? Theme.bad : Theme.pressed
+                    onFillChanged: requestPaint()
+                    width: Math.round(b.sq * 0.26); height: width
+                    x: index % 2 === 0 ? 0 : b.sq - width
+                    y: index < 2 ? 0 : b.sq - height
+                    onPaint: {
+                        const c = getContext("2d"), w = width
+                        c.reset(); c.fillStyle = fill; c.beginPath()
+                        const pts = [[[0, 0], [w, 0], [0, w]], [[w, 0], [w, w], [0, 0]], [[0, w], [0, 0], [w, w]], [[w, w], [0, w], [w, 0]]][index]
+                        c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); c.lineTo(pts[2][0], pts[2][1]); c.closePath(); c.fill()
+                    }
+                }
+            }
+            // Coordinates inside the edge squares: the board keeps its full size. Last in the cell: no mark covers them.
             Rectangle {
                 visible: cell.col === 0
                 x: 4; y: 4; width: rl.implicitWidth + 10; height: rl.implicitHeight + 2; color: Theme.paper
@@ -87,37 +125,6 @@ Item {
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
                 width: fl.implicitWidth + 10; height: fl.implicitHeight + 2; color: Theme.paper
                 Label { id: fl; anchors.centerIn: parent; font.pixelSize: Math.round(b.sq * 0.15); font.bold: true; text: "abcdefgh"[cell.file] }
-            }
-            // The chosen piece: a heavy frame.
-            Rectangle {
-                visible: b.sel === cell.name
-                anchors.fill: parent; color: "transparent"; border.width: 14; border.color: Theme.ink
-            }
-            // The square under the pen while dragging.
-            Rectangle {
-                visible: b.hover === cell.name && cell.target
-                anchors.fill: parent; anchors.margins: 6; color: "transparent"; border.width: 10; border.color: Theme.ink
-            }
-            // A free target: a dot with a white ring (shows on hatched squares too).
-            Rectangle {
-                visible: cell.target && cell.piece === ""
-                anchors.centerIn: parent; width: Math.round(b.sq * 0.3); height: width; radius: width / 2
-                color: Theme.ink; border.width: 5; border.color: Theme.paper
-            }
-            // A capture: black corners.
-            Repeater {
-                model: cell.target && cell.piece !== "" ? 4 : 0
-                Canvas {
-                    width: Math.round(b.sq * 0.26); height: width
-                    x: index % 2 === 0 ? 0 : b.sq - width
-                    y: index < 2 ? 0 : b.sq - height
-                    onPaint: {
-                        const c = getContext("2d"), w = width
-                        c.reset(); c.fillStyle = "#000000"; c.beginPath()
-                        const pts = [[[0, 0], [w, 0], [0, w]], [[w, 0], [w, w], [0, 0]], [[0, w], [0, 0], [w, w]], [[w, w], [0, w], [w, 0]]][index]
-                        c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); c.lineTo(pts[2][0], pts[2][1]); c.closePath(); c.fill()
-                    }
-                }
             }
         }
     }

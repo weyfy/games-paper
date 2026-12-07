@@ -18,7 +18,7 @@ beside it. Each part was compared with its source; the commit or release is name
 | Part | Licence | How it is used |
 |---|---|---|
 | AppLoad, https://github.com/asivery/rm-appload, commit `df974a6d641f37492df04013c53df2e5d6403488` | GPL-3.0 | built inside the image `gamespaper-tools` as the PC emulator; never part of the app |
-| Go (image `golang:1.25`), Qt 6.8 (Debian trixie) | BSD-3-Clause; LGPL-3.0 and others | compiler and `rcc` |
+| Go (image `golang:1.25`, pinned by digest), Qt 6.8 (Debian trixie) | BSD-3-Clause; LGPL-3.0 and others | compiler and `rcc` |
 | Debian `wngerman`, `wamerican` | GPL-2.0-or-later; SCOWL licence | `tools/filter-words.sh` reads them to choose which lines of the word lists stay; none of their text ships |
 | librsvg, ImageMagick | LGPL-2.1-or-later; ImageMagick licence | `tools/make-art.sh` draws the PNG files with them |
 

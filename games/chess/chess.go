@@ -15,12 +15,13 @@ import (
 	"gamespaper/games/chess/blunder"
 	"gamespaper/games/chess/rules"
 	"gamespaper/kit"
+	"gamespaper/kit/duo"
 )
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "chess", Title: "Chess", Blurb: "Against the tablet at eight levels, or two players.",
-		New: newGame, Load: load}
+	return duo.Def(kit.Def{ID: "chess", Title: "Chess", Blurb: "Against the tablet at eight levels, two players, or two tablets.",
+		New: newGame, Load: load}, link)
 }
 
 const maxPlies = 1200

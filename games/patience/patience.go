@@ -13,7 +13,7 @@ import (
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "patience", Title: "Patience", Blurb: "Klondike: sort the cards up from ace to king.",
+	return kit.Def{ID: "patience", Title: "Solitaire", Blurb: "Klondike patience: sort the cards up from ace to king.",
 		New: newGame, Load: load}
 }
 
@@ -37,6 +37,15 @@ type state struct {
 	Moves   int    `json:"moves"`
 	Deal    deal   `json:"deal"`
 	History []deal `json:"history"`
+	Hints   int    `json:"hints,omitempty"`
+	hint    *Hint  // the last hint, until the next move
+}
+
+// Hint is a move the player may make next: From "s" means draw from the stock.
+type Hint struct {
+	From string `json:"from"`
+	N    int    `json:"n"`
+	To   string `json:"to"`
 }
 
 func clone(d deal) deal {
@@ -281,6 +290,77 @@ func (g *state) best(from string, n int) string {
 	return empty
 }
 
+// targets lists, for every group of face-up cards that can leave its place, the places that take it.
+// The key is "place:n", for example "t3:2" for the top two cards of pile 3.
+func (g *state) targets() map[string][]string {
+	out := map[string][]string{}
+	add := func(from string, n int) {
+		fk, fi, _ := place(from)
+		cs := g.Deal.cardsAt(fk, fi, n)
+		if cs == nil {
+			return
+		}
+		var to []string
+		for i := 0; i < 4; i++ {
+			if fk != 'f' && g.Deal.accepts('f', i, cs) {
+				to = append(to, "f"+strconv.Itoa(i))
+			}
+		}
+		for i := 0; i < 7; i++ {
+			if !(fk == 't' && fi == i) && g.Deal.accepts('t', i, cs) {
+				to = append(to, "t"+strconv.Itoa(i))
+			}
+		}
+		if to != nil {
+			out[from+":"+strconv.Itoa(n)] = to
+		}
+	}
+	add("w", 1)
+	for i := 0; i < 4; i++ {
+		add("f"+strconv.Itoa(i), 1)
+	}
+	for i := 0; i < 7; i++ {
+		for n := 1; n <= len(g.Deal.Tab[i])-g.Deal.Down[i]; n++ {
+			add("t"+strconv.Itoa(i), n)
+		}
+	}
+	return out
+}
+
+// nextHint picks a move that makes progress: a card home, a run that turns a hidden card up or frees a pile
+// for a king, the waste card onto a pile, else a draw. Nil when nothing is left: no move and no stock.
+func (g *state) nextHint() *Hint {
+	d := &g.Deal
+	for _, from := range []string{"w", "t0", "t1", "t2", "t3", "t4", "t5", "t6"} {
+		fk, fi, _ := place(from)
+		if cs := d.cardsAt(fk, fi, 1); cs != nil && d.accepts('f', suit(cs[0]), cs) {
+			return &Hint{from, 1, "f" + strconv.Itoa(suit(cs[0]))}
+		}
+	}
+	for i := 0; i < 7; i++ {
+		n := len(d.Tab[i]) - d.Down[i]
+		if n == 0 || (d.Down[i] == 0 && rank(d.Tab[i][0]) == 13) {
+			continue // nothing shows, or a king already starts the pile
+		}
+		for j := 0; j < 7; j++ {
+			if j != i && d.accepts('t', j, d.cardsAt('t', i, n)) && (len(d.Tab[j]) > 0 || d.Down[i] > 0) {
+				return &Hint{"t" + strconv.Itoa(i), n, "t" + strconv.Itoa(j)}
+			}
+		}
+	}
+	if cs := d.cardsAt('w', 0, 1); cs != nil {
+		for j := 0; j < 7; j++ {
+			if d.accepts('t', j, cs) {
+				return &Hint{"w", 1, "t" + strconv.Itoa(j)}
+			}
+		}
+	}
+	if len(d.Stock) > 0 || len(d.Waste) > 0 {
+		return &Hint{"s", 0, "w"}
+	}
+	return nil
+}
+
 // finish moves every card it can to the foundations; it returns how many moved.
 func (g *state) finish() int {
 	moved := 0
@@ -299,7 +379,17 @@ func (g *state) finish() int {
 	return moved
 }
 
+// Act applies one action. A refused action changes nothing: the mark of the last hint stays.
 func (g *state) Act(raw json.RawMessage) error {
+	hint := g.hint
+	err := g.act(raw)
+	if err != nil {
+		g.hint = hint
+	}
+	return err
+}
+
+func (g *state) act(raw json.RawMessage) error {
 	var a struct {
 		Draw   bool    `json:"draw"`
 		Undo   bool    `json:"undo"`
@@ -307,12 +397,24 @@ func (g *state) Act(raw json.RawMessage) error {
 		From   *string `json:"from"`
 		N      int     `json:"n"`
 		To     string  `json:"to"`
+		Hint   bool    `json:"hint"`
 	}
 	if err := kit.Decode(raw, &a); err != nil {
 		return err
 	}
 	d := &g.Deal
+	g.hint = nil
 	switch {
+	case a.Hint:
+		if g.won() {
+			return kit.Errorf("the game is won")
+		}
+		h := g.nextHint()
+		if h == nil {
+			return kit.Errorf("no move helps now")
+		}
+		g.hint = h
+		g.Hints++
 	case a.Undo:
 		if len(g.History) == 0 {
 			return kit.Errorf("nothing to undo")
@@ -369,11 +471,17 @@ type view struct {
 	CanEnd  bool     `json:"canEnd"`
 	Won     bool     `json:"won"`
 	Status  string   `json:"status"`
+	// For every group of cards that can move: the places that take it ("t3:2" -> ["t5", "f1"]).
+	Targets map[string][]string `json:"targets"`
+	Hint    *Hint               `json:"hint"` // the last hint, or null
+	Hints   int                 `json:"hints"`
+	Moves   int                 `json:"moves"`
 }
 
 func (g *state) View() any {
 	d := g.Deal
-	v := view{Draw: g.Draw, Stock: len(d.Stock), WasteN: len(d.Waste), Down: d.Down, CanUndo: len(g.History) > 0, Won: g.won()}
+	v := view{Draw: g.Draw, Stock: len(d.Stock), WasteN: len(d.Waste), Down: d.Down, CanUndo: len(g.History) > 0, Won: g.won(),
+		Targets: g.targets(), Hint: g.hint, Hints: g.Hints, Moves: g.Moves}
 	show := 1
 	if g.Draw == 3 {
 		show = 3

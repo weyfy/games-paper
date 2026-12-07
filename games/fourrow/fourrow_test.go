@@ -158,3 +158,20 @@ func TestSpeed(t *testing.T) {
 		t.Fatal("no move")
 	}
 }
+
+// A win now beats a forced win later: the tablet does not let a win in one move pass.
+// The position came from random play (helper/strength_test.go); black wins at once in column 2.
+func TestTabletTakesTheWinNow(t *testing.T) {
+	b := board{0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2, 0, 2, 1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 1, 1, 2, 2, 1, 1}
+	for lv := 3; lv <= levels; lv++ {
+		for seed := uint64(0); seed < 5; seed++ {
+			c := bestMove(context.Background(), b, 1, lv, kit.Rand(seed, 3))
+			r := b.drop(c, 1)
+			won := b.line(r, c) != nil
+			b.lift(c)
+			if !won {
+				t.Errorf("level %d seed %d: played %d, not the win in one move", lv, seed, c)
+			}
+		}
+	}
+}

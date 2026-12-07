@@ -153,7 +153,7 @@ func (g *state) View() any {
 		v.Answer = g.Answer
 		v.Status = "The word was " + strings.ToUpper(g.Answer) + "."
 	default:
-		v.Status = "Type five letters, then Enter. Black: right place. Grey: elsewhere."
+		v.Status = "Type five letters, then Enter." // the screen adds what the marks mean
 	}
 	if v.Won {
 		v.Answer = g.Answer

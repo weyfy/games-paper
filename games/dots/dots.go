@@ -6,16 +6,18 @@ import (
 	"context"
 	"encoding/json"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 	"time"
 
 	"gamespaper/kit"
+	"gamespaper/kit/duo"
 )
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "dots", Title: "Dots and boxes", Blurb: "Draw lines, close boxes. Against the tablet or a friend.",
-		New: newGame, Load: load}
+	return duo.Def(kit.Def{ID: "dots", Title: "Dots and boxes", Blurb: "Close the most boxes. Against the tablet, a friend or two tablets.",
+		New: newGame, Load: load}, link)
 }
 
 const levels = 3
@@ -230,7 +232,7 @@ func (g *state) Think() func(ctx context.Context) func() {
 }
 
 // choose picks the tablet's line.
-// Level 1: takes a box only half of the time, else any line.
+// Level 1: takes a box one time in three, else a line that takes no box (the simple child of the strength test won 8 of 12).
 // Level 2: takes every box; else a line that gives no box away; else any line.
 // Level 3: as level 2, but when every line gives boxes away, it gives the fewest (it counts the chain).
 func (g *state) choose() int {
@@ -256,11 +258,18 @@ func (g *state) choose() int {
 		}
 	}
 	pick := func(ls []int) int { return ls[g.rnd.IntN(len(ls))] }
-	if len(take) > 0 && (g.Level > 1 || g.rnd.IntN(2) == 0) {
-		return pick(take)
-	}
 	if g.Level == 1 {
+		// A box only one time in three; else a line that takes no box, so a child gets its chances.
+		if len(take) > 0 && g.rnd.IntN(3) == 0 {
+			return pick(take)
+		}
+		if rest := slices.DeleteFunc(slices.Clone(free), func(l int) bool { return slices.Contains(take, l) }); len(rest) > 0 {
+			return pick(rest)
+		}
 		return pick(free)
+	}
+	if len(take) > 0 {
+		return pick(take)
 	}
 	if len(safe) > 0 {
 		return pick(safe)

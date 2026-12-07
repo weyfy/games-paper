@@ -154,7 +154,7 @@ func (g *state) View() any {
 	case v.Won:
 		v.Status = "Found."
 	case v.Over:
-		v.Status = "Eight misses. The word is shown in grey where it was hidden."
+		v.Status = "Eight misses. The letters you did not find are marked."
 	case left == 1:
 		v.Status = "One miss left."
 	default:

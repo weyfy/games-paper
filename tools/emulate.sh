@@ -2,12 +2,16 @@
 # Runs dist/pc/gamespaper in AppLoad's PC emulator (Xvfb in the container gamespaper-tools, tools/Dockerfile).
 # No network (--network none), full size, a fresh data folder per start. Screenshots go to dist/shots/
 # unless GAMESPAPER_SHOTS names another folder.
+# Linked games: GAMESPAPER_NETWORK names a Docker network for the container (default none), and
+# GAMESPAPER_ROOM the game room's address on it (for example gamesroom:8116, the room container's name). Use only a Docker network.
 #   tools/emulate.sh start [portrait|landscape] | shot NAME | click X Y | drag X1 Y1 X2 Y2 | key KEY | log [N] | stop
 # Coordinates are pixels of the emulator's screen: 1620x2160 upright, 2160x1620 in landscape (GAMESPAPER_SCALE=1).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 shots=${GAMESPAPER_SHOTS:-$PWD/dist/shots}
 container=${GAMESPAPER_EMULATOR_NAME:-gamespaper-emu}
+network=${GAMESPAPER_NETWORK:-none}
+room=${GAMESPAPER_ROOM:-}
 scale=${GAMESPAPER_SCALE:-1}
 case "${1:-start}" in
 start)
@@ -16,9 +20,9 @@ start)
   docker image inspect gamespaper-tools >/dev/null 2>&1 || nice -n 19 docker build -q -t gamespaper-tools tools >/dev/null
   mkdir -p "$shots"
   docker rm -f "$container" >/dev/null 2>&1 || true
-  # --network none: the app uses no network; X runs inside the container, so its socket stays there too.
-  docker run -d --name "$container" --network none --cpu-shares 128 -e LANG=C.UTF-8 -e TZ=UTC -e DISPLAY=:98 \
-    -e GAMESPAPER_DATA=/tmp/gamespaper -e SCALE="$scale" -e ORIENTATION="$orientation" \
+  # --network none unless a linked game is tested; X runs inside the container, so its socket stays there too.
+  docker run -d --name "$container" --network "$network" --cpu-shares 128 -e LANG=C.UTF-8 -e TZ=UTC -e DISPLAY=:98 \
+    -e GAMESPAPER_DATA=/tmp/gamespaper -e GAMESPAPER_ROOM="$room" -e SCALE="$scale" -e ORIENTATION="$orientation" \
     -v "$PWD/dist/pc:/opt/appload/applications_root:ro" -v "$shots:/shots" -w /opt/appload \
     gamespaper-tools sh -c 'mkdir -p /tmp/gamespaper /home/root/.config/gamespaper; w=1620; h=2160
       if [ "$ORIENTATION" = landscape ]; then w=2160; h=1620; fi

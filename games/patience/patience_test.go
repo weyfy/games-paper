@@ -2,6 +2,7 @@ package patience
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -194,6 +195,53 @@ func TestRandomPlayKeepsRules(t *testing.T) {
 			if !valid(g.Deal) {
 				t.Fatalf("seed %d step %d: broken deal %+v", seed, i, g.Deal)
 			}
+		}
+	}
+}
+
+// Following the hints only makes legal moves, and the targets list matches what a move accepts.
+func TestHintsAndTargets(t *testing.T) {
+	for seed := uint64(1); seed <= 20; seed++ {
+		g0, _ := newGame(json.RawMessage(`{"draw":1}`), kit.Rand(seed, 9))
+		g := g0.(*state)
+		for k := 0; k < 300; k++ {
+			v := g.View().(view)
+			for key, tos := range v.Targets {
+				var from string
+				var n int
+				fmt.Sscanf(strings.Replace(key, ":", " ", 1), "%s %d", &from, &n)
+				for _, to := range tos {
+					c := clone(g.Deal)
+					if err := g.move(from, n, to); err != nil {
+						t.Fatalf("seed %d: target %s -> %s refused: %v", seed, key, to, err)
+					}
+					g.Deal = c
+					g.History = g.History[:len(g.History)-1]
+					g.Moves--
+				}
+			}
+			if err := act(t, g, `{"hint":true}`); err != nil {
+				break // no move helps: the deal is stuck or won
+			}
+			h := g.View().(view).Hint
+			if h == nil {
+				t.Fatal("a hint without a move")
+			}
+			var err error
+			if h.From == "s" {
+				err = act(t, g, `{"draw":true}`)
+			} else {
+				err = g.move(h.From, h.N, h.To)
+			}
+			if err != nil {
+				t.Fatalf("seed %d: hint %+v refused: %v", seed, *h, err)
+			}
+			if g.won() {
+				break
+			}
+		}
+		if g.Hints == 0 {
+			t.Fatalf("seed %d: no hint counted", seed)
 		}
 	}
 }

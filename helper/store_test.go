@@ -41,6 +41,21 @@ func TestStoreRoundTrip(t *testing.T) {
 	if len(names) != 1 || filepath.Base(names[0]) != "chess.json" {
 		t.Fatalf("files after two saves: %v", names)
 	}
+	// A save of the same bytes writes nothing: the file stays the same file.
+	before, _ := os.Stat(names[0])
+	if err := s.save("chess", []byte(`{"a":2}`)); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(names[0])
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatalf("an unchanged save rewrote the file: %v", err)
+	}
+	if err := s.save("chess", []byte(`{"a":3}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.load("chess"); string(got) != `{"a":3}` {
+		t.Fatalf("a changed save after an unchanged one: %q", got)
+	}
 }
 
 func TestStoreRefusesHostileFiles(t *testing.T) {

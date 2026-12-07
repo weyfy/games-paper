@@ -1,6 +1,13 @@
 package wordlists
 
-import "testing"
+import (
+	_ "embed"
+	"strings"
+	"testing"
+)
+
+//go:embed deny.txt
+var deny string
 
 func TestLists(t *testing.T) {
 	for _, lang := range []string{"de", "en"} {
@@ -20,5 +27,26 @@ func TestLists(t *testing.T) {
 	}
 	if Valid("en", "äpfel") || !Valid("de", "äpfel") || Valid("de", "") || Valid("de", "a b") {
 		t.Fatal("Valid")
+	}
+}
+
+// No word of the deny list (deny.txt) is in a list: a word game never gives it as the answer.
+func TestDenyList(t *testing.T) {
+	n := 0
+	for _, line := range strings.Split(deny, "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		lang, word, ok := strings.Cut(line, ":")
+		if !ok || (lang != "de" && lang != "en") || !Valid(lang, word) {
+			t.Fatalf("deny.txt: bad line %q", line)
+		}
+		n++
+		if Has(lang, word) {
+			t.Errorf("%s: %q is in the list although deny.txt holds it", lang, word)
+		}
+	}
+	if n < 12 {
+		t.Fatalf("deny.txt holds only %d words", n)
 	}
 }

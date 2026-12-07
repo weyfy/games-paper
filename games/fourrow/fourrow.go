@@ -10,12 +10,13 @@ import (
 	"time"
 
 	"gamespaper/kit"
+	"gamespaper/kit/duo"
 )
 
 // Def lists the game.
 func Def() kit.Def {
-	return kit.Def{ID: "fourrow", Title: "Four in a row", Blurb: "Drop discs; four in a line wins. Against the tablet or a friend.",
-		New: newGame, Load: load}
+	return duo.Def(kit.Def{ID: "fourrow", Title: "Four in a row", Blurb: "Four in a line wins. Against the tablet, a friend or two tablets.",
+		New: newGame, Load: load}, link)
 }
 
 const (
@@ -263,7 +264,7 @@ func bestMove(ctx context.Context, b board, p int8, lv int, rnd *rand.Rand) int 
 		r := b.drop(c, p)
 		var sc int
 		if b.line(r, c) != nil {
-			sc = winScore
+			sc = winScore + depth[lv] // a win now beats a forced win later (negamax scores those winScore + d)
 		} else {
 			sc = -s.negamax(&b, 3-p, depth[lv]-1, -2*winScore, 2*winScore)
 		}

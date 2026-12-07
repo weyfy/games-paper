@@ -111,3 +111,49 @@ func TestHostileFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestHintsSolve(t *testing.T) {
+	for seed := uint64(1); seed <= 10; seed++ {
+		g, _ := newGame(json.RawMessage(`{"size":"small"}`), kit.Rand(seed, 5))
+		s := g.(*state)
+		for k := 0; k < 100 && !s.solvedBy(s.Links); k++ {
+			if err := s.Act(json.RawMessage(`{"hint":true}`)); err != nil {
+				t.Fatalf("seed %d: %v", seed, err)
+			}
+			if v := s.View().(view); len(v.Hint) != 2 || len(v.Stuck) != 0 {
+				t.Fatalf("seed %d: hint %v, stuck %v", seed, v.Hint, v.Stuck)
+			}
+		}
+		if !s.solvedBy(s.Links) {
+			t.Fatalf("seed %d: hints did not solve", seed)
+		}
+		if v := s.View().(view); v.Hints == 0 {
+			t.Fatal("hints not counted")
+		}
+		data, _ := s.Save()
+		if h, err := load(data); err != nil || h.(*state).Hints != s.Hints {
+			t.Fatalf("load: %v", err)
+		}
+	}
+}
+
+func TestStuckAndTargets(t *testing.T) {
+	// 0 (0,0) n=1 - 1 (3,0) n=2 - 2 (6,0) n=1.
+	s := &state{Size: "small", W: 7, H: 7, Islands: []Island{{0, 0, 1}, {3, 0, 2}, {6, 0, 1}}, Links: []Link{}}
+	s.at = map[[2]int]int{}
+	for i, is := range s.Islands {
+		s.at[[2]int{is.X, is.Y}] = i
+	}
+	if v := s.View().(view); len(v.Stuck) != 0 || len(v.Islands[1].To) != 2 {
+		t.Fatalf("fresh: stuck %v, to %v", v.Stuck, v.Islands[1].To)
+	}
+	play(t, s, 0, 1)
+	play(t, s, 0, 1) // island 0 has 2 of 1; island 1 is full, so island 2 cannot get its bridge
+	v := s.View().(view)
+	if len(v.Stuck) != 2 || v.Stuck[0] != 0 || v.Stuck[1] != 2 {
+		t.Fatalf("over-full island not stuck: %v", v.Stuck)
+	}
+	if len(v.Islands[0].To) != 0 {
+		t.Fatalf("a full pair still offers a lane: %v", v.Islands[0].To)
+	}
+}

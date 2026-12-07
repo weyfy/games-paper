@@ -15,22 +15,24 @@ Rectangle {
 
     implicitWidth: Math.round(Math.max(label.implicitWidth + 48 * u, Theme.touch * u))
     implicitHeight: Math.round(Theme.touch * u)
-    radius: Math.round(10 * u); antialiasing: false
+    radius: Math.round(10 * u); antialiasing: true
     border.width: quiet ? Theme.line * 2 - 1 : Theme.outline
     border.color: enabled ? Theme.ink : Theme.grey2
     color: filled ? Theme.ink : Theme.paper
 
     Text {
         id: label
-        renderType: Text.NativeRendering; antialiasing: false; font.hintingPreference: Font.PreferFullHinting
+        renderType: Text.NativeRendering; antialiasing: Prefs.smooth
+        font.hintingPreference: Prefs.smooth ? Font.PreferVerticalHinting : Font.PreferFullHinting
         anchors.centerIn: parent
-        width: Math.round(Math.min(implicitWidth, b.width - 20 * b.u))
+        width: Math.ceil(Math.min(implicitWidth, b.width - 20 * b.u))
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         font.family: Theme.sans
         font.pixelSize: Math.round(b.textSize * b.u)
         font.bold: !b.quiet
-        color: !b.enabled ? Theme.grey3 : (b.filled ? Theme.paper : Theme.ink)
+        color: !b.enabled && b.textSize >= Theme.body ? Theme.grey3 : (b.filled ? Theme.paper : Theme.ink)
+        textFormat: Text.PlainText // a name from the room is text, never markup
     }
     MouseArea {
         id: area

@@ -2,7 +2,9 @@ import QtQuick
 import "../../shell"
 
 // Nonogram. Tap a cell to fill it (or cross it out in Cross mode); tap again to clear it.
-// Drag along a row or a column to mark many cells at once. Numbers of a finished line turn grey.
+// Drag along a row or a column to mark many cells at once. Numbers of a finished line turn light (plain, on green
+// with colour on). "Show wrong entries" frames a wrong mark (red). Hint sets one cell, framed green; Undo takes it
+// back. A solved picture turns green.
 Item {
     id: page
     property var app
@@ -25,6 +27,7 @@ Item {
     readonly property int clueW: Math.ceil(k * maxRow * cell) + Math.round(10 * u)
     readonly property int clueH: Math.ceil(k * maxCol * cell) + Math.round(10 * u)
 
+    readonly property var wrongs: v && Prefs.markWrong ? v.wrong : []
     function markAt(i) {
         if (preview.cells.indexOf(i) >= 0) return preview.v
         return v ? v.marks[i] : 0
@@ -33,7 +36,8 @@ Item {
     Bar {
         id: bar
         app: page.app; title: "Nonogram"; width: parent.width
-        status: page.v ? page.v.status : ""
+        status: !page.v ? "" : page.v.status + (page.v.hints > 0 ? " Hints: " + page.v.hints + "." : "")
+            + (page.wrongs.length > 0 ? " Wrong: " + page.wrongs.length + "." : "")
         Btn { u: page.u; quiet: true; text: "New"; onClicked: newSheet.open() }
     }
 
@@ -49,15 +53,19 @@ Item {
             Column {
                 x: page.clueW + index * page.cell; width: page.cell
                 y: page.clueH - height - Math.round(6 * page.u)
+                readonly property bool ok: page.v.colOk[index]
                 Repeater {
                     model: page.v.cols[index].length ? page.v.cols[index] : [0]
-                    Text {
+                    Rectangle {
                         width: page.cell; height: Math.round(page.k * page.cell)
-                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        renderType: Text.NativeRendering; font.family: Theme.sans; font.bold: true
-                        font.pixelSize: Math.round(page.cell * 0.42)
-                        color: page.v.colOk[index] ? Theme.grey2 : Theme.ink
-                        text: modelData
+                        color: parent.ok ? Theme.goodFill : "transparent"
+                        Label {
+                            anchors.fill: parent
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            font.bold: !parent.parent.ok
+                            font.pixelSize: Math.round(page.cell * 0.42)
+                            text: modelData
+                        }
                     }
                 }
             }
@@ -68,15 +76,19 @@ Item {
             Row {
                 y: page.clueH + index * page.cell; height: page.cell
                 x: page.clueW - width - Math.round(6 * page.u)
+                readonly property bool ok: page.v.rowOk[index]
                 Repeater {
                     model: page.v.rows[index].length ? page.v.rows[index] : [0]
-                    Text {
+                    Rectangle {
                         height: page.cell; width: Math.round(page.k * page.cell)
-                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                        renderType: Text.NativeRendering; font.family: Theme.sans; font.bold: true
-                        font.pixelSize: Math.round(page.cell * 0.42)
-                        color: page.v.rowOk[index] ? Theme.grey2 : Theme.ink
-                        text: modelData
+                        color: parent.ok ? Theme.goodFill : "transparent"
+                        Label {
+                            anchors.fill: parent
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            font.bold: !parent.parent.ok
+                            font.pixelSize: Math.round(page.cell * 0.42)
+                            text: modelData
+                        }
                     }
                 }
             }
@@ -92,9 +104,23 @@ Item {
                     x: (index % page.n) * page.cell; y: Math.floor(index / page.n) * page.cell
                     width: page.cell; height: page.cell
                     Rectangle { anchors.fill: parent; color: Theme.paper; border.width: 1; border.color: Theme.grey2 }
-                    Rectangle { visible: parent.m === 1; anchors.fill: parent; anchors.margins: 3; color: Theme.ink }
-                    Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: page.cell * 0.55; height: Math.max(3, Math.round(5 * page.u)); rotation: 45; color: Theme.ink }
-                    Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: page.cell * 0.55; height: Math.max(3, Math.round(5 * page.u)); rotation: -45; color: Theme.ink }
+                    Rectangle { visible: parent.m === 1; anchors.fill: parent; anchors.margins: 3; color: page.v.solved ? Theme.good : Theme.ink }
+                    Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: Math.round(page.cell * 0.55); height: Math.max(3, Math.round(5 * page.u)); rotation: 45; antialiasing: true; color: Theme.ink }
+                    Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: Math.round(page.cell * 0.55); height: Math.max(3, Math.round(5 * page.u)); rotation: -45; antialiasing: true; color: Theme.ink }
+                    // A wrong mark: a heavy frame (red) with a white inner line, so it shows on filled cells too.
+                    Rectangle {
+                        visible: page.wrongs.indexOf(index) >= 0 && page.preview.cells.indexOf(index) < 0
+                        anchors.fill: parent; anchors.margins: Math.round(page.cell * 0.08)
+                        color: "transparent"; border.width: Math.max(4, Math.round(page.cell * 0.1)); border.color: Theme.bad
+                        Rectangle { anchors.fill: parent; anchors.margins: parent.border.width; color: "transparent"; border.width: 2; border.color: Theme.paper }
+                    }
+                    // The last hint: a ring (green).
+                    Rectangle {
+                        visible: page.v.hint === index
+                        anchors.centerIn: parent; width: Math.round(page.cell * 0.7); height: width; antialiasing: true; radius: width / 2
+                        color: "transparent"; border.width: Math.max(4, Math.round(page.cell * 0.09)); border.color: Theme.good
+                        Rectangle { anchors.fill: parent; anchors.margins: -2; antialiasing: true; radius: width / 2; color: "transparent"; border.width: 2; border.color: Theme.paper }
+                    }
                 }
             }
             // Heavy lines every five cells.
@@ -151,12 +177,21 @@ Item {
         Btn { u: page.u; text: "Fill"; on: page.mode === 1; onClicked: page.mode = 1 }
         Btn { u: page.u; text: "Cross"; on: page.mode === 2; onClicked: page.mode = 2 }
         Btn { u: page.u; text: "Undo"; enabled: !!page.v && page.v.canUndo; onClicked: page.app.act({ undo: true }) }
+        Btn { u: page.u; text: "Hint"; enabled: !!page.v && !page.v.solved; onClicked: page.app.act({ hint: true }) }
         Btn { u: page.u; text: "Clear all"; onClicked: page.app.act({ reset: true }) }
+    }
+
+    EndCard {
+        app: page.app
+        result: page.v && page.v.solved ? "win" : ""
+        winWord: "Solved"
+        text: !page.v ? "" : page.v.hints > 0 ? "With " + page.v.hints + (page.v.hints === 1 ? " hint." : " hints.") : "Without a hint."
+        onAgain: page.app.newGame({ size: page.v.size })
     }
 
     Sheet {
         id: newSheet
-        app: page.app; title: "New nonogram"
+        app: page.app; pic: page.app.gameId; title: "New nonogram"
         onOk: page.app.newGame({ size: sz.value })
         Choice { id: sz; width: parent.width; u: page.u; title: "Size"; value: 10; options: [[5, "5 x 5"], [10, "10 x 10"], [15, "15 x 15"]] }
     }

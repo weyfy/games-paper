@@ -134,3 +134,40 @@ func TestSaveLoad(t *testing.T) {
 		}
 	}
 }
+
+func TestHintsAndMistakes(t *testing.T) {
+	g0, _ := newGame(json.RawMessage(`{"level":"hard"}`), kit.Rand(3, 3))
+	g := g0.(*state)
+	// A wrong number in the first open cell: it shows as a mistake at once, and as wrong only after Check.
+	i := 0
+	for g.Givens[i] != 0 {
+		i++
+	}
+	bad := g.sol[i]%9 + 1
+	g.Act(json.RawMessage(`{"set":{"I":` + itoa(i) + `,"N":` + itoa(int(bad)) + `}}`))
+	v := g.View().(view)
+	if len(v.Mistakes) != 1 || v.Mistakes[0] != i || len(v.Wrong) != 0 {
+		t.Fatalf("mistakes %v, wrong %v", v.Mistakes, v.Wrong)
+	}
+	// The first hint mends the wrong number.
+	g.Act(json.RawMessage(`{"hint":-1}`))
+	if v := g.View().(view); v.Hint != i || len(v.Mistakes) != 0 {
+		t.Fatalf("hint %d, mistakes %v", v.Hint, v.Mistakes)
+	}
+	for k := 0; k < 81 && !g.Solved(); k++ {
+		if err := g.Act(json.RawMessage(`{"hint":-1}`)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !g.Solved() || g.Hints == 0 {
+		t.Fatal("hints did not solve")
+	}
+	data, _ := g.Save()
+	if h, err := load(data); err != nil || h.(*state).Hints != g.Hints {
+		t.Fatalf("load: %v", err)
+	}
+	g.Act(json.RawMessage(`{"undo":true}`))
+	if g.Solved() {
+		t.Fatal("undo of a hint")
+	}
+}

@@ -8,14 +8,49 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"syscall"
 
 	"gamespaper/kit"
 )
 
 // store keeps one save file per game: <dir>/<id>.json, written whole through a temporary file.
-// A file that does not load is moved aside to <id>.json.bad (never deleted) and the game starts new.
-type store struct{ dir string }
+// A file that does not load is moved aside to <id>.json.bad (never deleted; a second one to <id>.json.bad.2) and the
+// game starts new.
+type store struct {
+	dir  string
+	held *heldFiles // nil: nothing is held (a store that only reads, in tests)
+}
+
+// heldFiles are files that did not load and could not be moved aside. The helper writes none of them until it
+// starts again, so a broken file is never written over.
+type heldFiles struct {
+	mu sync.Mutex
+	m  map[string]bool
+}
+
+func newStore(dir string) store { return store{dir: dir, held: &heldFiles{m: map[string]bool{}}} }
+
+func (s store) hold(p string) {
+	if s.held != nil {
+		s.held.mu.Lock()
+		s.held.m[p] = true
+		s.held.mu.Unlock()
+	}
+}
+
+func (s store) isHeld(p string) bool {
+	if s.held == nil {
+		return false
+	}
+	s.held.mu.Lock()
+	defer s.held.mu.Unlock()
+	return s.held.m[p]
+}
+
+// errHeld: the file in this place did not load and could not be moved aside; the notice said so when it
+// happened, so a save that meets it says nothing more.
+var errHeld = errors.New("the broken file stays in its place until Games starts again")
 
 var gameID = regexp.MustCompile(`^[a-z][a-z0-9]{0,23}$`)
 
@@ -48,6 +83,9 @@ func (s store) save(id string, state []byte) error {
 	}
 	if len(state) > kit.MaxSave {
 		return errors.New("save too large")
+	}
+	if s.isHeld(p) {
+		return errHeld
 	}
 	data, err := json.Marshal(envelope{V: 1, Game: id, State: state})
 	if err != nil {
@@ -151,6 +189,9 @@ func (s store) keepSolo(id string) error {
 		return err
 	}
 	q, _ := s.soloPath(id)
+	if s.isHeld(p) {
+		return errHeld
+	}
 	return os.Rename(p, q)
 }
 
@@ -161,12 +202,48 @@ func (s store) soloBack(id string) error {
 		return err
 	}
 	q, _ := s.soloPath(id)
+	if s.isHeld(p) {
+		return errHeld
+	}
 	return os.Rename(q, p)
 }
 
-// setAside keeps a save that did not load, for a look later.
-func (s store) setAside(id string) {
-	if p, err := s.path(id); err == nil {
-		os.Rename(p, p+".bad")
+// setAside keeps a save that did not load, for a look later, and says the name it is kept as. ok is false when
+// it could not be moved: then it stays in its place, under its own name, and this run does not write there.
+func (s store) setAside(id string) (kept string, ok bool) {
+	p, err := s.path(id)
+	if err != nil {
+		return id + ".json", false
 	}
+	return s.putAside(p)
+}
+
+// putAside moves a file that did not load to <name>.bad. The first .bad is never overwritten: a later file goes
+// to <name>.bad.2, and only that second place is replaced by a third. It says the name the file is kept as. When
+// the move fails, the file keeps its own name and is held: nothing in this run writes over it. When there is no
+// file (a fault before the first save), there is nothing to keep and nothing to hold: kept is "" and ok is true.
+func (s store) putAside(p string) (kept string, ok bool) {
+	to := p + ".bad"
+	if _, err := os.Lstat(to); err == nil {
+		to = p + ".bad.2"
+	}
+	if err := os.Rename(p, to); err != nil {
+		if os.IsNotExist(err) {
+			return "", true
+		}
+		s.hold(p)
+		return filepath.Base(p), false
+	}
+	return filepath.Base(to), true
+}
+
+// keptText ends the notice about a save that did not load: where it is kept, or that it could not be kept.
+func keptText(kept string, ok bool) string {
+	if ok && kept == "" {
+		return "There was no file to keep."
+	}
+	if ok {
+		return "It is kept as " + kept + "."
+	}
+	return "It could not be kept aside: it stays as " + kept + ", and this game is not saved until Games starts again."
 }

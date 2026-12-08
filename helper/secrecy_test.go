@@ -29,6 +29,14 @@ var openGames = map[string]bool{"chess": true, "fourrow": true, "dots": true, "g
 	"reversi": true, "mancala": true, "fiverow": true, "market": true,
 	"tenthousand": true, "pig": true, "hundred": true, "ship": true, "shutbox": true}
 
+// The old boards of pack G3 show their whole board too.
+func init() {
+	for _, id := range []string{"foxgeese", "konane", "honeycomb"} {
+		openGames[id] = true
+	}
+	openGames["conquest"] = true // Isles (pack G5): both tablets see the whole map
+}
+
 type hiddenCase struct {
 	opts   []string
 	places int      // views to read: the seats, and for Poker the empty places (watchers)
@@ -66,18 +74,90 @@ func hiddenCases() map[string]hiddenCase {
 	for _, id := range []string{"eights", "sixtysix", "rummy", "gofish"} {
 		cs[id] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d[id].cands, steps: 900, hidden: twoCards("stock")}
 	}
+	// Pack G2. Cribbage: the other hand, the crib and the stock until the show.
+	cs["cribbage"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["cribbage"].cands, steps: 900,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true || save["step"] == "show" {
+				return nil, nil
+			}
+			return quoted(list(list(save["hands"])[1-seat]), list(save["crib"]), list(save["stock"])), nil
+		}}
+	// Old maid: the other fan until the end (a card I drew is mine; a card they drew from me shows only in a pair).
+	cs["oldmaid"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["oldmaid"].cands, steps: 900,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			return quoted(list(list(save["hands"])[1-seat])), nil
+		}}
+	// Spite and malice: the other hand, the draw pile, the spent builds and the stocks under their tops. Two packs:
+	// a face that also lies open (my hand, a side pile, a build's top, a stock's top) can not leak.
+	cs["spite"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["spite"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			open := map[string]bool{}
+			for _, c := range quoted(list(list(save["hands"])[seat])) {
+				open[c] = true
+			}
+			for _, sides := range list(save["sides"]) {
+				for _, p := range list(sides) {
+					for _, c := range quoted(list(p)) {
+						open[c] = true
+					}
+				}
+			}
+			tops := func(piles []any) {
+				for _, p := range piles {
+					if l := list(p); len(l) > 0 {
+						open[js(l[len(l)-1])] = true
+					}
+				}
+			}
+			tops(list(save["builds"]))
+			tops(list(save["stocks"]))
+			var never []string
+			hid := quoted(list(list(save["hands"])[1-seat]), list(save["draw"]), list(save["spent"]))
+			for _, st := range list(save["stocks"]) {
+				if l := list(st); len(l) > 0 {
+					hid = append(hid, quoted(l[:len(l)-1])...)
+				}
+			}
+			for _, c := range hid {
+				if !open[c] {
+					never = append(never, c)
+				}
+			}
+			return never, nil
+		}}
+	// Hearts: the hands of the other three places and the cards they laid aside to pass, until the end.
+	cs["hearts"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`, `{"mode":"linked","level":3}`}, cands: d["hearts"].cands, steps: 900,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			var never []string
+			for q := 0; q < 4; q++ {
+				if q != 2*seat {
+					never = append(never, quoted(list(list(save["hands"])[q]), list(list(save["passed"])[q]))...)
+				}
+			}
+			return never, nil
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {
 				return nil, nil
 			}
 			p, w, up := list(save["piles"]), list(save["won"]), list(save["up"])
+			h, pot := list(save["hands"]), list(save["pot"])
 			open := map[string]bool{} // the cards face up on the table show, also when they were just taken
 			for _, c := range quoted(list(up[0]), list(up[1])) {
 				open[c] = true
 			}
-			never := []string{}
-			for _, c := range quoted(list(p[0]), list(p[1]), list(w[0]), list(w[1])) {
+			never := []string{} // the piles, the taken cards, the other hand and the face-down cards of a war
+			for _, c := range quoted(list(p[0]), list(p[1]), list(w[0]), list(w[1]), list(h[1-seat]), list(pot[0]), list(pot[1])) {
 				if !open[c] {
 					never = append(never, c)
 				}
@@ -208,6 +288,74 @@ func hiddenCases() map[string]hiddenCase {
 				}
 			}
 			return never, nil
+		}}
+	cs["dicesheets"] = hiddenCase{opts: []string{`{"mode":"linked"}`}, steps: 200, cands: sc["dicesheets"],
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if v["over"] == true {
+				return nil, nil
+			}
+			return nil, []string{`"theirs":{"cells":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]`}
+		}}
+	cs["racetrack"] = hiddenCase{opts: []string{`{"mode":"linked","track":"t1"}`, `{"mode":"linked","track":"t5"}`}, steps: 300,
+		cands: sc["racetrack"],
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if v["over"] == true {
+				return nil, nil
+			}
+			// Only the own pick shows while the other car still picks; the other's pick is in no field.
+			in, pick := arr(save, "in"), arr(save, "pick")
+			never := []string{`"pick":`, `"theirPick"`}
+			if in[seat] != true {
+				return never, []string{`"picked":-1`}
+			}
+			return never, []string{fmt.Sprintf(`"picked":%d`, num(pick[seat]))}
+		}}
+	cs["wordsteps"] = hiddenCase{opts: []string{`{"mode":"linked","lang":"en","len":4}`, `{"mode":"linked","lang":"de","len":5}`},
+		steps: 400, cands: sc["wordsteps"],
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			runs := list(save["run"])
+			if save["mode"] != "linked" || len(runs) != 2 || v["over"] == true {
+				return nil, nil
+			}
+			mine := map[string]bool{}
+			for _, w := range list(obj(runs[seat])["steps"]) {
+				mine[js(w)] = true
+			}
+			never := []string{}
+			for _, w := range list(obj(runs[1-seat])["steps"]) {
+				_, key := v[fmt.Sprint(w)] // a word that is also a field name of the view ("date")
+				if !mine[js(w)] && js(w) != js(save["goal"]) && !key {
+					never = append(never, js(w))
+				}
+			}
+			return never, nil
+		}}
+	// Folded drawing: while the figures are drawn, no stroke of a part other than the seat's own part of now is
+	// in its view (the strip holds its join marks cut and moved, never a stroke as saved), and no figure shows.
+	cs["folded"] = hiddenCase{opts: []string{`{"mode":"linked"}`}, steps: 600, cands: sc["folded"],
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			part := num(save["part"])
+			if save["mode"] != "linked" || part >= 3 {
+				return nil, nil
+			}
+			own := map[string]bool{}
+			for _, s := range list(obj(v["mine"])["strokes"]) {
+				own[js(obj(s)["p"])] = true
+			}
+			never := []string{}
+			for si, sh := range list(save["sheets"]) {
+				for p, d := range list(sh) {
+					if si == (seat+part)%2 && p == part {
+						continue
+					}
+					for _, s := range list(obj(d)["strokes"]) {
+						if ps := js(obj(s)["p"]); len(list(obj(s)["p"])) >= 6 && !own[ps] {
+							never = append(never, ps)
+						}
+					}
+				}
+			}
+			return never, []string{`"figures":[]`}
 		}}
 	return cs
 }

@@ -9,7 +9,7 @@
 #                                       (152 184 232 280); their hash: games/pairs/art/<set>.sha256
 #                                       (its hash: tools/pics/colours.sha256)
 #   room/web/pics/<id>.svg              a copy of each source for the room's browser page
-#   docs/screenshots/pictures.png       a sheet of all pictures at 96 and 240 px, colour and grey
+#   docs/screenshots/pictures.png       a sheet of all pictures at 96 and 240 px, colour and grey, under 1,000,000 bytes
 # The PNG files hold only image chunks: no time, no text (the export check refuses them).
 # helper/pictures_test.go fails when a game of games.list has no picture or a PNG is older than its SVG.
 #   tools/make-pictures.sh          everything
@@ -72,8 +72,18 @@ title "240 px, colour" a; title "240 px, grey (Colour: off)" b; title "96 px, co
 mkdir -p docs/screenshots
 convert -background white "$t/title-a.png" "$t/block-240-colour.png" "$t/title-b.png" "$t/block-240-grey.png" \
   "$t/title-c.png" "$t/block-96-colour.png" "$t/title-d.png" "$t/block-96-grey.png" -gravity west -append \
-  -strip docs/screenshots/pictures.png
+  -strip "$t/sheet.png"
+# The sheet stays under 1,000,000 bytes (the lint refuses a picture over 1 MB): 8 bits a channel and the strongest
+# compression, which keeps every pixel (the 16-bit sources round by at most one step); only when that is still too
+# large, a palette of 256 colours without dither.
+max=1000000
+convert "$t/sheet.png" -depth 8 -define png:compression-level=9 -define png:compression-filter=5 PNG24:docs/screenshots/pictures.png
+if [ "$(stat -c %s docs/screenshots/pictures.png)" -ge $max ]; then
+  convert "$t/sheet.png" +dither -colors 256 -define png:compression-level=9 PNG8:docs/screenshots/pictures.png
+fi
 strip docs/screenshots/pictures.png
+size=$(stat -c %s docs/screenshots/pictures.png)
+[ "$size" -lt $max ] || { echo "docs/screenshots/pictures.png: $size bytes, over $max" >&2; exit 1; }
 rm -rf "$t"
 '
 [ "${1:-}" = sheet ] || du -cb games/*/tile-*.png shell/pics/*.png games/pairs/art/*/*.png | tail -1 | awk '{print "PNG files: " $1 " bytes"}'

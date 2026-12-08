@@ -4,7 +4,8 @@ import "../../shell"
 // Nonogram. Tap a cell to fill it (or cross it out in Cross mode); tap again to clear it.
 // Drag along a row or a column to mark many cells at once. Numbers of a finished line turn light (plain, on green
 // with colour on). "Show wrong entries" frames a wrong mark (red). Hint sets one cell, framed green; Undo takes it
-// back. A solved picture turns green.
+// back. A solved drawn picture shows its colours and its name (dark colours ink, light ones grey with colour off);
+// a solved random pattern turns green.
 Item {
     id: page
     property var app
@@ -28,6 +29,17 @@ Item {
     readonly property int clueH: Math.ceil(k * maxCol * cell) + Math.round(10 * u)
 
     readonly property var wrongs: v && Prefs.markWrong ? v.wrong : []
+    readonly property string paint: v && v.paint ? v.paint : ""
+    // The colour of a filled cell: ink while playing; once solved, the picture's colour (pictures.go letters).
+    function fillOf(i) {
+        if (!v || !v.solved) return Theme.ink
+        if (paint.length !== n * n) return Theme.good
+        const ch = paint[i]
+        if (!Theme.on) return "krbgve".indexOf(ch) >= 0 ? Theme.ink : Theme.grey2
+        return ({ k: Theme.ink, r: Theme.red, b: Theme.blue, g: Theme.green, v: Theme.violet, e: Theme.grey3,
+                  y: Theme.yellow, m: Theme.mint, s: Theme.sky, p: Theme.rose, l: Theme.lilac, w: Theme.wood })[ch] || Theme.ink
+    }
+    function again(size, kind) { app.newGame({ size: size, kind: kind, seen: v && v.seen ? v.seen : [] }) }
     function markAt(i) {
         if (preview.cells.indexOf(i) >= 0) return preview.v
         return v ? v.marks[i] : 0
@@ -56,7 +68,10 @@ Item {
                 readonly property bool ok: page.v.colOk[index]
                 Repeater {
                     id: rep1; readonly property var items: page.v.cols[index].length ? page.v.cols[index] : [0]
-                    model: items.length
+                    readonly property int n: items.length
+                    onNChanged: fit(); Component.onCompleted: fit()
+                    function fit() { while (rows.count > n) rows.remove(rows.count - 1); while (rows.count < n) rows.append({ row: rows.count }) }
+                    model: ListModel { id: rows }
                     Rectangle {
                         readonly property var modelData: rep1.items[index]
                         width: page.cell; height: Math.round(page.k * page.cell)
@@ -81,7 +96,10 @@ Item {
                 readonly property bool ok: page.v.rowOk[index]
                 Repeater {
                     id: rep2; readonly property var items: page.v.rows[index].length ? page.v.rows[index] : [0]
-                    model: items.length
+                    readonly property int n: items.length
+                    onNChanged: fit(); Component.onCompleted: fit()
+                    function fit() { while (rows.count > n) rows.remove(rows.count - 1); while (rows.count < n) rows.append({ row: rows.count }) }
+                    model: ListModel { id: rows }
                     Rectangle {
                         readonly property var modelData: rep2.items[index]
                         height: page.cell; width: Math.round(page.k * page.cell)
@@ -108,7 +126,7 @@ Item {
                     x: (index % page.n) * page.cell; y: Math.floor(index / page.n) * page.cell
                     width: page.cell; height: page.cell
                     Rectangle { anchors.fill: parent; color: Theme.paper; border.width: 1; border.color: Theme.grey2 }
-                    Rectangle { visible: parent.m === 1; anchors.fill: parent; anchors.margins: 3; color: page.v.solved ? Theme.good : Theme.ink }
+                    Rectangle { visible: parent.m === 1; anchors.fill: parent; anchors.margins: 3; color: page.fillOf(index) }
                     Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: Math.round(page.cell * 0.55); height: Math.max(3, Math.round(5 * page.u)); rotation: 45; antialiasing: true; color: Theme.ink }
                     Rectangle { visible: parent.m === 2; anchors.centerIn: parent; width: Math.round(page.cell * 0.55); height: Math.max(3, Math.round(5 * page.u)); rotation: -45; antialiasing: true; color: Theme.ink }
                     // A wrong mark: a heavy frame (red) with a white inner line, so it shows on filled cells too.
@@ -182,21 +200,22 @@ Item {
         Btn { u: page.u; text: "Cross"; on: page.mode === 2; onClicked: page.mode = 2 }
         Btn { u: page.u; text: "Undo"; enabled: !!page.v && page.v.canUndo; onClicked: page.app.act({ undo: true }) }
         Btn { u: page.u; text: "Hint"; enabled: !!page.v && !page.v.solved; onClicked: page.app.act({ hint: true }) }
-        Btn { u: page.u; text: "Clear all"; onClicked: page.app.act({ reset: true }) }
+        Btn { u: page.u; text: "Clear all"; enabled: !!page.v && !page.v.solved; onClicked: page.app.act({ reset: true }) }
     }
 
     EndCard {
         app: page.app
         result: page.v && page.v.solved ? "win" : ""
-        winWord: "Solved"
-        text: !page.v ? "" : page.v.hints > 0 ? "With " + page.v.hints + (page.v.hints === 1 ? " hint." : " hints.") : "Without a hint."
-        onAgain: page.app.newGame({ size: page.v.size })
+        winWord: page.v && page.v.name ? page.v.name : "Solved"
+        text: !page.v ? "" : (page.v.name ? "Solved. " : "") + (page.v.hints > 0 ? "With " + page.v.hints + (page.v.hints === 1 ? " hint." : " hints.") : "Without a hint.")
+        onAgain: page.again(page.v.size, page.v.kind)
     }
 
     Sheet {
         id: newSheet
         app: page.app; pic: page.app.gameId; title: "New nonogram"
-        onOk: page.app.newGame({ size: sz.value })
-        Choice { id: sz; width: parent.width; u: page.u; title: "Size"; value: 10; options: [[5, "5 x 5"], [10, "10 x 10"], [15, "15 x 15"]] }
+        onOk: page.again(sz.value, kind.value)
+        Choice { id: sz; width: parent.width; u: page.u; title: "Size"; value: page.v ? page.v.size : 10; options: [[5, "5 x 5"], [10, "10 x 10"], [15, "15 x 15"]] }
+        Choice { id: kind; width: parent.width; u: page.u; title: "Puzzle"; value: page.v && page.v.kind ? page.v.kind : "picture"; options: [["picture", "Pictures"], ["random", "Random"]] }
     }
 }

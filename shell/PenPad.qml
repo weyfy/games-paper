@@ -44,28 +44,25 @@ Item {
     }
 
     // The view's strokes.
-    // Every view is a new object: paint only when strokes came or went.
-    onDrawingChanged: {
-        const n = drawing && drawing.strokes ? drawing.strokes.length : 0
-        if (!drawing || drawing.rev !== base.rev || n !== base.done) base.requestPaint()
-        if (!held && !area.pressed && live.dirty) live.wipeNow()
-    }
+    // Every view is a new object: paint only when strokes came or went (`look`). A new size or colour (`frame`)
+    // paints every stroke again.
+    onDrawingChanged: if (!held && !area.pressed && live.dirty) live.wipeNow()
     onHeldChanged: if (!held && !area.pressed && live.dirty) live.wipeNow()
-    onWidthChanged: { base.full = true; base.requestPaint() }
-    onHeightChanged: { base.full = true; base.requestPaint() }
-    Connections { target: Theme; function onOnChanged() { base.full = true; base.requestPaint() } }
     Canvas {
         id: base
         anchors.fill: parent
         property int done: 0      // pieces drawn
         property int rev: -1
-        property bool full: true
+        property string drawnFrame: ""
+        readonly property string frame: width + "x" + height + (Theme.on ? " colour" : " grey")
+        readonly property string look: frame + " " + (pad.drawing ? pad.drawing.rev + " " + (pad.drawing.strokes ? pad.drawing.strokes.length : 0) : "none")
+        onLookChanged: requestPaint()
         onPaint: {
             const c = getContext("2d")
             const d = pad.drawing
             const strokes = d && d.strokes ? d.strokes : []
-            if (full || !d || d.rev !== rev || strokes.length < done) {
-                c.reset(); done = 0; full = false
+            if (frame !== drawnFrame || !d || d.rev !== rev || strokes.length < done) {
+                c.reset(); done = 0; drawnFrame = frame
             }
             rev = d ? d.rev : -1
             c.lineCap = "round"; c.lineJoin = "round"

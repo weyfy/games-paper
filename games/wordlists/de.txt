@@ -49,7 +49,6 @@ achterbahn
 achtung
 addition
 ader
-adidas
 adler
 administrator
 adoptieren
@@ -57,7 +56,6 @@ adresse
 affe
 affinität
 affäre
-afrika
 agenda
 agent
 agentur
@@ -107,7 +105,6 @@ amor
 ampel
 amputieren
 amsel
-amsterdam
 amüsieren
 analogie
 analyse
@@ -197,7 +194,6 @@ archiv
 archäologe
 archäologisch
 arena
-argentinien
 aristokrat
 arm
 armaturenbrett
@@ -211,11 +207,9 @@ artist
 arzt
 asche
 aschenbecher
-asien
 aspekt
 ass
 ast
-asterix
 asteroid
 astronaut
 asyl
@@ -223,7 +217,6 @@ asymmetrisch
 atem
 atemberaubend
 athlet
-atlantis
 atmen
 atmosphäre
 atom
@@ -287,7 +280,6 @@ ausstellung
 ausstellungsstück
 austausch
 auster
-australien
 auswahl
 auto
 autobahn
@@ -367,7 +359,6 @@ beeindruckend
 beeinflussen
 beerdigung
 beere
-beethoven
 befehl
 befehlen
 befehlshaber
@@ -410,7 +401,6 @@ belastung
 beleben
 beleidigen
 beleidigend
-belgien
 beliebt
 belohnung
 benachrichtigung
@@ -433,7 +423,6 @@ bergkette
 bergmann
 bergwerk
 bericht
-berlin
 bernstein
 beruf
 beruflich
@@ -558,7 +547,6 @@ blutspende
 blutvergießen
 blöd
 blüte
-bmw
 bob
 bock
 boden
@@ -577,7 +565,6 @@ botschaft
 bowling
 box
 boxer
-brasilien
 bratsche
 bratwurst
 brauchen
@@ -672,7 +659,6 @@ cheeseburger
 chef
 chemie
 chemisch
-china
 chinchilla
 chip
 chips
@@ -705,7 +691,6 @@ danken
 darlehen
 darm
 darsteller
-darwin
 datei
 dattel
 datum
@@ -785,7 +770,6 @@ disziplin
 diva
 dividende
 diät
-dns
 doktor
 dokumentieren
 dolch
@@ -799,7 +783,6 @@ donner
 donnerstag
 doppelpunkt
 doppelt
-dora
 dorf
 dorfbewohner
 dose
@@ -807,7 +790,6 @@ dosenöffner
 dosis
 drache
 drachen
-dracula
 draht
 drama
 dramatisch
@@ -847,7 +829,6 @@ dynamisch
 dynamit
 dynamo
 dämon
-dänemark
 döner
 düne
 dünn
@@ -877,7 +858,6 @@ eichhörnchen
 eidechse
 eierbecher
 eifersüchtig
-eiffelturm
 eifrig
 eigelb
 eigentum
@@ -963,7 +943,6 @@ energie
 eng
 engagement
 engel
-england
 enorm
 entbehrung
 entdecken
@@ -1076,7 +1055,6 @@ ethnisch
 etikette
 eule
 euro
-europa
 euter
 evolution
 ewig
@@ -1199,7 +1177,6 @@ finden
 finger
 fingerhut
 fingernagel
-finnland
 fisch
 fischer
 fischernetz
@@ -1215,7 +1192,6 @@ flaschenpost
 flaschenöffner
 fledermaus
 fleisch
-fleischfressend
 flexibel
 fliege
 fliegen
@@ -1225,7 +1201,6 @@ fliese
 flipper
 floh
 flohmarkt
-florida
 florist
 flotte
 floß
@@ -1276,8 +1251,6 @@ fragen
 fragment
 fraktion
 frank
-frankenstein
-frankreich
 frau
 frei
 freibad
@@ -1340,7 +1313,6 @@ galaxie
 galaxis
 galerie
 gallone
-gandhi
 gang
 gangster
 gans
@@ -1536,7 +1508,6 @@ gratulieren
 grausam
 grausamkeit
 grenze
-griechenland
 griff
 grill
 grille
@@ -1645,7 +1616,6 @@ hausnummer
 haustier
 haustür
 haut
-hawaii
 hecht
 hecke
 heer
@@ -1704,7 +1674,6 @@ hochzeit
 hocken
 hockey
 hoffen
-hollywood
 hologramm
 holz
 holzfäller
@@ -1780,7 +1749,6 @@ impuls
 imstande
 index
 indianer
-indien
 indikation
 indirekt
 individuell
@@ -1821,7 +1789,6 @@ instrument
 integration
 integriert
 integrität
-intel
 intellektuell
 intelligenz
 intensivieren
@@ -1839,14 +1806,10 @@ interview
 inuit
 invasion
 investition
-irland
 ironie
 irreführen
 irrelevant
-island
 isolation
-israel
-italien
 jacht
 jacke
 jagd
@@ -1857,11 +1820,9 @@ jahrbuch
 jahrestag
 jahreszeit
 jahrhundert
-japan
 jazz
 jeans
 jeep
-jesus
 jet
 job
 joghurt
@@ -1900,7 +1861,6 @@ kamin
 kamm
 kampagne
 kampf
-kanada
 kanal
 kanalisation
 kanarienvogel
@@ -1953,7 +1913,6 @@ kennzeichen
 keramik
 kerl
 kernkraftwerk
-kernspintomografie
 kerze
 kerzenleuchter
 kessel
@@ -2117,7 +2076,6 @@ kopfschmerzen
 kopie
 kopieren
 koralle
-korallenriff
 koran
 korb
 korken
@@ -2158,7 +2116,6 @@ kristall
 kritik
 kritiker
 kritisch
-kroatien
 krokodil
 krone
 kronleuchter
@@ -2168,7 +2125,6 @@ kräftig
 krähe
 kröte
 krücke
-kuba
 kuchen
 kuckuck
 kuckucksuhr
@@ -2300,7 +2256,6 @@ lidschatten
 liebe
 liebhaber
 lieblings
-liechtenstein
 liefern
 lieferung
 lilie
@@ -2319,7 +2274,6 @@ literarisch
 literatur
 litfaßsäule
 lizenz
-lkw
 loben
 loch
 locher
@@ -2331,7 +2285,6 @@ logisch
 logo
 lohn
 lokalisieren
-london
 lorbeeren
 lose
 lotterie
@@ -2344,7 +2297,6 @@ lunge
 lungenentzündung
 lupe
 lustig
-luxemburg
 lächeln
 ländlich
 länge
@@ -2361,7 +2313,6 @@ lüftung
 lüge
 machen
 macht
-madagaskar
 mafia
 magazin
 magie
@@ -2417,7 +2368,6 @@ maut
 maximal
 mayonnaise
 maßstab
-mcdonalds
 mechaniker
 mechanisch
 mechanismus
@@ -2445,7 +2395,6 @@ mensch
 menschen
 menschheit
 mental
-mercedes
 merken
 merkmal
 merkur
@@ -2456,7 +2405,6 @@ metall
 meteorologe
 methode
 methodik
-mexiko
 miete
 mieten
 mieter
@@ -2477,7 +2425,6 @@ minimieren
 minimum
 minister
 ministerium
-minotaurus
 minute
 mischen
 mischpult
@@ -2506,7 +2453,6 @@ molekular
 molekül
 molkerei
 moment
-monaco
 monarch
 monarchie
 monat
@@ -2523,7 +2469,6 @@ mord
 morgen
 mosaik
 moschee
-moskau
 moskito
 motherboard
 motiv
@@ -2531,7 +2476,6 @@ motivation
 motor
 motorrad
 motte
-mozart
 multimedia
 multiplizieren
 mumie
@@ -2550,7 +2494,6 @@ mutation
 mutig
 mutter
 muttermal
-mwst
 mythos
 mächtig
 mädchen
@@ -2600,7 +2543,6 @@ nahrung
 name
 narbe
 narr
-nasa
 nase
 nasenbluten
 nashorn
@@ -2615,7 +2557,6 @@ necken
 neffe
 negativ
 nehmen
-neptun
 nerv
 nervenzusammenbruch
 nervös
@@ -2627,31 +2568,26 @@ neu
 neueste
 neugierig
 neuling
-neuseeland
 neutral
 nichts
 nickel
 nicken
 nickerchen
 niederlage
-niederlande
 niedlich
 niedrig
 niedriger
 niere
 niesen
 nilpferd
-nintendo
 niveau
 nominieren
 nominierung
 nonne
 norden
-nordkorea
 nordpol
 norm
 normal
-norwegen
 not
 notfall
 notizblock
@@ -2693,7 +2629,6 @@ ohr
 ohrring
 ohrwurm
 oktoberfest
-olaf
 olive
 oma
 omelett
@@ -2750,7 +2685,6 @@ parallel
 parameter
 pardon
 parfüm
-paris
 park
 parkplatz
 parkuhr
@@ -2775,7 +2709,6 @@ pause
 pavian
 pech
 pedal
-pegasus
 peinlich
 peitsche
 pelikan
@@ -2784,7 +2717,6 @@ pendel
 pension
 pensionierung
 peperoni
-pepsi
 perfekt
 perforieren
 performance
@@ -2829,14 +2761,12 @@ physik
 physisch
 phänomen
 pi
-picasso
 pickel
 picknick
 pille
 pilot
 pilz
 pinguin
-pinocchio
 pinsel
 pinzette
 pionier
@@ -2873,7 +2803,6 @@ population
 portal
 portion
 porträt
-portugal
 posaune
 position
 positiv
@@ -3148,7 +3077,6 @@ rumänien
 runde
 runden
 rune
-russland
 rutsche
 rutschen
 rutschig
@@ -3186,7 +3114,6 @@ samen
 sammeln
 sammlung
 samstag
-samsung
 samt
 sand
 sandale
@@ -3337,7 +3264,6 @@ schornstein
 schornsteinfeger
 schottenrock
 schotter
-schottland
 schoß
 schrank
 schranke
@@ -3370,14 +3296,12 @@ schwan
 schwanger
 schwarm
 schwarz
-schwarzwald
 schweben
 schweden
 schwefel
 schweigen
 schwein
 schweinestall
-schweiz
 schweiß
 schweißer
 schwelle
@@ -3471,7 +3395,6 @@ silbe
 silber
 silo
 silvester
-singapur
 singen
 single
 sinken
@@ -3523,7 +3446,6 @@ soziologie
 soße
 spaghetti
 spalt
-spanien
 spanne
 spannen
 spannung
@@ -3709,12 +3631,10 @@ substanz
 suche
 suchen
 sudoku
-suezkanal
 suite
 summe
 sumpf
 supermarkt
-supervisor
 suppe
 suppenkelle
 surfbrett
@@ -3737,7 +3657,6 @@ säule
 säure
 süchtig
 süd
-südafrika
 süden
 südpol
 sünde
@@ -3762,7 +3681,6 @@ tannenzapfen
 tante
 tanzen
 tapete
-tarzan
 tasche
 taschenlampe
 taschentuch
@@ -3812,7 +3730,6 @@ terminal
 terminator
 terrasse
 terrorist
-tetris
 teuer
 teufel
 text
@@ -3826,12 +3743,10 @@ therapeut
 therapie
 thermometer
 these
-thor
 thron
 thunfisch
 tick
 tief
-tiefgreifend
 tiegel
 tier
 tierarzt
@@ -3844,7 +3759,6 @@ tiramisu
 tisch
 tischdecke
 tischplatte
-titanic
 titel
 toast
 toaster
@@ -3923,7 +3837,6 @@ träger
 träne
 träumen
 trüffel
-tschechien
 tube
 tugend
 tumor
@@ -3941,7 +3854,6 @@ tödlich
 töne
 töten
 tür
-türkei
 türklinke
 türschloss
 ufer
@@ -4007,7 +3919,6 @@ untersuchung
 unvergesslich
 unvermeidlich
 unwahrscheinlich
-unzureichend
 urheberrecht
 urin
 urknall
@@ -4015,7 +3926,6 @@ urlaub
 ursache
 ursprung
 urteil
-usb
 vage
 vakuum
 vampir
@@ -4188,7 +4098,6 @@ vogel
 vogelbeere
 vogelhaus
 vogelnest
-vogelscheuche
 vogelspinne
 volk
 volkszählung
@@ -4331,7 +4240,6 @@ wind
 windbeutel
 windel
 windmühle
-windows
 windschutzscheibe
 winkel
 winter
@@ -4392,7 +4300,6 @@ wütend
 xylofon
 yacht
 yeti
-youtube
 zahl
 zahlen
 zahlung
@@ -4439,7 +4346,6 @@ zerstörung
 zertifikat
 zertrümmern
 zeuge
-zeus
 zickzack
 ziege
 ziegelstein
@@ -4467,7 +4373,6 @@ zone
 zoo
 zoomen
 zorn
-zorro
 zucchini
 zucken
 zucker

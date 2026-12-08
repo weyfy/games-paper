@@ -92,7 +92,8 @@ Item {
                     width: Math.round(page.cell * 0.28); height: width
                     anchors.right: parent.right; anchors.top: parent.top
                     property color fill: Theme.bad
-                    onFillChanged: requestPaint()
+                    readonly property string look: fill + " " + width + "x" + height
+                    onLookChanged: requestPaint()
                     onPaint: { const g = getContext("2d"); g.reset(); g.fillStyle = fill; g.beginPath(); g.moveTo(0, 0); g.lineTo(width, 0); g.lineTo(width, height); g.closePath(); g.fill() }
                 }
                 // A wrong number: a heavy diagonal line.

@@ -1,7 +1,7 @@
 import QtQuick
 
 // A question from the other tablet (hall.asks), over any page (docs/play-together.md, S5): "Ben invites you",
-// the game, who starts, [Not now] [Play]. It appears only while no finger or pen is down, so a tap meant for the
+// the game, who starts, with real dice the rule that each player types their own throw, [Not now] [Play]. It appears only while no finger or pen is down, so a tap meant for the
 // board never lands on it; its buttons ignore taps for one second. No countdown, no dimmed board: the room
 // ends an unanswered question itself. After Play it reads "Opening …" until the game's page opens (162).
 // A yes that came too late (hall.late) turns it into "The question ran out." with [Ask Ben].
@@ -93,6 +93,13 @@ Item {
                 font.pixelSize: Math.round(Theme.big * ic.u)
                 text: ic.opening ? "Opening …" : ic.ask ? ic.ask.text
                     : ic.late ? ic.late.name + " can ask again, or this tablet asks " + ic.late.name + "." : ""
+            }
+            // Real dice on two tablets: the rule before the yes (dicecore.RealTwo, sent by the helper as `notice`).
+            Label {
+                visible: !ic.opening && !!ic.ask && !!ic.ask.notice
+                width: parent.width; wrapMode: Text.Wrap
+                font.bold: true; font.pixelSize: Math.round(Theme.body * ic.u)
+                text: ic.ask && ic.ask.notice ? ic.ask.notice : ""
             }
             Flow {
                 visible: !ic.opening

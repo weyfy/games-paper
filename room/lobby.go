@@ -253,8 +253,15 @@ func (r *Room) lobbyFor(d *device) link.Lobby {
 		case x != d && r.running(x) != nil && x != mate:
 			st = link.PersonPlaying
 		}
+		// Only the games d has too: d needs no others, and a tablet of 0.6.0 takes no list longer than its own 32.
+		games := []string{}
+		for _, g := range x.games {
+			if x == d || has(d.games, g) {
+				games = append(games, g)
+			}
+		}
 		lb.People = append(lb.People, link.Person{ID: x.id, Name: x.name, Sign: x.sign, State: st, Proto: x.proto,
-			Games: append([]string{}, x.games...)})
+			Games: games})
 	}
 	if a := d.asked; a != nil && l.asks[a.id] == a {
 		lb.Asked = &link.Ask{ID: a.id, From: d.id, To: a.to.id, Game: a.game, First: a.first, State: a.state, Opts: a.opts}
@@ -592,6 +599,15 @@ func (r *Room) ask(w http.ResponseWriter, q *http.Request, body []byte) {
 		return
 	case to == nil:
 		problem(w, http.StatusGone, "That player left the game room.")
+		return
+	case d.proto < link.LobbyProto: // the room runs the games of its own version: an older tablet can not show them
+		problem(w, http.StatusConflict, link.TabletOlder)
+		return
+	case d.proto > link.LobbyProto:
+		problem(w, http.StatusConflict, link.RoomOlder)
+		return
+	case to.proto < d.proto:
+		problem(w, http.StatusConflict, link.OtherOlder)
 		return
 	case to.proto != d.proto:
 		problem(w, http.StatusConflict, "The two tablets have different versions of Games. Update both to play together.")

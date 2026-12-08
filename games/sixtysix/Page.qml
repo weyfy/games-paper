@@ -10,7 +10,7 @@ CardTable {
     id: t
     gameId: "sixtysix"
     title: "Sixty-six"
-    levelNote: "Level 1 plays at random. Level 3 counts the cards still out and closes the stock when it can."
+    levelNote: "Gentle plays at random. Strong counts the cards still out and closes the stock when it can."
     readonly property var vv: v || ({})
     property string marry: "" // a king or queen waiting: show the marriage or not
     property bool closing: false

@@ -189,7 +189,7 @@ Item {
         KeyRow {
             visible: (page.phase === "draw" && !page.drawer) || (page.phase === "pick" && page.drawer && !!page.v && page.v.own)
             width: parent.width; u: page.u; keyWidth: 110 * page.u
-            keys: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            keys: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; cover: true
             onKey: (k) => {
                 if (k === "del") page.typed = page.typed.slice(0, -1)
                 else if (page.typed.length < 16) page.typed += k.toLowerCase()

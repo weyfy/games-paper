@@ -1,7 +1,8 @@
 import QtQuick
 import "../../shell"
 
-// Go for two players. Tap a point to place a stone. After two passes, tap groups to mark them dead,
+// Go for two players, or against the tablet on 9 x 9 (v.mode "tablet": the helper thinks after the player's move).
+// Tap a point to place a stone. After two passes, tap groups to mark them dead,
 // then Done. In the count, small squares show who holds each empty point. The stones stay black and white.
 // Colour on: the board is wood, the last stone has a red ring, dead stones a red cross.
 // While the finger is down, a ring marks the point under it; the stone comes on release.
@@ -16,8 +17,11 @@ Item {
     readonly property var duo: v && v.duo ? v.duo : null
     // At a table of two tablets the band names the other person; with a code it says "They".
     readonly property string duoThey: lk && lk.together && lk.with ? lk.with : "They"
-    // On two devices only the player whose turn it is may tap; on one tablet both may.
+    readonly property bool tab: !!v && v.mode === "tablet"
+    // On two devices only the player whose turn it is may tap; on one tablet both may; against the tablet the
+    // player on their own turn, and in the count.
     readonly property bool myTurn: !!v && v.phase !== "over" && (!duo || (duo.mine && card.free))
+        && (!tab || v.phase === "count" || v.turn === v.human)
     readonly property bool land: app.landscape
     readonly property int n: v ? v.size : 9
     readonly property int toolsW: land ? Math.round(480 * u) : 0
@@ -155,6 +159,7 @@ Item {
         width: page.land ? page.toolsW - Math.round(40 * page.u) : page.width - 2 * x
         spacing: Math.round(24 * page.u)
         Flow {
+            id: players
             width: parent.width
             spacing: Math.round(40 * page.u)
             Repeater {
@@ -170,9 +175,12 @@ Item {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property bool toMove: !!page.v && page.v.turn === modelData && page.v.phase === "play"
+                        // On its side the column is narrow: a long name wraps instead of running off the screen.
                         Label {
+                            width: Math.min(implicitWidth, players.width - Math.round(72 * page.u)); wrapMode: Text.Wrap
                             font.pixelSize: Math.round(Theme.body * page.u); font.bold: parent.toMove
                             text: (page.duo ? (modelData - 1 === page.duo.side ? "You, " : page.duoThey + ", ") + (modelData === 1 ? "black" : "white")
+                                : page.tab ? (modelData === page.v.human ? "You, " : "The tablet, ") + (modelData === 1 ? "black" : "white")
                                 : modelData === 1 ? "Black" : "White") + ", captured " + (page.v ? page.v.caps[modelData] : 0)
                         }
                         Rectangle { width: parent.width; height: Math.round(5 * page.u); color: Theme.ink; visible: parent.toMove }
@@ -196,17 +204,18 @@ Item {
         app: page.app
         readonly property int winner: !page.v || page.v.phase !== "over" ? 0
             : page.v.resigned > 0 ? 3 - page.v.resigned : page.v.black > page.v.white ? 1 : page.v.white > page.v.black ? 2 : 0
-        result: !page.v || page.v.phase !== "over" || page.duo ? "" : winner === 0 ? "draw" : "win"
-        winWord: winner === 1 ? "Black wins" : "White wins"
+        result: !page.v || page.v.phase !== "over" || page.duo ? "" : winner === 0 ? "draw" : !page.tab || winner === page.v.human ? "win" : "loss"
+        winWord: page.tab ? "You win" : winner === 1 ? "Black wins" : "White wins"
         text: page.v ? page.v.status : ""
-        onAgain: page.app.newGame({ size: page.v.size })
+        // "Try level N?" (shell/EndCard.qml): app.newGame puts the next level in place of this one.
+        onAgain: page.app.newGame(page.tab ? { mode: "tablet", level: page.v.level, human: page.v.human } : { size: page.v.size })
     }
 
     Sheet {
         id: resignSheet
         app: page.app; title: "Resign?"; okText: "Resign"
         onOk: page.app.act({ resign: true })
-        Label { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * page.u); text: page.duo ? "You give up this game." : "The player to move gives up the game." }
+        Label { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * page.u); text: page.duo || page.tab ? "You give up this game." : "The player to move gives up the game." }
     }
     DuoEnd { id: duoEnd; app: page.app; duo: page.duo; lk: page.lk }
     LinkCard { id: card; app: page.app; lk: page.lk; game: "Go"; onNewGame: newSheet.open() }
@@ -216,9 +225,11 @@ Item {
     WhoSheet {
         id: newSheet
         app: page.app; game: "goban"; lk: page.lk
-        current: "two"
+        current: page.v && !page.duo && !page.tab ? "two" : "tablet"
         linkOpts: ({ mode: "linked", size: sz.value })
-        onStart: (way) => page.app.newGame({ size: sz.value })
-        Choice { id: sz; width: parent.width; u: page.u; title: "Board"; value: page.v ? page.v.size : 9; options: [[9, "9 x 9"], [13, "13 x 13"]] }
+        onStart: (way) => page.app.newGame(way === "tablet" ? { mode: "tablet", level: lv.value, human: plays.value } : { size: sz.value })
+        Choice { id: sz; visible: newSheet.way !== "tablet"; width: parent.width; u: page.u; title: "Board"; value: page.v ? page.v.size : 9; options: [[9, "9 x 9"], [13, "13 x 13"]] }
+        Choice { id: plays; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "You play (black plays first)"; value: page.tab ? page.v.human : 1; options: [[1, "Black"], [2, "White"]] }
+        Choice { id: lv; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "Level (1 for children, 3 strong), on 9 x 9"; value: page.tab ? page.v.level : 2; options: [[1, "1"], [2, "2"], [3, "3"]] }
     }
 }

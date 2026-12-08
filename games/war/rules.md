@@ -1,26 +1,28 @@
 # War
 
 ## Goal
-Win all the cards. Nobody chooses anything here: it is pure luck, and quick to learn.
+Take more cards than the other player. Luck deals the cards, but you choose which one to play.
 
 ## Setup
-The deck is shuffled and split. Each player gets a pile of 26 cards, face down.
+The deck is shuffled and split. Each player gets a pile of 26 cards, face down. Each takes three cards into the hand.
 
 ## Your turn
-- Both players turn the top card of their pile at the same time.
+- Both players lay one card of the hand face down. Then both cards turn up.
 - The higher card takes both cards. The ace is the highest, the two the lowest.
 - Suits do not count.
-- Equal cards start a war. Each player puts three cards face down, then turns one more.
-- The higher of the new cards takes every card of the war. Equal again means another war.
-- A player who runs short in a war keeps the last card to turn.
-- Taken cards go face down onto the taker's won pile. When a player's pile is used up, the won pile is shuffled and becomes the new pile.
+- Equal cards start a war. Each player puts three cards of the pile face down.
+- Then each lays another card of the hand. The higher one takes every card of the war.
+- Equal again means another war.
+- Taken cards leave the game. They count at the end.
+- After each battle, both hands fill up to three cards from the pile.
 
 ## End of the game
-A player who has no cards left loses. A player who cannot turn a card in a war loses as well. After 150 battles, the player with more cards wins. Equal counts are a draw.
+The game ends when every card was played, after at most 26 battles. The player who took more cards wins. Equal counts are a draw. When the last cards are equal and no card is left, each player keeps the own cards.
 
 ## On this tablet
-- Tap your pile, or Turn a card, to turn your top card.
+- Tap a card of your hand to lay it face down.
 - The cards of the last battle lie face up in the middle. The side that took them is framed.
-- Against the tablet, it turns its card together with yours.
-- Two on this tablet: each player taps the own pile, player 1 at the bottom.
-- Two tablets: New, then Two tablets or With a code. The battle starts when both have turned.
+- Against the tablet, it chooses at the same time as you. It never sees your card.
+- Gentle (level 1) lays any card. Fair (level 2) keeps its high card for a war. Strong (level 3) also counts the cards shown.
+- Two on this tablet: player 1 chooses first while player 2 looks away. Then player 2 chooses.
+- Two tablets: New, then Two tablets or With a code. Each tablet shows only its own hand.

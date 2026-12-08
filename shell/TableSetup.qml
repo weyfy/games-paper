@@ -65,14 +65,16 @@ Sheet {
             }
             p.side = sideOrder[k]
         } else {
-            // Person, tablet level 1, 2, 3, person …
+            // Person, tablet level 1, 2, 3 (Gentle, Fair, Strong), person …
             if (!p.tablet) { p.tablet = true; p.level = 1 }
             else if (levels && p.level < 3) p.level++
             else { p.tablet = false; p.level = 0 }
         }
         seats = ps
     }
-    function whoText(p) { return !p.tablet ? "A person" : levels ? "The tablet, level " + p.level : "The tablet" }
+    function whoText(p) { return !p.tablet ? "A person" : levels ? "The tablet, " + Levels.seat(p.level, 3) : "The tablet" }
+    // The tablet's seats have three levels: the end card offers the next one below the top (shell/Levels.qml).
+    Component.onCompleted: if (levels) Levels.top = Math.max(Levels.top, 3)
 
     Choice {
         id: countChoice

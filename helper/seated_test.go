@@ -44,6 +44,26 @@ func seatedCases() map[string]seatedCase {
 				return ""
 			},
 		},
+		"folded": {
+			opts:  []string{`{"mode":"linked"}`},
+			cands: foldedCands,
+			secret: func(v view) string {
+				if num(v["part"]) >= 3 {
+					return ""
+				}
+				if len(arr(v, "figures")) > 0 {
+					return "a figure shows before both are done"
+				}
+				for _, s := range list(obj(v["strip"])["strokes"]) {
+					for i, n := range list(obj(s)["p"]) {
+						if i%2 == 1 && num(n) >= 60 {
+							return "the strip holds a point below its 60 rows"
+						}
+					}
+				}
+				return ""
+			},
+		},
 		"categories": {
 			opts:  []string{`{"mode":"linked","rounds":1}`, `{"mode":"linked","rounds":3,"level":3}`},
 			cands: categoriesCands,

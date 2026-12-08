@@ -1,10 +1,11 @@
-// Package war is War for two: each player turns the top card of a face-down pile; the higher card takes both.
-// Equal cards start a war: three cards face down and one face up each, until one is higher. The taken cards
-// go to the taker's won pile; when a pile is used up, its won pile is shuffled and becomes the new pile.
-// Pure luck, no choices: against the tablet, two on one tablet, or linked through the game room, which deals.
+// Package war is War for two, with a hand of three: each player holds three cards and lays one face down for a
+// battle; then both turn. The higher card takes both. Equal cards start a war: three cards of the pile face down
+// each, then each lays another card of the hand. Taken cards leave play; the hand fills up again from the pile.
+// When every card was played, the player who took more cards wins. Against the tablet (three levels), two on
+// one tablet (each in turn, the other looks away), or linked through the game room, which deals.
 //
-// No face is open until it is turned: a view holds the counts, whether the other has turned, and the cards
-// turned face up in the last battle.
+// No face is open until it is turned: a view holds the own hand, counts, whether the other has chosen, and the
+// cards turned face up in the last battle.
 package war
 
 import (
@@ -18,7 +19,7 @@ import (
 // Def lists the game.
 func Def() kit.Def {
 	return kit.Def{ID: "war", Title: "War",
-		Blurb: "High card takes all. Against the tablet, a friend or two tablets.",
+		Blurb: "Three cards in hand, one to play. Against the tablet, a friend or two tablets.",
 		New:   newGame, Load: load, CheckView: CheckView,
 		Ways: []string{kit.WayTablet, kit.WayTwo, kit.WayTablets}}
 }
@@ -27,19 +28,25 @@ func Def() kit.Def {
 func (g *state) Outcome() (bool, int) { return cards.Outcome(g.ViewFor(0)) }
 
 const (
-	levels     = 1   // the tablet only turns cards: no levels
-	maxBattles = 150 // the last stop: then the player with more cards wins
-	down       = 3   // face-down cards in a war
+	levels   = 3  // 1 plays any card, 2 saves its high cards for a war, 3 counts the cards that were shown
+	handSize = 3  // cards in a hand
+	down     = 3  // face-down cards in a war
+	half     = 26 // cards of each player; every battle plays one card of each, so at most 26 battles
 )
 
 type state struct {
 	cards.Match
-	Piles   [2][]cards.Card `json:"piles"`   // face down; the last card is the top
-	Won     [2][]cards.Card `json:"won"`     // the taken cards, face down; shuffled into the pile when it is used up
-	Turned  [2]bool         `json:"turned"`  // a seat has turned its card for the battle to come
-	Battles int             `json:"battles"` // battles fought this game
-	Over    bool            `json:"over"`
-	Winner  int             `json:"winner"` // -1: a draw, or not over
+	Piles  [2][]cards.Card `json:"piles"`  // face down; the last card is the top
+	Hands  [2][]cards.Card `json:"hands"`  // up to three cards each
+	Won    [2][]cards.Card `json:"won"`    // the taken cards: out of play, counted at the end
+	Pot    [2][]cards.Card `json:"pot"`    // a war that waits for its next cards: what each side put in
+	Chosen [2]int          `json:"chosen"` // the hand card a side laid face down for the battle to come, or -1
+	Seen   []cards.Card    `json:"seen"`   // every card turned face up this game: what both players know
+	War    bool            `json:"war"`    // equal cards: each lays another card of the hand
+	// Battles fought this game; a war belongs to its battle.
+	Battles int  `json:"battles"`
+	Over    bool `json:"over"`
+	Winner  int  `json:"winner"` // -1: a draw, or not over
 	// The last battle, open on the table: the face-up cards of each side (the first card, then one per war),
 	// how many each put face down, and who took them.
 	Up    [2][]cards.Card `json:"up"`
@@ -53,7 +60,7 @@ type options struct {
 }
 
 func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
-	o := options{cards.Options{Mode: cards.Tablet, Level: 1}}
+	o := options{cards.Defaults()}
 	if err := kit.Decode(raw, &o); err != nil {
 		return nil, err
 	}
@@ -66,38 +73,68 @@ func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 	return g, nil
 }
 
-// deal shuffles a fresh deck and gives each player half, face down.
+// deal shuffles a fresh deck and gives each player half, face down; each takes three cards into the hand.
 func (g *state) deal() {
 	d := cards.Deck52()
 	cards.Shuffle(d, g.rnd)
-	g.Piles = [2][]cards.Card{d[:26:26], append([]cards.Card{}, d[26:]...)}
-	g.Won = [2][]cards.Card{}
-	g.Turned, g.Battles, g.Over, g.Winner, g.Moves = [2]bool{}, 0, false, -1, 0
+	g.Piles = [2][]cards.Card{d[:half:half], append([]cards.Card{}, d[half:]...)}
+	g.Hands, g.Won, g.Pot = [2][]cards.Card{{}, {}}, [2][]cards.Card{{}, {}}, [2][]cards.Card{{}, {}}
+	g.Chosen, g.Seen, g.War = [2]int{-1, -1}, []cards.Card{}, false
+	g.Battles, g.Over, g.Winner, g.Moves = 0, false, -1, 0
 	g.Up, g.Down, g.Taker = [2][]cards.Card{{}, {}}, [2]int{}, -1
+	g.fill()
+}
+
+// fill tops both hands up to three from the piles.
+func (g *state) fill() {
+	for s := range 2 {
+		for len(g.Hands[s]) < handSize && len(g.Piles[s]) > 0 {
+			g.Hands[s] = append(g.Hands[s], cards.Draw(&g.Piles[s], 1)...)
+		}
+	}
 }
 
 func load(data []byte) (kit.Game, error) {
 	g := &state{}
 	if err := kit.Decode(data, g); err != nil {
-		return nil, err
+		return nil, err // a save of the old form (no hands) ends here too: the helper starts a new game
 	}
 	if err := g.Check(levels, true); err != nil {
 		return nil, err
 	}
-	if err := cards.Check(cards.Deck52(), true, g.Piles[0], g.Piles[1], g.Won[0], g.Won[1]); err != nil {
+	all := [][]cards.Card{}
+	for s := range 2 {
+		all = append(all, g.Piles[s], g.Hands[s], g.Won[s], g.Pot[s])
+	}
+	if err := cards.Check(cards.Deck52(), true, all...); err != nil {
 		return nil, err
 	}
-	bad := g.Battles < 0 || g.Battles > maxBattles || g.Winner < -1 || g.Winner > 1 || !g.Over && g.Winner >= 0 ||
-		g.Taker < -1 || g.Taker > 1 || g.Over && (g.Turned[0] || g.Turned[1]) ||
-		!g.Over && (g.count(0) == 0 || g.count(1) == 0 || g.Battles >= maxBattles) ||
-		g.Moves > 2*maxBattles // a battle takes at most two turns
+	if err := cards.CheckList(g.Seen, cards.Size); err != nil {
+		return nil, err
+	}
+	won := append(append(append(append([]cards.Card{}, g.Won[0]...), g.Won[1]...), g.Pot[0]...), g.Pot[1]...)
+	for _, c := range g.Seen {
+		if !cards.Has(won, c) { // a card that was turned face up lies in a won pile or waits in the war
+			return nil, kit.Errorf("bad save")
+		}
+	}
+	h0, h1, p0, p1 := len(g.Hands[0]), len(g.Hands[1]), len(g.Piles[0]), len(g.Piles[1])
+	bad := h0 != h1 || p0 != p1 || h0 > handSize || !g.War && p0 > 0 && h0 < handSize ||
+		g.Battles < 0 || g.Battles > half || g.Winner < -1 || g.Winner > 1 || !g.Over && g.Winner >= 0 ||
+		g.Over && (h0 > 0 || p0 > 0 || g.War || len(g.Pot[0])+len(g.Pot[1]) > 0) || !g.Over && h0 == 0 ||
+		g.War != (len(g.Pot[0]) > 0) || len(g.Pot[0]) != len(g.Pot[1]) ||
+		g.Taker < -1 || g.Taker > 1 || g.War && g.Taker >= 0 ||
+		g.Moves > 4*half // a battle takes at most two choices, a war two more
 	for s := range 2 {
-		// The open cards of the last battle lie in a pile now; at most one per four cards of the deck.
-		bad = bad || len(g.Up[s]) > 13 || g.Down[s] < 0 || g.Down[s] > cards.Size
+		bad = bad || g.Chosen[s] < -1 || g.Chosen[s] >= len(g.Hands[s]) || g.Over && g.Chosen[s] >= 0
+		// The open cards of the last battle; at most one per four cards of the deck.
+		bad = bad || g.Down[s] < 0 || g.Down[s] > cards.Size
 		if err := cards.CheckList(g.Up[s], 13); err != nil {
 			return nil, err
 		}
 	}
+	// Against the tablet both choose in one step; two on one tablet choose in turn, player 1 first.
+	bad = bad || g.Mode == cards.Tablet && g.Chosen != [2]int{-1, -1} || g.Mode == cards.Same && g.Chosen[1] >= 0
 	if bad {
 		return nil, kit.Errorf("bad save")
 	}
@@ -108,12 +145,21 @@ func load(data []byte) (kit.Game, error) {
 func (g *state) Save() ([]byte, error) { return json.Marshal(g) }
 
 type action struct {
-	Turn  bool `json:"turn"`
-	Side  int  `json:"side"` // two on one tablet: whose pile, 0 or 1
-	Again bool `json:"again"`
+	Turn  bool `json:"turn"`  // lay a card of the hand face down for the battle
+	Card  int  `json:"card"`  // which card of the hand, from the left
+	Side  int  `json:"side"`  // two on one tablet: whose hand, 0 or 1
+	Again bool `json:"again"` // the next deal
 }
 
 func (g *state) Act(raw json.RawMessage) error { return g.ActFor(0, raw) }
+
+// sameSide: two on one tablet, the player who chooses now (player 1 first).
+func (g *state) sameSide() int {
+	if g.Chosen[0] < 0 {
+		return 0
+	}
+	return 1
+}
 
 func (g *state) ActFor(seat int, raw json.RawMessage) error {
 	if err := g.Seat(seat); err != nil {
@@ -141,96 +187,79 @@ func (g *state) ActFor(seat int, raw json.RawMessage) error {
 	side := seat
 	if g.Mode == cards.Same {
 		side = a.Side
+		if side != g.sameSide() {
+			return kit.Errorf("wait for the other player")
+		}
 	}
-	if g.Turned[side] {
+	if g.Chosen[side] >= 0 {
 		return kit.Errorf("wait for the other player")
 	}
-	g.Turned[side] = true
-	if g.Mode == cards.Tablet {
-		g.Turned[1] = true // the tablet turns its card with yours
+	if a.Card < 0 || a.Card >= len(g.Hands[side]) {
+		return kit.Errorf("no such card in your hand")
 	}
-	if g.Turned[0] && g.Turned[1] {
+	g.Chosen[side] = a.Card
+	if g.Mode == cards.Tablet {
+		g.Chosen[1] = g.choose(1) // the tablet lays its card with yours; it does not see yours
+	}
+	if g.Chosen[0] >= 0 && g.Chosen[1] >= 0 {
 		g.battle()
 	}
 	g.Moves++
 	return nil
 }
 
-// count: the cards a side holds, its pile and its won pile.
-func (g *state) count(s int) int { return len(g.Piles[s]) + len(g.Won[s]) }
-
-// take draws n cards of a side; when its pile is used up, the won pile is shuffled and becomes the new pile.
-func (g *state) take(s, n int) []cards.Card {
-	var out []cards.Card
-	for range n {
-		if len(g.Piles[s]) == 0 {
-			if len(g.Won[s]) == 0 {
-				break
-			}
-			cards.Shuffle(g.Won[s], g.rnd)
-			g.Piles[s], g.Won[s] = g.Won[s], []cards.Card{}
-		}
-		out = append(out, cards.Draw(&g.Piles[s], 1)...)
-	}
-	return out
+// play takes the chosen card out of a side's hand.
+func (g *state) play(s int) cards.Card {
+	h := g.Hands[s]
+	c := h[g.Chosen[s]]
+	g.Hands[s] = append(append([]cards.Card{}, h[:g.Chosen[s]]...), h[g.Chosen[s]+1:]...)
+	return c
 }
 
-// battle: both turn their top card; equal cards make a war. The taker puts the cards on its won pile.
+// battle turns both chosen cards. The higher takes all the cards of the battle; equal cards start a war: three
+// cards of each pile go face down, and both choose again. When both hands are empty in a war, each side takes
+// back its own cards.
 func (g *state) battle() {
-	g.Turned = [2]bool{}
-	g.Up, g.Down, g.Taker = [2][]cards.Card{{}, {}}, [2]int{}, -1
-	var pot [2][]cards.Card // what each side put in
-	for {
-		for s := range 2 {
-			if len(g.Up[s]) > 0 { // a war: up to three face down, keeping one to turn
-				n := max(min(down, g.count(s)-1), 0)
-				pot[s] = append(pot[s], g.take(s, n)...)
-				g.Down[s] += n
-			}
-		}
-		if g.count(0) == 0 || g.count(1) == 0 { // a player can not turn a card: the war is lost
-			g.Taker = 0
-			if g.count(0) == 0 {
-				g.Taker = 1
-			}
-			if g.count(0) == 0 && g.count(1) == 0 {
-				g.Taker = -1
-			}
-			break
-		}
-		var c [2]cards.Card
-		for s := range 2 {
-			c[s] = g.take(s, 1)[0]
-			g.Up[s] = append(g.Up[s], c[s])
-			pot[s] = append(pot[s], c[s])
-		}
-		if high(c[0]) != high(c[1]) {
-			g.Taker = 0
-			if high(c[1]) > high(c[0]) {
-				g.Taker = 1
-			}
-			break
-		}
+	if !g.War {
+		g.Up, g.Down, g.Taker = [2][]cards.Card{{}, {}}, [2]int{}, -1
 	}
+	var c [2]cards.Card
+	for s := range 2 {
+		c[s] = g.play(s)
+		g.Up[s] = append(g.Up[s], c[s])
+		g.Pot[s] = append(g.Pot[s], c[s])
+		g.Seen = append(g.Seen, c[s])
+	}
+	g.Chosen = [2]int{-1, -1}
+	if high(c[0]) == high(c[1]) {
+		for s := range 2 {
+			n := min(down, len(g.Piles[s]))
+			g.Pot[s] = append(g.Pot[s], cards.Draw(&g.Piles[s], n)...)
+			g.Down[s] += n
+		}
+		if len(g.Hands[0]) > 0 && len(g.Hands[1]) > 0 {
+			g.War = true
+			return
+		}
+		// No card left to break the tie: each side keeps its own cards.
+		for s := range 2 {
+			g.Won[s] = append(g.Won[s], g.Pot[s]...)
+		}
+	} else {
+		g.Taker = 0
+		if high(c[1]) > high(c[0]) {
+			g.Taker = 1
+		}
+		g.Won[g.Taker] = append(g.Won[g.Taker], append(g.Pot[0], g.Pot[1]...)...)
+	}
+	g.Pot, g.War = [2][]cards.Card{{}, {}}, false
 	g.Battles++
-	if g.Taker < 0 { // both ran out in the same war: each takes back its own cards, and it is a draw
-		for s := range 2 {
-			g.Piles[s] = append(pot[s], g.Piles[s]...)
-		}
-		g.end(-1)
-		return
-	}
-	g.Won[g.Taker] = append(g.Won[g.Taker], append(pot[0], pot[1]...)...)
-	switch {
-	case g.count(0) == 0:
-		g.end(1)
-	case g.count(1) == 0:
-		g.end(0)
-	case g.Battles >= maxBattles:
+	g.fill()
+	if len(g.Hands[0]) == 0 {
 		w := -1
-		if g.count(0) != g.count(1) {
+		if len(g.Won[0]) != len(g.Won[1]) {
 			w = 0
-			if g.count(1) > g.count(0) {
+			if len(g.Won[1]) > len(g.Won[0]) {
 				w = 1
 			}
 		}

@@ -41,27 +41,39 @@ Column {
         }
     }
     readonly property int keyW: Math.floor((width - 9 * Math.round(14 * u)) / 10)
-    Repeater {
-        model: k.rows
-        Row {
-            spacing: Math.round(14 * k.u)
+    // The keys. Their letters change in place (Shift, capitals after a space, the abc/àé/123 pages): the keys
+    // draw from black once when that happens (shell/Clean.qml, docs/refresh.md), so no ghost of the other
+    // letters stays. A letter typed with the same keys showing changes only the field above.
+    Item {
+        width: parent.width; height: keys.height
+        Column {
+            id: keys
+            width: parent.width
+            spacing: k.spacing
             Repeater {
-                model: modelData.split("")
-                Btn {
-                    u: k.u; width: k.keyW
-                    text: k.upper ? modelData.toUpperCase() : modelData
-                    onClicked: k.put(k.upper ? modelData.toUpperCase() : modelData)
+                model: k.rows
+                Row {
+                    spacing: Math.round(14 * k.u)
+                    Repeater {
+                        model: modelData.split("")
+                        Btn {
+                            u: k.u; width: k.keyW
+                            text: k.upper ? modelData.toUpperCase() : modelData
+                            onClicked: k.put(k.upper ? modelData.toUpperCase() : modelData)
+                        }
+                    }
                 }
             }
+            Row {
+                spacing: Math.round(14 * k.u)
+                Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.5); text: "Shift"; on: k.shift; visible: k.page !== "digits"; onClicked: k.shift = !k.shift }
+                Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.3); text: k.page === "abc" ? "àé" : "abc"; onClicked: k.page = k.page === "abc" ? "accents" : "abc" }
+                Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.3); text: k.page === "digits" ? "abc" : "123"; onClicked: k.page = k.page === "digits" ? "abc" : "digits" }
+                Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 2.2); text: "Space"; onClicked: k.put(" ") }
+                Btn { u: k.u; quiet: true; width: k.keyW; text: "-"; onClicked: k.put("-") }
+                Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.6); text: "Delete"; onClicked: { k.text = k.text.slice(0, -1); k.shift = false } }
+            }
         }
-    }
-    Row {
-        spacing: Math.round(14 * k.u)
-        Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.5); text: "Shift"; on: k.shift; visible: k.page !== "digits"; onClicked: k.shift = !k.shift }
-        Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.3); text: k.page === "abc" ? "àé" : "abc"; onClicked: k.page = k.page === "abc" ? "accents" : "abc" }
-        Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.3); text: k.page === "digits" ? "abc" : "123"; onClicked: k.page = k.page === "digits" ? "abc" : "digits" }
-        Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 2.2); text: "Space"; onClicked: k.put(" ") }
-        Btn { u: k.u; quiet: true; width: k.keyW; text: "-"; onClicked: k.put("-") }
-        Btn { u: k.u; quiet: true; width: Math.round(k.keyW * 1.6); text: "Delete"; onClicked: { k.text = k.text.slice(0, -1); k.shift = false } }
+        Clean { look: k.page + (k.upper ? "A" : "a") }
     }
 }

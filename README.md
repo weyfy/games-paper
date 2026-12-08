@@ -1,7 +1,7 @@
 # Games for the reMarkable Paper Pro
 
-Fifty-three small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 28 games that two people play on two tablets. One app, one list, made for the colour
+Seventy small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 40 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -15,7 +15,64 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.6.0 (the file `VERSION`).
+Version: 0.7.0 (the file `VERSION`).
+
+## New in 0.7.0
+- **A happy end.** A win shows a rosette with one star for each level you have beaten, and **Try level 4 · Keen?**
+  starts the next level. The levels have names (Gentle, Easy, Fair, Keen, Strong).
+- **Records.** Games keeps a record on the tablet: wins, losses and draws per level, and your best puzzle
+  results. **Records** in the list shows them, with the last two weeks.
+- **Tonight's sheet.** Two people playing in one evening get tonight's sheet: who won each round, by the
+  tablet's clock. It stays on the tablet.
+- **The list has six tabs:** Together, Board, Cards, Dice, Puzzles, Words.
+- **Hidden word.** Five letters becomes Hidden word: four, five or six letters, German or English, and the
+  level gives the tries. Only real words count: a guess that is not in the word list is refused and uses no
+  row. The word of the day is the same on every tablet with the same date and the same version of Games,
+  without a network, and can be played again. After an update, the word for a day may change.
+- **A flower in Letters.** Letters and Letters for two draw a flower that drops a petal for each miss, in
+  place of the old drawing. The keys take the full width. Their pictures in the list show a daisy.
+- **Fuller pages and drawn cards.** Dominoes, Liar's dice, Go fish, Code breaker, Pyramid and Ten thousand use
+  the whole page. Jack, queen and king are drawn figures. Settings has **Card backs**: lattice, stripes or
+  checks, for every card game.
+- **More to do alone.** Every Solitaire deal can be won: a solver checks it first. War gives each player a hand
+  of three cards, so you choose what to play. Go has a player in the tablet (9 x 9, three levels). Nonogram
+  has 46 drawn pictures. A War game saved by 0.6.0 cannot go on: Games sets it aside, says so and starts a
+  new one.
+- **The next level in more games.** Categories, Dominoes, Liar's dice, Letters for two, Sudoku race, Code
+  breaker, Sea battle and Go offer the next level after a win against the tablet.
+- **A keyboard cover** types in Hidden word, Letters for two and Draw and guess. Backspace deletes a letter
+  and never leaves the game. While a panel is open, only its own keys work.
+- **A quick take back holds.** A question in the lobby that you take back at once after asking no longer stays
+  on the other tablet.
+- **Three old board games.** Fox and geese: thirteen geese try to shut in one fox. Konane: a jumping game
+  from Hawaii where the player who cannot jump loses. Honeycomb: link your two edges of a six-sided board
+  with a chain of stones. Each plays against the tablet at four levels, across the table or on two tablets.
+- **Four card duels.** Hearts, Cribbage, Spite and malice and Old maid: against the tablet or on two tablets,
+  each tablet sees only its own hand.
+- **Four pen-and-dice duels.** Folded drawing (the folded paper figure for two tablets), Dice sheets (a
+  roll-and-write game of this app's own design), Racetrack (the folk race on dot paper, with a new track every
+  day) and Word steps (the word ladder).
+- **Isles and the Dice cup.** Isles is a conquest game on an invented map of seven isles, for 2 to 4 players
+  at one tablet or on two tablets, in about an hour or a short game of 20 minutes. The Dice cup throws one to
+  six dice for any game on the table.
+- **Four new puzzles**, each with exactly one answer that logic finds: Pipes, Galaxies, Dominosa and Tents.
+  Each has today's puzzle, the same on every tablet all day, a hint that says why, undo, and a record of the
+  fewest mistakes. Puzzles has 15 on two pages.
+- **When two versions meet**, the tablet says which side is older and what to update.
+- **Word steps leaves out rude words.** The ladder the tablet shows is "the tablet's way"; it is not always
+  the shortest. If your own ladder is shorter, the end screen says so.
+- **Puzzles never wait forever.** In the very unlikely case that the tablet cannot make a Pipes, Galaxies,
+  Dominosa or Tents puzzle, it says "could not make a puzzle, try again". Tap **New** again.
+- **Isles has limits.** A region holds at most 999 armies. Placing more is refused with a message that says
+  how many more the region can take.
+- **Safer records.** A best from a day whose date was set too far ahead no longer blocks later days. One
+  bad round in an evening no longer drops the whole evening. When a broken save cannot be moved aside,
+  Games says so and does not write over it.
+- **Updating to 0.7.0.** Update the game room first, then every tablet: the room and the tablets must carry
+  the same version. Do not go back from a later version to 0.7.0 if you want to keep the records: 0.7.0
+  puts a records file of a later version aside whole (it stays as `_records.json.bad`).
+- For builders: `tools/filter-words.sh SOURCES` makes the word lists again from local sources. It
+  downloads nothing.
 
 ## New in 0.6.0
 - **Fifteen new games.** Six patience games: Spider, Free cells, Golf, Pyramid, Yukon and Clock patience. Five
@@ -107,7 +164,7 @@ Version: 0.6.0 (the file `VERSION`).
 - **The rule book.** Rules in the list header shows all games. Tap one to read its rules.
 - **Sharper display.** Hints and status lines are black, not grey. Frames that carry meaning are black and thicker.
   The end card no longer covers the top bar. Pen strokes are at least 4 pixels wide.
-- Missed keys in Five letters are a black letter, struck through in red. Go's ring on a black stone is easier to see.
+- In Hidden word a right place has a heavy frame (green with colour), a letter elsewhere has a dot, and a letter not in the word is grey with its key struck through. Go's ring on a black stone is easier to see.
 - Bridges: the hint lane is now drawn green, as the status line says.
 
 <p>
@@ -140,14 +197,14 @@ Games never refreshes the whole screen for one move. [docs/colour.md](docs/colou
 
 ## The games
 
-The games in the order of the list, tab by tab: Board, Cards and dice, Puzzles, Words.
+The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Words.
 
 | Game | What you do |
 |---|---|
 | Chess | Play against the tablet at eight levels, two players on one tablet, or two tablets. |
 | Four in a row | Drop discs; four in a line wins. Against the tablet, a friend, or a second tablet. |
 | Dots and boxes | Draw lines, close boxes. Against the tablet, a friend, or a second tablet. |
-| Go | Go on a small board, for two players on one tablet or on two tablets. |
+| Go | Go on a small board. Against the tablet at three levels on 9 x 9, for two players on one tablet, or on two tablets. |
 | Mill | Nine pieces each; three in a line takes a piece. Against the tablet at four levels, a friend across the table, or a second tablet. |
 | Draughts | Jump the other side's pieces. German or English rules; against the tablet at four levels, a friend across the table, or a second tablet. |
 | Reversi | Enclose discs to turn them your colour. Against the tablet at four levels, a friend across the table, or a second tablet. |
@@ -156,7 +213,10 @@ The games in the order of the list, tab by tab: Board, Cards and dice, Puzzles, 
 | Backgammon | Race fifteen checkers home and off. Two dice, the tablet at three levels, or a friend across the table. |
 | Sea battle | Hide your fleet, find theirs. Against the tablet at three levels, a second tablet or a browser. |
 | Code breaker | Hide a code of four pegs, find theirs in ten tries; two counts answer each try. On two tablets, or against the tablet. |
-| Solitaire | Klondike patience: sort the cards up from ace to king. |
+| Fox and geese | Thirteen geese try to shut in one fox; the fox jumps and takes geese. Play the tablet as fox or geese at four levels, a friend across the table, or a second tablet. |
+| Konane | An old Hawaiian jumping game on a full 6 by 6 or 8 by 8 board; who cannot jump loses. Against the tablet at four levels, a friend across the table, or a second tablet. |
+| Honeycomb | Link your two edges of a six-sided board (7, 9 or 11 a side) with a chain of stones; a swap after the first stone keeps the start fair. Against the tablet at four levels, a friend across the table, or a second tablet. |
+| Solitaire | Klondike patience: sort the cards up from ace to king. "Winnable deals only" gives deals that are proven to come out. |
 | Ludo | A race round the board for 2 to 4 players with one real die. Tablet players at three levels. |
 | Yacht | Five dice and a score sheet for 1 to 6 players. Tablet players at three levels. |
 | Snakes and ladders | Up the ladders, down the snakes, 2 to 6 players. Each game draws a new board. |
@@ -166,7 +226,11 @@ The games in the order of the list, tab by tab: Board, Cards and dice, Puzzles, 
 | Sixty-six | Tricks with 24 cards, trumps and marriages; first to 66, first to 7 game points. Against the tablet at three levels, or a second tablet. |
 | Rummy | Lay down sets and runs, add to any meld, go out first; first to 100 points. Against the tablet at three levels, or a second tablet. |
 | Go fish | Ask for a rank you hold, fish when the other has none; more books of four win. Against the tablet at three levels, or a second tablet. |
-| War | Turn a card each; the higher one takes both, equal cards start a war. Pure luck, against the tablet, two on one tablet or a second tablet. |
+| War | Three cards in hand, one laid face down at a time; the higher one takes both, equal cards start a war. Against the tablet at three levels, two on one tablet or a second tablet. |
+| Old maid | Draw from the other fan, lay down pairs, do not keep the last queen. For children; against the tablet or a second tablet. |
+| Cribbage | Fifteens, pairs and runs in the play and the show, pegged on a drawn board to 121. Against the tablet at three levels, or a second tablet. |
+| Spite and malice | Two packs, kings wild: build up from ace to queen and empty your stock of 20 first. Against the tablet at three levels, or a second tablet. |
+| Hearts | Four at the table: pass three, avoid hearts and the queen of spades, or take them all. Three tablet players at three levels, or two tablets across with the tablet in the other two seats. |
 | Torch and deck | A dungeon in one deck of playing cards for one player. Fight, slip past, keep the torch alight. |
 | Harbour market | Buy quays round a harbour, build, trade and outlast a season clock. 2 to 4 seats, tablet players at three levels, or a second tablet. |
 | Poker | Two own cards, five shared cards, bets with play chips; the best five cards win the pot. 2 to 6 seats: tablets, browsers, and seats the tablet plays at three levels. |
@@ -182,7 +246,7 @@ The games in the order of the list, tab by tab: Board, Cards and dice, Puzzles, 
 | Ship, captain and crew | Five dice, three throws: load a 6, a 5 and a 4, then the other two dice are the cargo. 2 to 4 players, tablet players at three levels, or a second tablet. |
 | Shut the box | Nine tiles, two dice: shut tiles that add up to the throw; the fewest points left wins. Alone, or 2 to 4 players taking turns, tablet players at three levels, or a second tablet. |
 | Sudoku | New puzzles at three levels, with notes. |
-| Nonogram | Fill cells by the numbers to find a picture. |
+| Nonogram | Fill cells by the numbers to find a picture: 46 drawn pictures that show in colour when solved, or random patterns. |
 | Bridges | Connect the islands: each number tells how many bridges it has. |
 | Fifteen | Slide the tiles into order. Three sizes. |
 | Pairs | Turn two cards; a pair is yours. 2 to 4 players, tablet players with a memory at three levels. |
@@ -192,11 +256,21 @@ The games in the order of the list, tab by tab: Board, Cards and dice, Puzzles, 
 | Peg solitaire | Jump pegs off the cross of 33 holes until one is left. Undo, and a hint that knows the way. |
 | Knight's tour | Visit every square once with a knight, on boards of 5, 6 or 8 squares a side. |
 | Eight queens | Set queens so that none attacks another; attacked squares show a dot. Boards of 6 to 10. |
-| Five letters | Find the hidden word in six tries. German or English. |
+| Pipes | Turn the pieces until one net of pipes reaches every cell, with no loop and no open end. Boards of 5, 7 or 9, three levels. |
+| Galaxies | Cut the board into galaxies with walls: each holds one dot and looks the same after a half turn round it. Boards of 7 or 10, two levels. |
+| Dominosa | Find every domino of the set in a grid of numbers. Double three, double four or double six, two levels. |
+| Tents | Put one tent beside each tree; tents never touch, and the numbers say how many tents each row and column holds. Boards of 6, 8 or 10, three levels. |
+| Hidden word | Find the word the tablet hides. Four to six letters. |
 | Letters | Find a long word letter by letter. German or English. |
 | Letters for two | Set a word, find theirs; the roles swap each round. On two tablets, or against the tablet at three levels. |
 | Draw and guess | One player draws a word with the pen, the other guesses it. Against the tablet or a second tablet. |
 | Categories | One letter, five categories: handwrite a word for each, then mark the answers. Against the tablet or a second tablet. |
+| Folded drawing | Draw a head, a body and legs on two tablets; of the part before you see only the join marks. Both whole figures show at the end. |
+| Dice sheets | Three dice, one number a round, a 4 x 4 sheet; rows and columns score their best pattern. Alone for a record, against the tablet, or a second tablet. |
+| Racetrack | Steer a car on dot paper: change the speed by one dot a move and do not leave the track. Alone, against the tablet, or a second tablet; six tracks and a new one every day. |
+| Word steps | Change one letter a step from the start word to the goal word, in German or English. Alone or on two tablets; fewer steps win. |
+| Isles | Take regions on seven isles in dice battles; whole isles bring armies, and the player behind gets more. 2 to 4 players, tablet players at three levels, real or tablet dice, a short game of about 20 minutes, or a second tablet. |
+| Dice cup | One to six drawn dice for a game on the table: tap to throw, tap a die to hold it; the sum and the last five throws. |
 
 Two tools sit in Settings: the **pen test** (draw, and read the pen's delay and the screen's refresh mode) and
 the **colour test** (every colour of the app, to check your screen).
@@ -231,8 +305,16 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/gofish-end.png" width="49%" alt="The end of a game of Go fish: the books of each player and the games won">
 </p>
 <p>
-  <img src="docs/screenshots/war-play.png" width="49%" alt="War: both face-down piles with their counts, the cards of the last battle between them, the taker framed">
-  <img src="docs/screenshots/war-end.png" width="49%" alt="The end of a game of War: who holds more cards after the battles, and the games won">
+  <img src="docs/screenshots/war-hand.png" width="49%" alt="War against the tablet: the three cards of the own hand below, the last battle above them, the tablet's three cards face down at the top">
+  <img src="docs/screenshots/goban-tablet.png" width="49%" alt="Go against the tablet on the 9 x 9 board, the tablet's last stone ringed">
+</p>
+<p>
+  <img src="docs/screenshots/hearts-play.png" width="49%" alt="Hearts: the three other places with their points round the open trick; the own hand below, cards that may not be played grey">
+  <img src="docs/screenshots/cribbage-play.png" width="49%" alt="Cribbage: the drawn peg board, the count of the play and the cards laid; the own hand below">
+</p>
+<p>
+  <img src="docs/screenshots/spite-play.png" width="49%" alt="Spite and malice: the four builds in the middle, both stocks and side piles; the own hand below">
+  <img src="docs/screenshots/oldmaid-play.png" width="49%" alt="Old maid: the other fan as backs, the last card drawn, the pairs laid down; the own fan below">
 </p>
 <p>
   <img src="docs/screenshots/drawguess-draw.png" width="32%" alt="Draw and guess: the drawer draws the secret word with the pen">
@@ -243,6 +325,25 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/categories-play.png" width="32%" alt="Categories on two tablets: handwritten answers, only the other's line count shows">
   <img src="docs/screenshots/categories-mark.png" width="32%" alt="Categories: both answers side by side, one marked wrong">
   <img src="docs/screenshots/categories-end.png" width="32%" alt="The end card of Categories against the tablet, its typed answers beside the handwriting">
+</p>
+<p>
+  <img src="docs/screenshots/folded-anna.png" width="32%" alt="Folded drawing on two tablets: the own part on the sheet, the join marks of the part above as a strip">
+  <img src="docs/screenshots/folded-end-anna.png" width="32%" alt="The end of Folded drawing: a whole figure of head, body and legs">
+  <img src="docs/screenshots/dicesheets-two-anna.png" width="32%" alt="Dice sheets on two tablets: three dice, the own 4 x 4 sheet, a tick when the other wrote">
+</p>
+<p>
+  <img src="docs/screenshots/racetrack-play.png" width="32%" alt="Racetrack: the car on dot paper, the nine rings of the next move, the line it drove">
+  <img src="docs/screenshots/racetrack-two-anna.png" width="32%" alt="Racetrack on two tablets: both cars in the players' colours and signs">
+  <img src="docs/screenshots/wordsteps-play.png" width="32%" alt="Word steps: the ladder from the start word, the letter keys below">
+</p>
+<p>
+  <img src="docs/screenshots/isles-battle.png" width="32%" alt="Isles: the map of seven isles, a battle with the dice of both sides">
+  <img src="docs/screenshots/isles-two-anna.png" width="32%" alt="Isles on two tablets: the regions in the players' colours and signs">
+  <img src="docs/screenshots/dicecup-six.png" width="32%" alt="The Dice cup with six dice, one of them held, the sum and the last five throws">
+</p>
+<p>
+  <img src="docs/screenshots/dicesheets-two-side-end-anna.png" width="49%" alt="The end of Dice sheets on its side: both sheets with the points of each row and column">
+  <img src="docs/screenshots/wordsteps-two-end-anna.png" width="49%" alt="The end of Word steps on two tablets: both ladders and the shortest way">
 </p>
 <p>
   <img src="docs/screenshots/market-play.png" width="32%" alt="Harbour market: the ring of quays, the landed quay as a card in the middle, the seat band below">
@@ -264,8 +365,8 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/go.png" width="32%" alt="Go on a small board, the last stone ringed">
 </p>
 <p>
-  <img src="docs/screenshots/words.png" width="32%" alt="Five letters, German, after two guesses">
-  <img src="docs/screenshots/letters.png" width="32%" alt="Letters, five misses">
+  <img src="docs/screenshots/words.png" width="32%" alt="Hidden word, five letters, English: heavy frames, dots and grey letters">
+  <img src="docs/screenshots/letters.png" width="32%" alt="Letters, six misses of eight: six petals of the flower lie on the ground, two are left">
   <img src="docs/screenshots/patience.png" width="32%" alt="Solitaire (Klondike patience) with a hint">
 </p>
 <p>
@@ -308,6 +409,12 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/knight.png" width="24%" alt="Knight's tour on 8 by 8: visited squares numbered, the next squares ringed">
   <img src="docs/screenshots/queens.png" width="24%" alt="Eight queens: dots on attacked squares, two queens that attack each other framed">
 </p>
+<p>
+  <img src="docs/screenshots/g4-pipes.png" width="24%" alt="Pipes on 7 by 7: the connected pieces thick, a hinted piece framed">
+  <img src="docs/screenshots/g4-galaxies.png" width="24%" alt="Galaxies on 10 by 10: walls round the dots, a hinted cell framed">
+  <img src="docs/screenshots/g4-dominosa.png" width="24%" alt="Dominosa with a double six set: laid dominoes, the list of the set, a hinted number framed">
+  <img src="docs/screenshots/g4-tents.png" width="24%" alt="Tents on 8 by 8: trees, tents and grass, met counts checked, a hinted cell framed">
+</p>
 
 The pictures come from AppLoad's PC emulator ([try it without a tablet](#try-it-without-a-tablet)). They show the
 upright screen at the tablet's full size, 1620 × 2160, every pixel. Click a picture for its full size.
@@ -316,7 +423,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 28 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 40 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -326,7 +433,7 @@ Nobody types a code. The 28 games whose card shows the two-tablets sign play thi
 5. **Leave** ends the connection. Closing the app does the same. Nothing runs in the background after that.
 
 The New sheet of a game starts with **Who plays?**: Against the tablet, Two people, one tablet, or Two tablets.
-The list has five tabs: Together, Board, Cards and dice, Puzzles, Words. The pen test and the colour test are in Settings.
+The list has six tabs: Together, Board, Cards, Dice, Puzzles, Words. The pen test and the colour test are in Settings.
 
 `./install.sh --name Anna` names a tablet; `--room-label "the box"` sets the room's name in texts.
 The game room takes `-lobby-allow` (the addresses that may use the lobby) and `-lobby-per-address` (default 2).
@@ -500,7 +607,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 54 games ok` (53 games and the pen test).
+   The last line says `all 71 games ok` (70 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:
@@ -537,7 +644,7 @@ rm -rf /home/root/.local/share/gamespaper /home/root/.config/gamespaper
 Each game is one folder under `games/` and one line in `games.list`.
 
 - **Remove a game:** delete its line in `games.list` and its folder `games/<id>/`, then run `./build.sh`.
-  The folder `games/wordlists/` serves Five letters and Letters; remove it only after both.
+  The folder `games/wordlists/` serves Hidden word, Letters, Letters for two and Word steps; remove it only after all four.
 - **Add a game:** write a folder `games/<id>/` with `<id>.go` (the logic), `Page.qml` (the screen),
   `rules.md` (the rules for the player) and `<id>_test.go`, then add `<id>` as a line in `games.list`. [docs/development.md](docs/development.md#add-a-game)
   says what each file holds.

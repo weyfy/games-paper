@@ -10,7 +10,7 @@ CardTable {
     id: t
     gameId: "rummy"
     title: "Rummy"
-    levelNote: "Level 1 often misses a useful card. Level 3 remembers the discards and holds back cards the other could use."
+    levelNote: "Gentle often misses a useful card. Strong remembers the discards and holds back cards the other could use."
     readonly property var vv: v || ({})
     readonly property bool drew: !!vv.drew
     readonly property bool over: vv.phase === "over"

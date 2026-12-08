@@ -20,7 +20,7 @@ network, only while that game's page is open ([link.md](link.md)). The tablet ne
 | `helper/` | the backend: AppLoad's socket protocol (`appload.go`), the message loop (`main.go`), save files (`store.go`), the self-check (`check.go`) |
 | `kit/` | the contract between the helper and each game (`kit.go`) |
 | `games/<id>/` | one game: the logic in Go, the screen in `Page.qml`, the rules text in `rules.md`, tests |
-| `games/wordlists/` | the word lists of Five letters and Letters |
+| `games/wordlists/` | the word lists of Hidden word, Wordsteps and Letters |
 | `shell/` | the list page, the top bar, buttons, choices, fonts |
 | `link/` | linked games, the tablet's side: messages, client, reconnect ([link.md](link.md)) |
 | `room/` | the game room for linked games, and its browser page (`room/web/`) |
@@ -36,7 +36,10 @@ network, only while that game's page is open ([link.md](link.md)). The tablet ne
 | The game room (amd64; `ROOM_ARCH=arm64` for arm64) | `./build.sh room` writes `dist/room/gamesroom` |
 | Only the generated files | `./build.sh gen` |
 | One Go command | `tools/go.sh go test ./games/chess/...` |
+| The QML tests of `tools/qmltest/` and of each game's `testdata/` (qmltestrunner, offscreen; card backs, the keys of a sheet, the end texts of Word steps) | `tools/qml-test.sh` |
 | Every game played at random to the end, also against the tablet; the tablet's strength (about 10 min) | `tools/go.sh env GAMES_PLAY=long go test -count=1 -timeout 30m -run 'TestPlay\|TestTopLevel\|TestChildCanWin' ./helper/` |
+| The plan solo on every game, without the pace (about 14 min) | `tools/go.sh env GAMES_ACTOR_ALL=1 go test -count=1 -timeout 30m -run TestActorSoloAllGames -v ./helper/` |
+| The patience pack from n fixed deals per level (n=20: about 11 min) | `tools/go.sh env GAMES_ACTOR_SEEDS=20 go test -count=1 -timeout 30m -run TestActorSoloDeadDeals -v ./helper/` |
 | Random actions and save files for one game, 30 s | `tools/go.sh env GAMES_FUZZ=chess go test -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/` |
 | Self-check of a built helper | `dist/pc/gamespaper/backend/entry --check` |
 | The actor: the person's part without a screen, solo or two devices in the room ([actor.md](actor.md)) | `dist/pc/gamespaper/backend/entry --actor solo --games fourrow`; `tools/actor-run` |
@@ -77,6 +80,12 @@ tools/emulate.sh stop
 `GAMESPAPER_SHOTS=DIR` writes the pictures to another folder. The pictures in `docs/screenshots/` were taken this
 way, upright, at full size.
 
+`GAMESPAPER_SEED=DIR` copies the `*.json` files of DIR into the fresh data folder before the app starts: a saved
+game near its end, `_records.json`, `_evenings.json`. The Records, Tonight and end-card pictures were taken from
+such seeds. A `screen.ini` in DIR becomes the kept settings (`shell/Prefs.qml`), for example `cardBack=stripes`
+and `colour=false` under `[General]`. Nothing is copied back. `GAMESPAPER_EMULATOR_NAME` names the container, so two emulators can run
+side by side (Anna's and Ben's tablet at one room, each with its own name).
+
 ## Add a game
 
 A game is a folder `games/<id>/` and a line `<id>` in `games.list`. The id is lowercase letters and digits, at most
@@ -99,7 +108,9 @@ A game for players round the table uses the table kit: `kit/table` in Go, and `T
 `SeatBand` and `DicePad` in `shell/`. [table-games.md](table-games.md) describes it; `games/ludo/` is an example.
 
 A save file is hostile input. Read it with `kit.Decode`, then check every number and every length. A save that
-does not load moves aside to `<id>.json.bad`, and the game starts new.
+does not load moves aside to `<id>.json.bad`, and the game starts new. The first `.bad` is never
+overwritten: a later one goes to `<id>.json.bad.2`. When the move fails, the notice says so, the file stays
+in its place, and the helper writes nothing there until it starts again.
 
 The screen of the tablet is slow and grey. Keep pages still: no animation, no scrolling, buttons large enough for
 a finger. A page must work upright and on its side (`app.landscape`).

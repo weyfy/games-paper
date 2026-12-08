@@ -323,20 +323,24 @@ func TestHostileSaves(t *testing.T) {
 		}
 	}
 	bad := map[string]func(s *state){
-		"size":           func(s *state) { s.Size = "huge" },
-		"short cells":    func(s *state) { s.Cells = s.Cells[1:] },
-		"odd cell":       func(s *state) { s.Cells = "z" + s.Cells[1:] },
-		"too few mines":  func(s *state) { s.Mines = s.Mines[1:] },
-		"twin mines":     func(s *state) { s.Mines[1] = s.Mines[0] },
-		"mine outside":   func(s *state) { s.Mines[0] = 81 },
-		"open mine":      func(s *state) { c := []byte(s.Cells); c[mineCell] = 'o'; s.Cells = string(c) },
-		"boom outside":   func(s *state) { s.Boom = 99 },
-		"boom no mine":   func(s *state) { s.Boom = 0 },
-		"history":        func(s *state) { s.History = append(s.History, step{Open: []int{safeHidden}}) },
-		"empty step":     func(s *state) { s.History = append(s.History, step{}) },
-		"long history":   func(s *state) { s.History = make([]step, maxHistory+1) },
-		"open, no field": func(s *state) { s.Mines = []int{} },
-		"undos":          func(s *state) { s.Undos = -1 },
+		"size":          func(s *state) { s.Size = "huge" },
+		"short cells":   func(s *state) { s.Cells = s.Cells[1:] },
+		"odd cell":      func(s *state) { s.Cells = "z" + s.Cells[1:] },
+		"too few mines": func(s *state) { s.Mines = s.Mines[1:] },
+		"twin mines":    func(s *state) { s.Mines[1] = s.Mines[0] },
+		"mine outside":  func(s *state) { s.Mines[0] = 81 },
+		"open mine":     func(s *state) { c := []byte(s.Cells); c[mineCell] = 'o'; s.Cells = string(c) },
+		"boom outside":  func(s *state) { s.Boom = 99 },
+		"boom no mine":  func(s *state) { s.Boom = 0 },
+		// The boom must be an open mine. A hidden cell as the boom passes every other check (M4 of the 0.6.0
+		// review): only the check of the boom itself refuses it.
+		"boom hidden mine": func(s *state) { s.Boom = mineCell },
+		"boom hidden safe": func(s *state) { s.Boom = safeHidden },
+		"history":          func(s *state) { s.History = append(s.History, step{Open: []int{safeHidden}}) },
+		"empty step":       func(s *state) { s.History = append(s.History, step{}) },
+		"long history":     func(s *state) { s.History = make([]step, maxHistory+1) },
+		"open, no field":   func(s *state) { s.Mines = []int{} },
+		"undos":            func(s *state) { s.Undos = -1 },
 	}
 	keys := make([]string, 0, len(bad))
 	for k := range bad {

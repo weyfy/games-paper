@@ -513,7 +513,11 @@ Item {
             : "Your shots: " + page.v.shots + "." + (page.v.theyAgain && !page.v.again ? " The other player wants another round."
                 : page.v.again && !page.v.theyAgain ? " Waiting for the other player." : "")
         againWaits: !page.together && !!page.v && !!page.v.again && !page.v.theyAgain
-        onAgain: page.app.act({ again: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new round at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet" })
+            else page.app.act({ again: true })
+        }
     }
 
     // New: "Who plays?" and the level against the tablet (shell/WhoSheet.qml); two tablets through the lobby,

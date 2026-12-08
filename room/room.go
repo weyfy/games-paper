@@ -723,7 +723,10 @@ func (r *Room) newTable(w http.ResponseWriter, addr netip.Addr, body []byte) {
 		problem(w, http.StatusBadRequest, "The game did not start: "+err.Error()+".")
 		return
 	}
-	if seats < 1 || seats > link.MaxSeats {
+	// One seat: the room plays the other side, only through kit.Thinker (on its turn, under ThinkLimit). A game
+	// that answers inside its own act (War against the tablet) or one screen for two is not a game of the room.
+	_, thinks := sg.(kit.Thinker)
+	if seats < 1 || seats > link.MaxSeats || seats == 1 && !thinks {
 		problem(w, http.StatusBadRequest, "This game can not be played in the room.")
 		return
 	}

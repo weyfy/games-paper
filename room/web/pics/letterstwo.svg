@@ -1,9 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-<g fill="#e9c98b"><rect x="10" y="76" width="38" height="10" rx="2"/><rect x="16" y="12" width="10" height="66" rx="2"/>
-<rect x="16" y="12" width="40" height="10" rx="2"/></g>
-<path d="M26 32L36 22M50 22V34"/>
-<circle cx="50" cy="40" r="6" fill="none"/>
-<rect x="56" y="38" width="30" height="30" rx="6" fill="#8bd0e5"/>
-<rect x="48" y="56" width="30" height="30" rx="6" fill="#ffc0cb"/>
+<!-- Letters for two: a daisy and two letter tiles, one for each player. -->
+<path d="M32 44V86"/>
+<path fill="#fff" d="M32 76C30 66 22 62 14 62C16 72 24 76 32 76Z"/>
+<g fill="#ffc0cb">
+<ellipse cx="32" cy="17" rx="6" ry="9"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(45 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(90 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(135 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(180 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(225 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(270 32 34)"/>
+<ellipse cx="32" cy="17" rx="6" ry="9" transform="rotate(315 32 34)"/>
+</g>
+<circle cx="32" cy="34" r="9" fill="#f7e851"/>
+<rect x="58" y="40" width="28" height="28" rx="6" fill="#8bd0e5"/>
+<rect x="48" y="56" width="30" height="30" rx="6" fill="#fff"/>
 <path stroke-width="5" d="M56 79L63 63L70 79M58 74H68"/>
 </svg>

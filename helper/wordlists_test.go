@@ -7,6 +7,7 @@ package main
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -29,9 +30,10 @@ func TestEveryListWordCanBeWon(t *testing.T) {
 	words, letters := defByID(t, "words"), defByID(t, "letters")
 	for _, lang := range []string{"de", "en"} {
 		n := 0
-		for _, w := range wordlists.Words(lang, 5, 5) {
+		for _, w := range wordlists.Words(lang, wordlists.MinCheck, wordlists.MaxCheck) {
 			n++
-			g, err := words.Load([]byte(`{"lang":"` + lang + `","answer":"` + w + `","guesses":[]}`))
+			l := strconv.Itoa(utf8.RuneCountInString(w))
+			g, err := words.Load([]byte(`{"lang":"` + lang + `","len":` + l + `,"level":1,"answer":"` + w + `","guesses":[]}`))
 			if err != nil {
 				t.Errorf("words %s %q: the game refuses its own answer: %v", lang, w, err)
 				continue

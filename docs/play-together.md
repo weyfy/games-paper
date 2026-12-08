@@ -23,7 +23,7 @@ Marks such as M1 or S4 name the decisions of the design review; each stands at i
 | Part | Where | What the player sees |
 |---|---|---|
 | Who plays | a game's New sheet, first row (`shell/WhoPlays.qml`) | cards: Against the tablet, Two people, one tablet, Two tablets |
-| Lobby | the Together tab, first of five tabs (`shell/LobbyCard.qml`) | Connect or Leave; the others' names; one line per state |
+| Lobby | the Together tab, first of six tabs (`shell/LobbyCard.qml`) | Connect or Leave; the others' names; one line per state |
 | Invitation | a card over any page (`shell/InviteCard.qml`) | "Ben invites you", the game, who starts, [Not now] [Play] |
 | Waiting | a card under the game's bar (`shell/WaitCard.qml`) | "Waiting for Anna …" [Take back] |
 | Names | Settings, or `install.sh --name` (`shell/KeyPad.qml`, `shell/NameSheet.qml`) | "Name of this tablet: Ben" |
@@ -107,7 +107,7 @@ The lobby lives in the Together tab (S1). There is no band over the list and no 
 ┌────────────────────────────────────────────────────────────────────────┐
 │ Games                                                 Rules  Settings   │
 ├────────────────────────────────────────────────────────────────────────┤
-│ [Together ● 2] [Board] [Cards and dice] [Puzzles] [Words]               │
+│ [Together ● 2] [Board] [Cards] [Dice] [Puzzles] [Words]                 │
 │ ┌────────────────────────────────────────────────────────────────────┐ │
 │ │  Together as Ben         (● Anna)                         [Leave]  │ │
 │ └────────────────────────────────────────────────────────────────────┘ │
@@ -131,12 +131,16 @@ The lobby lives in the Together tab (S1). There is no band over the list and no 
 
 ### The tabs
 
-Five tabs, left to right (S9): **Together**, Board, Cards and dice, Puzzles, Words. The pen test and the colour
-test moved into Settings, under Tools.
+Six tabs, left to right (S9, E2): **Together**, Board, Cards, Dice, Puzzles, Words. Cards and Dice were one tab,
+"Cards and dice". Now each fits one page, upright and on its side: 14 card games, 11 dice games. The pen test and
+the colour test moved into Settings, under Tools.
 
 - `kinds` in `shell/ListPage.qml` is the one place that sorts games into tabs. A game without an entry shows
   under Board.
-- Old saved tab names stay as aliases: "table" opens Cards and dice, "tool" opens Board.
+- Old saved tab names stay as aliases: "table" opens Cards, "tool" opens Board. An unknown name opens Board
+  (`TestListOldTabNameOpensASensibleTab`).
+- Each tile has a record line under its name, e.g. "Won 3", "Solved 2" or "Best 41 moves". A tile without a
+  finished game shows none. A long game name wraps; it is never cut.
 - The app opens on the last used tab (S1). A first run opens on Board (`Prefs.listTab: "board"`): a person who
   plays alone sees games first, not a Connect card.
 
@@ -154,31 +158,31 @@ test moved into Settings, under Tools.
 | Backgammon | Board | |
 | Sea battle | Board | Together (lobby) and with a code |
 | Code breaker | Board | Together (lobby) and with a code |
-| Solitaire | Cards and dice | |
-| Ludo | Cards and dice | |
-| Yacht | Cards and dice | |
-| Snakes and ladders | Cards and dice | |
-| Dominoes | Cards and dice | Together (lobby) and with a code |
-| Liar's dice | Cards and dice | Together (lobby) and with a code |
-| Crazy eights | Cards and dice | Together (lobby) and with a code |
-| Sixty-six | Cards and dice | Together (lobby) and with a code |
-| Rummy | Cards and dice | Together (lobby) and with a code |
-| Go fish | Cards and dice | Together (lobby) and with a code |
-| War | Cards and dice | Together (lobby) and with a code |
-| Torch and deck | Cards and dice | |
-| Harbour market | Cards and dice | Together (lobby) and with a code |
-| Poker | Cards and dice | with a code; tablets and browsers, not the lobby |
-| Spider | Cards and dice | |
-| Free cells | Cards and dice | |
-| Golf | Cards and dice | |
-| Pyramid | Cards and dice | |
-| Yukon | Cards and dice | |
-| Clock patience | Cards and dice | |
-| Ten thousand | Cards and dice | Together (lobby) and with a code |
-| Pig | Cards and dice | Together (lobby) and with a code |
-| Hundred | Cards and dice | Together (lobby) and with a code |
-| Ship, captain and crew | Cards and dice | Together (lobby) and with a code |
-| Shut the box | Cards and dice | Together (lobby) and with a code |
+| Solitaire | Cards | |
+| Ludo | Dice | |
+| Yacht | Dice | |
+| Snakes and ladders | Dice | |
+| Dominoes | Dice | Together (lobby) and with a code |
+| Liar's dice | Dice | Together (lobby) and with a code |
+| Crazy eights | Cards | Together (lobby) and with a code |
+| Sixty-six | Cards | Together (lobby) and with a code |
+| Rummy | Cards | Together (lobby) and with a code |
+| Go fish | Cards | Together (lobby) and with a code |
+| War | Cards | Together (lobby) and with a code |
+| Torch and deck | Cards | |
+| Harbour market | Dice | Together (lobby) and with a code |
+| Poker | Cards | with a code; tablets and browsers, not the lobby |
+| Spider | Cards | |
+| Free cells | Cards | |
+| Golf | Cards | |
+| Pyramid | Cards | |
+| Yukon | Cards | |
+| Clock patience | Cards | |
+| Ten thousand | Dice | Together (lobby) and with a code |
+| Pig | Dice | Together (lobby) and with a code |
+| Hundred | Dice | Together (lobby) and with a code |
+| Ship, captain and crew | Dice | Together (lobby) and with a code |
+| Shut the box | Dice | Together (lobby) and with a code |
 | Sudoku | Puzzles | |
 | Nonogram | Puzzles | |
 | Bridges | Puzzles | |
@@ -190,7 +194,7 @@ test moved into Settings, under Tools.
 | Peg solitaire | Puzzles | |
 | Knight's tour | Puzzles | |
 | Eight queens | Puzzles | |
-| Five letters | Words | |
+| Hidden word | Words | |
 | Letters | Words | |
 | Letters for two | Words | Together (lobby) and with a code |
 | Draw and guess | Words | Together (lobby) and with a code |
@@ -224,6 +228,8 @@ The invitation card (S5):
 - It sits at z 70: over the sheets (40), the waiting card (45) and the rules page (60); under the name sheet
   (72) and the notices (100).
 - It shows no countdown: a countdown would redraw the e-ink screen every second.
+- A game with real dice says so before the yes: "Real dice: each player types their own throw. The tablets
+  cannot check it." (the text of `dicecore.RealTwo`, `TestTogetherInviteSaysRealDice`).
 
 Expiry (S4):
 
@@ -252,7 +258,9 @@ Corner cases, decided:
 | A third tablet is connected | It sees the chips. It is asked only when chosen in "With". |
 | The room is off | Connect starts it through the switch when room.json has `start`, else "The game room does not answer." |
 | The same name twice | The room adds a number: "Anna 2". A device key that comes back gets its old place and name (M5). |
-| Anna's Games is older | The question is not possible; the card and the lobby line say why (M6). |
+| Anna's Games is older | The question is not possible; the card and the lobby line say why (M6). Asked anyway, the room says "Games on the other tablet is older than the game room. Update Games on that tablet to play together." |
+| This tablet is older than the room | Every question gets "Games on this tablet is older than the game room. Update Games on this tablet to play together." |
+| The room is older than this tablet | Connect ends with "The game room is older than Games on this tablet. Update the game room to play together." |
 | A tablet runs a game with a code | Its lobby rests until that game ends or its page closes; the others see it away (M1). |
 
 ### In the game
@@ -275,6 +283,30 @@ Corner cases, decided:
 - When the other ends the game: "Anna ended the game." [Another game]. When the other chose another game:
   "Anna chose another game."
 - A tablet that slept wakes its requests on the first touch after 70 s of quiet (M4). The shell sends `wake`.
+
+### Records and tonight's sheet
+
+- The tablet keeps a record per game: won, lost and drawn per level of the tablet, and the best result of a
+  puzzle (fewest moves, shortest time). The end card says "New best: 41 moves" when one falls.
+- A win shows a drawn rosette. It has one star per level of the tablet beaten, or a check where no tablet
+  played. It reads with colour off. A loss shows kind words, no rosette. Nothing moves.
+- After a win below the top level the end card offers the next one: "Try level 4 · Keen?". It starts the same
+  game one level up.
+- Levels have names from one place (`shell/Levels.qml`): Gentle, Easy, Fair, Keen, Strong, Master, for scales of
+  2 to 6 levels. The Level row shows "3 · Fair"; a seat shows "The tablet, Fair". Chess (8 levels) keeps
+  numbers.
+- Two people on one tablet: the end card asks "For tonight's sheet: who won?" with their two names. One tap puts
+  the round on the sheet. Rounds on two tablets go on the sheet by themselves.
+- **Records** in the list's bar opens the Records page: every game's line, and the last two weeks as a row of
+  stamps, one per day with a finished game. "Clear records" asks once. It keeps tonight's sheet.
+- **Tonight** on the Records page shows this evening's rounds and the tally, and the last ten evenings with
+  Earlier and Later.
+- An evening is the tablet's own date, by its clock. The room does not change for it.
+- Both live in the app's data folder beside the saves (`_records.json`, `_evenings.json`). They are written
+  whole: first a new file, then a rename. A file that does not parse is kept as `<name>.bad` and the app starts
+  empty. A bad single entry (a day, an evening, one game's record) is left out alone, with a notice; the rest
+  stays. A clock outside 2000 to 2099 writes no day and no evening.
+  Nothing leaves the tablet.
 
 ### Names
 
@@ -306,8 +338,13 @@ Every call after enter carries `Authorization: Bearer <lobby token>`.
 
 - The device key is 128 random bits (M5). The helper makes it once per install and keeps it in room.json. A
   key that comes back takes its old id, name, sign and rounds; its old token dies.
-- `proto` is the lobby's protocol version. `games` lists the tablet's two-tablet games. A question needs the same
-  proto on both and a game both have (M6).
+- `proto` is the lobby's protocol version: 2 since 0.7.0, 1 in 0.6.0. `games` lists the tablet's two-tablet games.
+  A question needs the room's proto on both tablets and a game both have (M6). The room runs the games of its own
+  version, so the room and all tablets update together.
+- The lobby shows each tablet only the games that it has too. A tablet of 0.6.0 reads at most 32 games per person;
+  it still sees the newer tablet and its "older version" line.
+- A room of 0.6.0 refuses a list of more than 32 games with "The room did not understand: too many games." The
+  tablet shows "The game room is older than Games on this tablet. Update the game room to play together." instead.
 - A device id is a small number of this evening, not a secret. The lobby token is the only key to a place.
 - The table is made only at yes. An open question holds no game state.
 - An enter wakes the other tablets only when it brings news: a new device, or a new name, games or protocol, or
@@ -553,6 +590,13 @@ from a test binary on a tablet and logs the times.
 - **Type errors in the page log.** Views without score or result raised them; the page now guards both.
 - **A game with a code held a second request.** While connected, the lobby's request ran beside it. The lobby
   now rests during such a game (`TestTogetherCodeGameRestsTheLobby`).
+- **A take back while the question was on its way was lost.** Ben tapped Ask, then Take back before his tablet
+  heard the room's answer. The take back dropped the ask on its way, and that ask's answer then faulted: Anna
+  kept the question and Ben's lobby stood still until the next tap. Now each answer removes only its own request
+  from the queue; an ask taken back after it went out brings its take back once the room shows it open; and
+  after a caught fault the lobby starts its next step at once (`TestHallTakeBackWhileTheAskIsOnItsWay`,
+  `TestTogetherTakeBackWhileTheAskIsOnItsWay`, `TestTogetherLobbyGoesOnAfterAFault`). The protocol did not
+  change.
 - **Test names after the merge.** Master's `helper/linked_tiles_test.go` uses `pad` too; mine is now `slate`.
 - **Private addresses in the tests.** The public copy's check refused them. The tests now use `room.example:8116`.
   The room's allow test builds its addresses in code, like `addrN`.

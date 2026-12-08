@@ -58,21 +58,34 @@ Item {
                     Label { font.bold: true; font.pixelSize: Math.round(Theme.title * 2 * page.u); text: page.v ? String(page.v.total) : "" }
                     Label { font.pixelSize: Math.round(Theme.small * page.u); text: page.v ? "Dice to throw: " + page.v.left : "" }
                 }
-                Row {
-                    x: Math.round(430 * page.u); anchors.verticalCenter: parent.verticalCenter
-                    spacing: Math.round(14 * page.u)
-                    readonly property int face: Math.floor(Math.min(160 * page.u, (parent.width - x - 24 * page.u - 5 * spacing) / 6, parent.height - 40 * page.u))
+                // The dice set aside: as large as the box allows, up to 260u. Six fit either in one row or in two rows
+                // of three, whichever gives the larger dice, so the layout stays the same while dice are added.
+                Item {
+                    id: keptBox
+                    x: Math.round(430 * page.u); y: Math.round(20 * page.u)
+                    width: parent.width - x - Math.round(24 * page.u); height: parent.height - 2 * y
+                    readonly property int sp: Math.round(18 * page.u)
+                    function faceFor(cols) {
+                        const rows = Math.ceil(6 / cols)
+                        return Math.floor(Math.min(260 * page.u, (width - (cols - 1) * sp) / cols, (height - (rows - 1) * sp) / rows))
+                    }
+                    readonly property int cols: faceFor(3) > faceFor(6) ? 3 : 6
+                    readonly property int face: faceFor(cols)
                     Label {
                         visible: !page.v || !page.v.kept || page.v.kept.length === 0
                         anchors.verticalCenter: parent.verticalCenter
                         font.pixelSize: Math.round(Theme.body * page.u)
                         text: "No dice set aside yet."
                     }
-                    Repeater {
-                        id: keptRep
-                        readonly property var items: page.v && page.v.kept ? page.v.kept : []
-                        model: items.length
-                        DieFace { size: parent.face; value: keptRep.items[index] || 0; held: true }
+                    Grid {
+                        anchors.verticalCenter: parent.verticalCenter
+                        columns: keptBox.cols; spacing: keptBox.sp
+                        Repeater {
+                            id: keptRep
+                            readonly property var items: page.v && page.v.kept ? page.v.kept : []
+                            model: items.length
+                            DieFace { size: keptBox.face; value: keptRep.items[index] || 0; held: true }
+                        }
                     }
                 }
             }

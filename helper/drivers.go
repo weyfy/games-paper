@@ -147,7 +147,7 @@ func drivers() map[string]driver {
 		},
 		over: func(v view) bool { return v["solved"] == true }}
 
-	d["nonogram"] = driver{transient: []string{"hint"}, opts: []string{`{"size":5}`, `{"size":10}`, `{"size":15}`},
+	d["nonogram"] = driver{transient: []string{"hint"}, opts: []string{`{"size":5}`, `{"size":10}`, `{"size":15}`, `{"size":5,"kind":"random"}`, `{"size":15,"kind":"random"}`},
 		keys: []string{"set", "undo", "reset", "hint"}, max: 900,
 		cands: func(v view, r *rand.Rand, step int) []string {
 			n := num(v["size"])
@@ -207,8 +207,9 @@ func drivers() map[string]driver {
 			return append(out, rare(r, 25, `{"undo":true}`)...)
 		}}
 
-	d["goban"] = driver{opts: []string{`{"size":9}`, `{"size":13}`},
-		keys: []string{"play", "pass", "undo", "resign", "mark", "done", "resume"}, max: 1200,
+	d["goban"] = driver{opts: []string{`{"size":9}`, `{"size":13}`, `{"mode":"tablet","level":1,"human":1}`, `{"mode":"tablet","level":1,"human":2}`},
+		tablet: []string{`{"mode":"tablet","level":2,"human":1}`, `{"mode":"tablet","level":3,"human":2}`},
+		keys:   []string{"play", "pass", "undo", "resign", "mark", "done", "resume"}, max: 1200,
 		cands: func(v view, r *rand.Rand, step int) []string {
 			n := num(v["size"])
 			var out []string
@@ -233,16 +234,25 @@ func drivers() map[string]driver {
 		},
 		over: func(v view) bool { return v["phase"] == "over" }}
 
-	wordsFor := func(lang string) []string { return wordlists.Words(lang, 5, 5) }
-	de, en := wordsFor("de"), wordsFor("en")
-	d["words"] = driver{opts: []string{`{"lang":"de"}`, `{"lang":"en"}`}, keys: []string{"guess"}, max: 40, over: overField,
+	// Hidden word: every length and level; the candidates are words of the view's length, a non-word, a short
+	// guess and an upper-case word.
+	wordsOf := map[string][]string{}
+	for _, lang := range []string{"de", "en"} {
+		for n := wordlists.MinCheck; n <= wordlists.MaxCheck; n++ {
+			wordsOf[lang+strconv.Itoa(n)] = wordlists.Words(lang, n, n)
+		}
+	}
+	d["words"] = driver{opts: []string{`{"lang":"de","len":4,"level":1}`, `{"lang":"en","len":5,"level":2}`,
+		`{"lang":"de","len":6,"level":3}`, `{"lang":"en","len":4,"level":3,"today":true}`, `{}`},
+		keys: []string{"guess"}, max: 40, over: overField,
 		cands: func(v view, r *rand.Rand, step int) []string {
-			ws := de
-			if v["lang"] == "en" {
-				ws = en
+			n, _ := v["len"].(float64)
+			ws := wordsOf[fmt.Sprint(v["lang"])+strconv.Itoa(int(n))]
+			if len(ws) == 0 {
+				return []string{`{"guess":"zzzz"}`}
 			}
-			return []string{js(map[string]string{"guess": ws[r.IntN(len(ws))]}), `{"guess":"zzzzz"}`, `{"guess":"ab"}`,
-				js(map[string]string{"guess": strings.ToUpper(ws[r.IntN(len(ws))])})}
+			return []string{js(map[string]string{"guess": ws[r.IntN(len(ws))]}), js(map[string]string{"guess": strings.Repeat("z", int(n))}),
+				`{"guess":"ab"}`, js(map[string]string{"guess": strings.ToUpper(ws[r.IntN(len(ws))])})}
 		}}
 
 	d["letters"] = driver{opts: []string{`{"lang":"de"}`, `{"lang":"en"}`}, keys: []string{"pick"}, max: 80, over: overField,
@@ -255,7 +265,7 @@ func drivers() map[string]driver {
 			return out
 		}}
 
-	d["patience"] = driver{transient: []string{"hint"}, opts: []string{`{"draw":1}`, `{"draw":3}`}, keys: []string{"draw", "undo", "finish", "from", "n", "to", "hint"},
+	d["patience"] = driver{transient: []string{"hint"}, opts: []string{`{"draw":1}`, `{"draw":3}`, `{"draw":1,"sure":false}`, `{"draw":3,"sure":false}`}, keys: []string{"draw", "undo", "finish", "from", "n", "to", "hint"},
 		max: 500, noEnd: true, over: func(v view) bool { return v["won"] == true },
 		cands: func(v view, r *rand.Rand, step int) []string {
 			out := []string{`{"draw":true}`, `{"finish":true}`, `{"hint":true}`, `{"from":"s"}`, `{"from":"t9"}`}
@@ -550,7 +560,69 @@ func drivers() map[string]driver {
 		}}
 
 	cardGames(d, phaseOver)
+	// The old boards of pack G3: random legal moves from the view, random points that must fail, a hint and an
+	// undo now and then.
+	fgo, fgt := boardOpts(4)
+	d["foxgeese"] = driver{transient: []string{"hint"}, opts: fgo, tablet: fgt, keys: []string{"move", "stop", "undo", "hint"}, max: 700, over: overField,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			out := []string{fmt.Sprintf(`{"move":[%d,%d]}`, r.IntN(35)-1, r.IntN(35)-1)}
+			for _, m := range arr(v, "moves") {
+				out = append(out, fmt.Sprintf(`{"move":%s}`, js(m)))
+			}
+			if v["chain"] == true {
+				out = append(out, `{"stop":true}`)
+			} else {
+				out = append(out, rare(r, 10, `{"stop":true}`)...)
+			}
+			out = append(out, rare(r, 20, `{"hint":true}`)...)
+			return append(out, rare(r, 30, `{"undo":true}`)...)
+		}}
+
+	kno, knt := boardOpts(4, `"size":6`)
+	d["konane"] = driver{transient: []string{"hint"}, opts: kno, tablet: knt, keys: []string{"remove", "jump", "undo", "hint"}, max: 400, over: overField,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			n := num(v["size"])
+			out := []string{fmt.Sprintf(`{"remove":%d}`, r.IntN(n*n+2)-1), fmt.Sprintf(`{"jump":[%d,%d]}`, r.IntN(n*n), r.IntN(n*n))}
+			for _, x := range arr(v, "removes") {
+				out = append(out, fmt.Sprintf(`{"remove":%d}`, num(x)))
+			}
+			for _, j := range arr(v, "jumps") {
+				out = append(out, fmt.Sprintf(`{"jump":%s}`, js(j)))
+			}
+			out = append(out, rare(r, 20, `{"hint":true}`)...)
+			return append(out, rare(r, 30, `{"undo":true}`)...)
+		}}
+
+	hco, hct := boardOpts(4, `"size":7`)
+	d["honeycomb"] = driver{transient: []string{"hint"}, opts: append(hco, `{"mode":"two","size":9}`), tablet: hct, keys: []string{"play", "swap", "undo", "hint"}, max: 300, over: overField,
+		cands: func(v view, r *rand.Rand, step int) []string {
+			n := num(v["size"])
+			out := []string{fmt.Sprintf(`{"play":%d}`, r.IntN(n*n+2)-1)}
+			cells := arr(v, "cells")
+			var free []int
+			for i := range cells {
+				if num(cells[i]) == 0 {
+					free = append(free, i)
+				}
+			}
+			// Some free cells, drawn from the free ones: late in the game random cells are mostly taken.
+			for k := 0; k < 3 && len(free) > 0; k++ {
+				out = append(out, fmt.Sprintf(`{"play":%d}`, free[r.IntN(len(free))]))
+			}
+			if v["canSwap"] == true {
+				out = append(out, `{"swap":true}`)
+			} else {
+				out = append(out, rare(r, 10, `{"swap":true}`)...)
+			}
+			out = append(out, rare(r, 20, `{"hint":true}`)...)
+			return append(out, rare(r, 30, `{"undo":true}`)...)
+		}}
+
+	cardDuels(d, phaseOver)
 	soloGames(d)
+	penDiceGames(d)
+	islesAndCup(d)
+	puzzleShelf(d)
 	return d
 }
 
@@ -637,9 +709,15 @@ func cardGames(d map[string]driver, over func(view) bool) {
 			return out
 		}}
 	d["war"] = driver{opts: []string{`{"mode":"tablet","level":1}`, `{"mode":"same","level":1}`},
-		keys: []string{"turn", "side", "again"}, max: 1200, over: over,
+		tablet: []string{`{"mode":"tablet","level":2}`, `{"mode":"tablet","level":3}`},
+		keys:   []string{"turn", "card", "side", "again"}, max: 1200, over: over,
 		cands: func(v view, r *rand.Rand, step int) []string {
-			return []string{`{"turn":true}`, `{"turn":true,"side":0}`, `{"turn":true,"side":1}`, `{"side":2}`, `{"again":true}`}
+			out := []string{`{"turn":true}`, `{"side":2}`, `{"again":true}`, `{"turn":true,"card":3}`, `{"turn":true,"card":-1}`}
+			for c := 0; c < 3; c++ {
+				out = append(out, fmt.Sprintf(`{"turn":true,"card":%d}`, c),
+					fmt.Sprintf(`{"turn":true,"card":%d,"side":0}`, c), fmt.Sprintf(`{"turn":true,"card":%d,"side":1}`, c))
+			}
+			return out
 		}}
 
 	// Harbour market: 2 to 4 seats at one tablet, short games (the long ones are the market's own balance test).
@@ -915,5 +993,9 @@ func seatCands() map[string]func(v view, r *rand.Rand, step int) []string {
 		dr := v["draw"] == true
 		return drawguessCands(v, r, step, dr, !dr)
 	}
+	sc["wordsteps"] = wordstepsCands
+	sc["dicesheets"] = dicesheetsCands
+	sc["racetrack"] = racetrackCands
+	sc["folded"] = foldedCands
 	return sc
 }

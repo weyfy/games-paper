@@ -15,11 +15,9 @@ Canvas {
     readonly property color tone: !Theme.on ? (kind === "oil" ? Theme.paper : Theme.ink)
         : kind === "monster" || kind === "flame" ? Theme.red : kind === "trap" ? Theme.violet
         : kind === "blade" ? Theme.blue : Theme.yellow
-    onToneChanged: requestPaint()
-    onKindChanged: requestPaint()
-    onLitChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    // Paint again only when what it shows changes (docs/refresh.md).
+    readonly property string look: kind + " " + tone + (lit ? " lit " : " out ") + width + "x" + height
+    onLookChanged: requestPaint()
     antialiasing: true
     onPaint: {
         const g = getContext("2d")

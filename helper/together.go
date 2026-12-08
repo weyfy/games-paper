@@ -8,7 +8,9 @@ import (
 	"context"
 	"encoding/json"
 
+	"gamespaper/games/dicecore"
 	"gamespaper/kit"
+	"gamespaper/kit/table"
 	"gamespaper/link"
 )
 
@@ -154,7 +156,7 @@ func (s *server) hallThink() {
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
-		defer s.rescue("") // a fault in the lobby: the lobby starts its next step, the games go on (rescue.go)
+		defer s.rescueHall() // a fault in the lobby: the lobby starts its next step, the games go on
 		apply := job(ctx)
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -176,6 +178,27 @@ func (s *server) hallThink() {
 			s.sendLobby()
 		}
 	}()
+}
+
+// rescueHall is deferred directly in the lobby's step (recover works only there). The step ends, the games go
+// on (rescue.go), and the lobby starts its next step at once: it does not stay still until the next tap. A fault
+// counts as a failed request, so a fault that comes again and again ends in "offline", not in a loop.
+func (s *server) rescueHall() {
+	p := recover()
+	if p == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fault("", p)
+	s.hall.Fault()
+	defer func() {
+		if p := recover(); p != nil { // the next step faults at once: it waits for the next message
+			s.fault("", p)
+		}
+	}()
+	s.hallThink()
+	s.sendLobby()
 }
 
 func (s *server) stopHall() {
@@ -344,4 +367,45 @@ func (s *server) fromGame(e *entry) {
 	s.hallThink()
 }
 
-func (s *server) sendLobby() { s.out(outLobby, s.hall.View()) }
+// inviteAsk is a question to this tablet with the line the invite card says before the yes (docs/play-together.md):
+// with real dice on two tablets each player types their own throw, and the tablets cannot check it.
+type inviteAsk struct {
+	link.HallAsk
+	Notice string `json:"notice"`
+}
+
+// lobbyView is the lobby as the screen gets it: the hall's view, its questions with their notice.
+type lobbyView struct {
+	link.HallView
+	Asks []inviteAsk `json:"asks"`
+}
+
+func (s *server) sendLobby() {
+	v := s.hall.View()
+	lv := lobbyView{HallView: v, Asks: make([]inviteAsk, 0, len(v.Asks))}
+	for _, a := range v.Asks {
+		lv.Asks = append(lv.Asks, inviteAsk{HallAsk: a, Notice: s.askNotice(a.ID)})
+	}
+	s.out(outLobby, lv)
+}
+
+// askNotice: the question's options come from the asking tablet through the room; a dice game with real dice
+// says so. The room carries the options as they are (room/lobby.go): no room change.
+func (s *server) askNotice(id int) string {
+	l := s.hall.Lobby()
+	if l == nil {
+		return ""
+	}
+	for _, a := range l.Asks {
+		if a.ID != id || len(a.Opts) == 0 {
+			continue
+		}
+		var o struct {
+			Dice string `json:"dice"`
+		}
+		if json.Unmarshal(a.Opts, &o) == nil && o.Dice == table.DiceReal {
+			return dicecore.RealTwo
+		}
+	}
+	return ""
+}

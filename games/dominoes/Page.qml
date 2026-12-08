@@ -86,6 +86,7 @@ Item {
         property bool heavy: false
         property color frame: Theme.ink
         property color fill: Theme.paper
+        property bool faint: false // a place, not a tile: grey pips
         width: upright ? s : 2 * s
         height: upright ? 2 * s : s
         radius: Math.round(s * 0.16); antialiasing: true
@@ -94,27 +95,29 @@ Item {
         border.color: frame
         Rectangle {
             readonly property int m: Math.round(bone.s * 0.16)
-            x: bone.upright ? m : bone.s - Math.floor(Theme.line / 2)
-            y: bone.upright ? bone.s - Math.floor(Theme.line / 2) : m
-            width: bone.upright ? bone.s - 2 * m : Theme.line
-            height: bone.upright ? Theme.line : bone.s - 2 * m
-            color: Theme.ink
+            readonly property int t: Math.max(Theme.line, Math.round(bone.s * 0.025))
+            x: bone.upright ? m : bone.s - Math.floor(t / 2)
+            y: bone.upright ? bone.s - Math.floor(t / 2) : m
+            width: bone.upright ? bone.s - 2 * m : t
+            height: bone.upright ? t : bone.s - 2 * m
+            color: bone.faint ? Theme.grey2 : Theme.ink
         }
-        Pips { n: bone.a; s: bone.s }
-        Pips { n: bone.b; s: bone.s; x: bone.upright ? 0 : bone.s; y: bone.upright ? bone.s : 0 }
+        Pips { n: bone.a; s: bone.s; tone: bone.faint ? Theme.grey2 : Theme.ink }
+        Pips { n: bone.b; s: bone.s; tone: bone.faint ? Theme.grey2 : Theme.ink; x: bone.upright ? 0 : bone.s; y: bone.upright ? bone.s : 0 }
     }
     // The pips of one half, on a three by three grid.
     component Pips: Item {
         id: pp
         property int n: 0
         property int s: 60
+        property color tone: Theme.ink
         width: s; height: s
         readonly property var spots: [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n] || []
         Repeater {
             model: pp.spots
             Rectangle {
                 width: Math.max(6, Math.round(pp.s * 0.17)); height: width; radius: width / 2; antialiasing: true
-                color: Theme.ink
+                color: pp.tone
                 x: Math.round(pp.s * (0.26 + 0.24 * (modelData % 3)) - width / 2)
                 y: Math.round(pp.s * (0.26 + 0.24 * Math.floor(modelData / 3)) - width / 2)
             }
@@ -125,14 +128,34 @@ Item {
     readonly property var line: v && v.line ? v.line : []
     readonly property int anchor: v && v.anchor !== undefined ? v.anchor : -1
     readonly property bool ghosts: phase === "play" && line.length > 0 && !!v.myTurn
-    readonly property int cols: land ? 8 : 7
+    // The room each side of the opening tile needs: its tiles and the free end. It counts the end on both turns,
+    // so the layout does not change between my turn and theirs.
+    readonly property int leftN: anchor < 0 ? 0 : anchor + 1
+    readonly property int rightN: anchor < 0 ? 0 : line.length - anchor
+    // The columns: the count that gives the largest tiles for this line on this board. A short line has few,
+    // large tiles; a long one more columns and smaller tiles, so the whole line always fits without a scroll.
+    function fitFor(c) {
+        const a = Math.floor((c - 1) / 2), b = c - 1 - a
+        const u1 = leftN > a ? 1 + Math.floor((leftN - a - 1) / c) : 0
+        const d1 = rightN > b ? 1 + Math.floor((rightN - b - 1) / c) : 0
+        const r = u1 + 1 + d1
+        const s = Math.floor(Math.min(board.maxS, board.width / (2 * c + 0.22 * (c - 1)), board.height / (r + 0.34 * (r - 1))))
+        return { c: c, s: s, up: u1, down: d1, rows: r }
+    }
+    readonly property var fit: {
+        let best = null
+        for (let c = 3; c <= (land ? 12 : 10); c++) {
+            const f = fitFor(c)
+            if (!best || f.s > best.s) best = f
+        }
+        return best
+    }
+    readonly property int cols: fit.c
     readonly property int c0: Math.floor((cols - 1) / 2)
     readonly property int cap0: cols - 1 - c0
-    readonly property int leftN: anchor < 0 ? 0 : anchor + (ghosts ? 1 : 0)
-    readonly property int rightN: anchor < 0 ? 0 : line.length - 1 - anchor + (ghosts ? 1 : 0)
-    readonly property int up: leftN > c0 ? 1 + Math.floor((leftN - c0 - 1) / cols) : 0
-    readonly property int down: rightN > cap0 ? 1 + Math.floor((rightN - cap0 - 1) / cols) : 0
-    readonly property int rows: up + 1 + down
+    readonly property int up: fit.up
+    readonly property int down: fit.down
+    readonly property int rows: fit.rows
 
     // The place of chain tile j (j >= 1) on side +1 (right of the opening tile) or -1 (left of it); j = 0 is the
     // opening tile. flow is the screen direction of the line's order in that row: +1 drawn a|b, -1 drawn b|a.
@@ -175,24 +198,51 @@ Item {
         x: page.gap; y: info.y + info.height + page.gap
         width: page.width - 2 * page.gap
         height: Math.max(0, lower.y - y - page.gap)
+        readonly property int maxS: Math.round(250 * page.u)
         readonly property int hgap: Math.max(6, Math.round(s * 0.22))
-        readonly property int vgap: Math.max(10, Math.round(s * 0.5))
-        // The half size of one tile: the line fits the board in both directions.
-        readonly property int s: Math.max(20, Math.floor(Math.min(130 * page.u,
-            width / (2 * page.cols + 0.22 * (page.cols - 1)),
-            height / (page.rows + 0.5 * (page.rows - 1)))))
+        readonly property int vgap: Math.max(10, Math.round(s * 0.34))
+        // The half size of one tile (page.fit): the line fits the board in both directions.
+        readonly property int s: Math.max(20, page.fit.s)
         readonly property int ox: Math.round((width - (page.cols * 2 * s + (page.cols - 1) * hgap)) / 2)
         readonly property int oy: Math.round((height - (page.rows * s + (page.rows - 1) * vgap)) / 2)
         function px(col) { return ox + col * (2 * s + hgap) }
         function py(row) { return oy + (row + page.up) * (s + vgap) }
 
-        Label {
+        // An empty line: the words, and the opening tile drawn faint where the line starts (or an empty place when the
+        // other side opens).
+        Column {
             visible: page.line.length === 0 && page.phase === "play"
             anchors.centerIn: parent
-            width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: Math.round(Theme.big * page.u)
-            text: !page.v ? "" : page.v.opener !== "" ? "The line is empty. You open with " + page.v.opener + ": tap it below."
-                : "The line is empty. " + page.they + " open" + (page.v.mode === "tablet" || page.named ? "s" : "") + " the round."
+            width: parent.width
+            spacing: Math.round(40 * page.u)
+            Label {
+                width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Math.round(Theme.big * page.u)
+                text: !page.v ? "" : page.v.opener !== "" ? "The line is empty. You open with " + page.v.opener + ": tap it below."
+                    : "The line is empty. " + page.they + " open" + (page.v.mode === "tablet" || page.named ? "s" : "") + " the round."
+            }
+            Bone {
+                readonly property string t: page.v && page.v.opener ? page.v.opener : ""
+                visible: t !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                s: board.s
+                a: t !== "" ? Number(t.charAt(0)) : 0; b: t !== "" ? Number(t.charAt(2)) : 0
+                frame: Theme.grey2; faint: true
+            }
+            // The other side opens: an empty place, drawn like the line's open ends, where its tile will lie.
+            Rectangle {
+                visible: !!page.v && page.v.opener === ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 2 * board.s; height: board.s
+                radius: Math.round(board.s * 0.16); antialiasing: true
+                color: Theme.paper; border.width: Theme.line; border.color: Theme.grey2
+                Label {
+                    anchors.centerIn: parent
+                    font.pixelSize: Math.round(Math.min(Theme.body * page.u, board.s * 0.42))
+                    color: Theme.grey3
+                    text: "first tile"
+                }
+            }
         }
 
         // Where the line turns to the next row: a bar between the two touching halves.
@@ -264,8 +314,13 @@ Item {
     // ---- The bottom: the turn's buttons or the end of the round, then my hand ----
     readonly property var hand: v && v.hand ? v.hand : []
     readonly property int handSp: Math.round(18 * u)
-    readonly property int hs: Math.max(Math.round(60 * u), Math.min(Math.round(120 * u),
-        Math.floor((width - 2 * gap + handSp) / Math.max(7, hand.length) - handSp)))
+    // The hand: upright tiles in one or two rows, as large as the width and a share of the height allow.
+    readonly property int handH: Math.round((land ? 0.34 : 0.3) * (height - bar.height))
+    function handFit(r) {
+        const per = Math.max(1, Math.ceil(hand.length / r))
+        return Math.floor(Math.min(240 * u, (width - 2 * gap + handSp) / per - handSp, (handH - (r - 1) * handSp) / (2 * r)))
+    }
+    readonly property int hs: Math.max(Math.round(50 * u), Math.max(handFit(1), handFit(2)))
 
     Column {
         id: lower
@@ -372,7 +427,11 @@ Item {
         winWord: "You win the match"
         lossWord: page.v && page.v.mode === "tablet" ? "The tablet wins" : page.lk && page.lk.together ? page.they + " wins the match" : "They win the match"
         text: page.v ? "Score: you " + page.v.myScore + ", " + page.them + " " + page.v.theirScore + "." : ""
-        onAgain: page.app.act({ next: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet", target: page.v.target })
+            else page.app.act({ next: true })
+        }
     }
 
     // New: "Who plays?" and the game's own rows (shell/WhoSheet.qml); two tablets through the lobby, or with a code.

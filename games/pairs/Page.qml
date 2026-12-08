@@ -170,7 +170,7 @@ Item {
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: area.slot(p.side, 0, 1, Math.round(8 * page.u), Math.round(124 * page.u))
                 seat: p.colour
-                name: Theme.seatName(p.colour) + (p.tablet ? " · tablet " + p.level : "")
+                name: Theme.seatName(p.colour) + (p.tablet ? " · tablet, " + Levels.seat(p.level, 3) : "")
                 score: p.pairs === 1 ? "1 pair" : p.pairs + " pairs"
                 current: mine
                 line: mine ? page.say(page.v.prompt) : ""

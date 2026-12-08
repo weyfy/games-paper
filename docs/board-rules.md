@@ -126,3 +126,53 @@ moved or taken off.
 Sources:
 - Gomoku, Wikipedia (free-style and the other rule sets): https://en.wikipedia.org/wiki/Gomoku
 - Tic-tac-toe, Wikipedia (the 3 by 3 game): https://en.wikipedia.org/wiki/Tic-tac-toe
+
+## Fox and geese
+
+One fox against thirteen geese on a cross of 33 points, joined by lines across, down and, on every other point, on a
+slant.
+
+- **Start.** The geese stand on the lower part of the cross, the fox in the middle. The geese move first.
+- **Geese.** A goose moves to the next free point across or down: forward or sideways, never back and never on a
+  slant. Geese never jump.
+- **Fox.** The fox moves to the next free point along any line. Or it jumps over a goose next to it onto the free
+  point just behind; that goose is taken. After a jump it may jump again, or stop.
+- **The end.** The geese win when the fox cannot move. The fox wins when five geese or fewer are left, or when the
+  geese cannot move.
+- **Draws.** The same position with the same side to move for the third time is a draw. So are 600 turns in all.
+
+Sources:
+- Fox games, Wikipedia (the cross board, thirteen geese, geese that may not move back):
+  https://en.wikipedia.org/wiki/Fox_games
+
+## Konane
+
+Two players on a square of 6 by 6 or 8 by 8 points, every point filled at the start, the colours alternating like
+the squares of a chessboard.
+
+- **Opening.** The first player takes one own stone off a corner or one of the two middle points on the long
+  diagonal. The second player then takes off one own stone next to that gap.
+- **Jumps.** From then on every move is a jump: a stone jumps across or down, never on a slant, over a stone of
+  the other side onto the free point just behind it, and that stone is taken. It may jump on in the same line,
+  never turning, and may stop after any jump.
+- **The end.** The player who cannot jump on their turn loses. There are no draws.
+
+Sources:
+- Konane, Wikipedia: https://en.wikipedia.org/wiki/Konane
+
+## Honeycomb
+
+The connection game of 1942 on a rhombus of six-sided cells, 7, 9 or 11 cells a side. The app calls it Honeycomb.
+
+- **Start.** The board is empty. The first player owns the top and bottom edges, the second player the left and
+  right edges. The first player places first.
+- **Turns.** In turn, a player places one stone on any free cell. Stones never move and are never taken.
+- **Swap.** Right after the first stone the second player may swap instead of placing: that stone becomes theirs
+  and moves to its mirror cell across the long diagonal, so it serves their edges the same way. Then the first
+  player moves again.
+- **The win.** The first player whose stones form an unbroken chain of touching cells between their two edges
+  wins. A full board always holds exactly one such chain, so there are no draws.
+
+Sources:
+- Connection games on six-sided cells and the swap rule (pie rule), Wikipedia:
+  https://en.wikipedia.org/wiki/Pie_rule

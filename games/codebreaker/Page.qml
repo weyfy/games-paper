@@ -53,11 +53,22 @@ Item {
         app.act(phase === "make" ? { set: codeOf(picks) } : { try: codeOf(picks) })
     }
 
-    readonly property int rowH: Math.round(102 * u)
-    readonly property int peg: Math.round(86 * u)
+    // The rows of tries use the page's height: upright between the code and the peg chooser at the bottom, on its
+    // side the whole height beside the chooser, which then stands at the right.
+    readonly property bool land: app.landscape
+    readonly property int tries: v && v.tries ? v.tries : 10
     readonly property int gap: Math.round(16 * u)
-    readonly property int countW: Math.round(170 * u)
     readonly property int numW: Math.round(80 * u)
+    readonly property int areaW: land ? width - entry.width - Math.round(60 * u) : width
+    readonly property int rowsTop: area.y + (matchRow.visible ? matchRow.height + area.spacing : 0) + codeRow.height + area.spacing
+        + heads.height + rowsCol.spacing
+    readonly property int rowsBottom: land ? height - Math.round(30 * u) : entry.y - Math.round(40 * u)
+    readonly property int rowSp: Math.round(8 * u)
+    readonly property int rowH: Math.max(Math.round(70 * u), Math.floor(Math.min(180 * u,
+        (rowsBottom - rowsTop - (tries - 1) * rowSp) / tries,
+        (areaW - numW - 6 * gap - Math.round(40 * u)) / (4 * 0.84 + 2 * 1.6))))
+    readonly property int peg: Math.round(rowH * 0.84)
+    readonly property int countW: Math.round(rowH * 1.6)
 
     Bar {
         id: bar
@@ -69,12 +80,13 @@ Item {
 
     Column {
         id: area
-        width: page.width
+        width: page.areaW
         spacing: Math.round(26 * page.u)
         y: bar.height + Math.round(26 * page.u)
 
         // The match on two tablets: round and points. My points have a green frame with colour.
         Row {
+            id: matchRow
             visible: !!page.v && page.v.mode === "linked"
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Math.round(30 * page.u)
@@ -98,6 +110,7 @@ Item {
 
         // The code: pegs for its maker and for both once the round ended; covered places for the breaker.
         Row {
+            id: codeRow
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: page.gap
             Label {
@@ -108,7 +121,7 @@ Item {
             Repeater {
                 model: 4
                 Item {
-                    width: Math.round(page.peg * 1.25); height: width
+                    width: Math.round(108 * page.u); height: width
                     readonly property string c: page.phase === "make" ? "" : page.v && page.v.code ? page.v.code[index] : ""
                     Piece { visible: parent.c !== ""; anchors.centerIn: parent; size: parent.width; seat: parent.c !== "" ? parent.c.charCodeAt(0) - 65 : 0 }
                     Rectangle {
@@ -123,10 +136,12 @@ Item {
 
         // The tries: one row each, with the two counts. Rows not used yet are faint.
         Column {
+            id: rowsCol
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.round(8 * page.u)
+            spacing: page.rowSp
             // The column heads.
             Row {
+                id: heads
                 spacing: page.gap
                 Item { width: page.numW + 4 * page.peg + 4 * page.gap; height: 1 }
                 Repeater {
@@ -145,7 +160,7 @@ Item {
                     height: page.rowH
                     Label {
                         width: page.numW; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
-                        font.pixelSize: Math.round(Theme.body * page.u); color: parent.t ? Theme.ink : Theme.grey2
+                        font.pixelSize: Math.round(Math.max(Theme.body * page.u, page.rowH * 0.36)); color: parent.t ? Theme.ink : Theme.grey2
                         text: index + 1
                     }
                     Repeater {
@@ -156,8 +171,8 @@ Item {
                             Piece { visible: !!parent.t; anchors.centerIn: parent; size: page.peg; seat: parent.t ? parent.t.guess.charCodeAt(index) - 65 : 0 }
                             Rectangle {
                                 visible: !parent.t
-                                anchors.centerIn: parent; width: Math.round(page.peg * 0.4); height: width; radius: width / 2; antialiasing: true
-                                color: "transparent"; border.width: Theme.line; border.color: Theme.grey2
+                                anchors.centerIn: parent; width: Math.round(page.peg * 0.46); height: width; radius: width / 2; antialiasing: true
+                                color: Theme.on ? Theme.grey1 : Theme.paper; border.width: Theme.line; border.color: Theme.grey2
                             }
                         }
                     }
@@ -165,15 +180,16 @@ Item {
                         model: 2
                         Rectangle {
                             readonly property int n: !parent.t ? 0 : index === 0 ? parent.t.exact : parent.t.near
-                            visible: !!parent.t
+                            readonly property bool used: !!parent.t
                             anchors.verticalCenter: parent.verticalCenter
                             width: page.countW; height: Math.round(page.rowH * 0.8); radius: Math.round(10 * page.u); antialiasing: true
                             color: index === 0 && n > 0 ? (Theme.on ? Theme.goodFill : Theme.ink) : Theme.paper
-                            border.width: n > 0 ? Theme.outline : Theme.line; border.color: index === 0 && Theme.on && n > 0 ? Theme.good : Theme.ink
+                            border.width: n > 0 ? Theme.outline : Theme.line
+                            border.color: !used ? Theme.grey1 : index === 0 && Theme.on && n > 0 ? Theme.good : Theme.ink
                             Label {
-                                anchors.centerIn: parent; font.pixelSize: Math.round(Theme.big * page.u); font.bold: parent.n > 0
+                                anchors.centerIn: parent; font.pixelSize: Math.round(Math.max(Theme.big * page.u, page.rowH * 0.5)); font.bold: parent.n > 0
                                 color: index === 0 && parent.n > 0 && !Theme.on ? Theme.paper : parent.n > 0 ? Theme.ink : Theme.grey2
-                                text: parent.n
+                                text: parent.used ? parent.n : ""
                             }
                         }
                     }
@@ -181,13 +197,14 @@ Item {
             }
         }
 
-        // A round ended: the next one starts on a tap of either player.
-        Btn {
-            visible: page.phase === "shown"
-            anchors.horizontalCenter: parent.horizontalCenter
-            u: page.u; strong: true; text: "Next round"
-            onClicked: if (card.free) page.app.act({ next: true })
-        }
+    }
+
+    // A round ended: the next one starts on a tap of either player. It stands where the peg chooser stands.
+    Btn {
+        visible: page.phase === "shown"
+        x: Math.round(entry.x + (entry.width - width) / 2); y: Math.round(entry.y + (entry.height - height) / 2)
+        u: page.u; strong: true; text: "Next round"
+        onClicked: if (card.free) page.app.act({ next: true })
     }
 
     // Choosing pegs: four places, the six pegs, and Try or Done.
@@ -195,8 +212,8 @@ Item {
         id: entry
         visible: page.entering
         spacing: Math.round(28 * page.u)
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: page.height - height - Math.round(50 * page.u)
+        x: page.land ? page.width - width - Math.round(40 * page.u) : Math.round((page.width - width) / 2)
+        y: page.land ? Math.round(bar.height + (page.height - bar.height - height) / 2) : page.height - height - Math.round(50 * page.u)
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Math.round(22 * page.u)
@@ -219,8 +236,10 @@ Item {
                 onClicked: page.send()
             }
         }
-        Row {
+        // The six pegs: one row upright, two rows of three on its side.
+        Grid {
             anchors.horizontalCenter: parent.horizontalCenter
+            columns: page.land ? 3 : 6
             spacing: Math.round(24 * page.u)
             Repeater {
                 model: 6
@@ -249,7 +268,11 @@ Item {
         text: !page.v ? "" : (page.v.mode === "linked" ? "Points: you " + page.v.me + ", " + page.theyIn + " " + page.v.they + ". " : page.v.status + " ")
             + (page.together ? "" : page.v.theyAgain && !page.v.again ? "The other player wants another match."
                 : page.v.again && !page.v.theyAgain ? "Waiting for the other player." : "")
-        onAgain: page.app.act({ again: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet", role: page.v.role })
+            else page.app.act({ again: true })
+        }
     }
 
     LinkCard { id: card; app: page.app; lk: page.lk; game: "Code breaker"; readyText: "Look at the board"; onNewGame: newSheet.open() }

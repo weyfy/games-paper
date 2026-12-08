@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -26,6 +27,7 @@ const (
 	inLeave = 5 // {game}: save, stop the tablet's thinking
 	// 60 to 69 (and 160 to 169 below) are for games that talk to a server.
 	inRoom = 60 // {address}: the game room's address, "host:port" or "" (link/)
+	// 6, 7, 8 (and 106): records and tonight's sheet, records.go.
 )
 
 // Helper -> screen.
@@ -67,10 +69,13 @@ type server struct {
 	hallCancel context.CancelFunc
 	hallSeq    uint64
 	page       string
+	// Records and tonight's sheet (records.go): loaded on first use; now is the clock (tests set it).
+	rs  *recState
+	now func() time.Time
 }
 
 func newServer(defs []kit.Def, dir string, out func(uint32, any)) *server {
-	s := &server{defs: map[string]kit.Def{}, order: defs, st: store{dir: dir}, games: map[string]*entry{}, out: out,
+	s := &server{defs: map[string]kit.Def{}, order: defs, st: newStore(dir), games: map[string]*entry{}, out: out,
 		seed: uint64(time.Now().UnixNano())}
 	for _, d := range defs {
 		s.defs[d.ID] = d
@@ -121,6 +126,18 @@ func (s *server) handle(typ uint32, body string) {
 		s.sendList()
 		s.sendRoom()
 		s.sendLobby()
+		s.sendRecords(nil)
+		return
+	}
+	switch typ {
+	case inEnd:
+		s.ended(body)
+		return
+	case inTonight:
+		s.tonight(body)
+		return
+	case inRecords:
+		s.recordsMsg(body)
 		return
 	}
 	if typ == inRoom {
@@ -161,12 +178,10 @@ func (s *server) handle(typ uint32, body string) {
 				if g, err := s.loadGame(def, data); err == nil {
 					e.g = g
 				} else {
-					s.st.setAside(def.ID)
-					s.out(outNotice, notice{"The saved game did not load. It is kept as " + def.ID + ".json.bad.", true})
+					s.out(outNotice, notice{"The saved game did not load. " + keptText(s.st.setAside(def.ID)), true})
 				}
 			} else if !os.IsNotExist(err) {
-				s.st.setAside(def.ID)
-				s.out(outNotice, notice{"The save file did not read. It is kept as " + def.ID + ".json.bad.", true})
+				s.out(outNotice, notice{"The save file did not read. " + keptText(s.st.setAside(def.ID)), true})
 			}
 		}
 		if e.g == nil && !e.busy {
@@ -260,7 +275,8 @@ func (s *server) startNew(def kit.Def, e *entry, opts json.RawMessage) {
 		e.busy = false
 		if err != nil {
 			s.out(outNotice, notice{err.Error(), true})
-			if e.g == nil {
+			if e.g == nil { // the first New of this game failed: the page leaves "Making the game" and shows New
+				s.sendView(def.ID, e)
 				return
 			}
 		} else {
@@ -333,7 +349,7 @@ func (s *server) persist(id string, e *entry) {
 		e.saved = data
 		s.saves++
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, errHeld) {
 		s.out(outNotice, notice{"The game was not saved: " + err.Error(), true})
 	}
 }

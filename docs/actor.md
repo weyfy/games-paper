@@ -12,7 +12,7 @@ Nothing starts it but a person or the desk: it runs only when called, and it end
 
 | Plan | What it does |
 |---|---|
-| `solo` | Every game against the tablet, each level once. The step `game` passes when the end card has its data (a result, a winner, the points). |
+| `solo` | Every game against the tablet, each level once. The step `game` passes when the end card has its data (a result, a winner, the points). A patience deal with no move left is an end (lost); a view that offers a move while no action is taken is a failure ("stuck"). |
 | `host` | Enters the lobby, waits for a guest, asks for each room game the guest has, and plays it to its end. Unless `--calm`, it first walks the unhappy paths. |
 | `guest` | Enters the lobby, says yes to the host's questions and plays each table. It stays until the host leaves the lobby. |
 | `code` | Each room game with a table code. Without `--code` it opens the tables and prints `code <game> <code>` on stderr. `--code C` joins one game (`--games` names it). `--code -` reads such lines from stdin. |

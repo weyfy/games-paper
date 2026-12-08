@@ -1,13 +1,13 @@
 import QtQuick
 
-// The app's settings, from the list: colour, letter edges, marks for wrong entries (kept in Prefs); this
+// The app's settings, from the list: colour, letter edges, marks for wrong entries, card backs (kept in Prefs); this
 // tablet's name and the game room's address (kept by the helper in room.json); the tools.
 Sheet {
     id: s
     title: "Settings"
     okText: "Done"
-    onOk: { Prefs.colour = colour.value; Prefs.smooth = smooth.value; Prefs.markWrong = wrong.value; s.app.redraw() }
-    onVisibleChanged: if (visible) { colour.value = Prefs.colour; smooth.value = Prefs.smooth; wrong.value = Prefs.markWrong }
+    onOk: { Prefs.colour = colour.value; Prefs.smooth = smooth.value; Prefs.markWrong = wrong.value; Prefs.cardBack = backs.value; s.app.redraw() }
+    onVisibleChanged: if (visible) { colour.value = Prefs.colour; smooth.value = Prefs.smooth; wrong.value = Prefs.markWrong; backs.value = Theme.backKind(Prefs.cardBack) }
     Choice {
         id: colour; width: parent.width; u: s.app.u
         title: "Colour"
@@ -22,6 +22,11 @@ Sheet {
         id: wrong; width: parent.width; u: s.app.u
         title: "Show wrong entries in Sudoku, Nonogram and Bridges"
         options: [[true, "On"], [false, "Off"]]
+    }
+    Choice {
+        id: backs; width: parent.width; u: s.app.u
+        title: "Card backs"
+        options: Theme.backs
     }
     // One row per kept value: its title, the value, [Change].
     component Kept: Item {

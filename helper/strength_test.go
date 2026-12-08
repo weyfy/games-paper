@@ -137,6 +137,45 @@ func duels() map[string]duel {
 			}
 			return fmt.Sprintf(`{"move":[%d,%d]}`, num(h[0]), num(h[1]))
 		}},
+		"konane": {top: 4, won: winnerField, block: true, legal: func(v view) []string {
+			if v["phase"] == "remove" {
+				return list("removes", "remove")(v)
+			}
+			return list("jumps", "jump")(v)
+		}, hint: func(v view) string {
+			if h := arr(v, "hint"); len(h) == 2 && num(h[0]) >= 0 {
+				return fmt.Sprintf(`{"jump":[%d,%d]}`, num(h[0]), num(h[1]))
+			}
+			return ""
+		}},
+		"foxgeese": {top: 4, won: winnerField, block: true, legal: func(v view) []string {
+			out := list("moves", "move")(v)
+			if v["chain"] == true {
+				out = append(out, `{"stop":true}`)
+			}
+			return out
+		}, hint: func(v view) string {
+			h := arr(v, "hint")
+			switch {
+			case len(h) == 1 && num(h[0]) == -1:
+				return `{"stop":true}`
+			case len(h) >= 2:
+				return fmt.Sprintf(`{"move":[%d,%d]}`, num(h[0]), num(h[1]))
+			}
+			return ""
+		}},
+		"honeycomb": {top: 4, won: winnerField, block: true, legal: func(v view) []string {
+			out := cellsEmpty("play")(v)
+			if v["canSwap"] == true {
+				out = append(out, `{"swap":true}`)
+			}
+			return out
+		}, hint: func(v view) string {
+			if h, ok := v["hint"].(float64); ok && h == -1 {
+				return `{"swap":true}`
+			}
+			return hintAt("play")(v)
+		}},
 		"dots": {top: 3, won: func(v view, side int) bool {
 			s := arr(v, "score")
 			return num(s[side]) > num(s[3-side])

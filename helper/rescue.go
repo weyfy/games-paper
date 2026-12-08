@@ -27,7 +27,7 @@ func (s *server) rescue(id string) {
 
 func (s *server) fault(id string, p any) {
 	fmt.Fprintf(os.Stderr, "games: fault in %q: %v\n%s", id, p, debug.Stack())
-	if id == "" { // the lobby's own code: its step ends; the next one starts on the next message
+	if id == "" { // the lobby's own code: its step ends; rescueHall starts the next one
 		s.stopHall()
 		s.out(outNotice, notice{"Something went wrong. The games go on.", true})
 		return
@@ -37,11 +37,18 @@ func (s *server) fault(id string, p any) {
 		e.seq++ // a job still on its way finds a changed seq and does nothing
 		delete(s.games, id)
 	}
-	s.st.setAside(id)
+	kept, ok := s.st.setAside(id)
 	if s.page == id {
 		s.out(outView, viewMsg{Game: id})
 	}
-	s.out(outNotice, notice{"This game ran into a fault and stopped. Its save is kept as " + id +
-		".json.bad. Tap New for a fresh game. The other games go on.", true})
+	where := "Its save is kept as " + kept + "."
+	if ok && kept == "" {
+		where = "It had no save yet."
+	}
+	if !ok {
+		where = "Its save could not be kept aside: it stays as " + kept + ", and this game is not saved until Games starts again."
+	}
+	s.out(outNotice, notice{"This game ran into a fault and stopped. " + where +
+		" Tap New for a fresh game. The other games go on.", true})
 	s.sendList()
 }

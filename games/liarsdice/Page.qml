@@ -25,6 +25,18 @@ Item {
     readonly property string they: tablet ? "The tablet" : lk && lk.together ? lk.with : "They"
     readonly property string other: tablet ? "the tablet" : lk && lk.together ? lk.with : "the other player" // in counts: "you 5, the other player 4"
     readonly property int gap: Math.round(30 * u)
+    readonly property bool land: app.landscape
+    // Upright the page is one column: the other cup and the bids at the top, the bid maker and my dice at the
+    // bottom. On its side the bid maker and my dice take the right column, so both have room to grow.
+    readonly property int leftW: land ? Math.round((width - 3 * gap) * 0.44) : width - 2 * gap
+    readonly property int rightX: land ? 2 * gap + leftW : gap
+    readonly property int rightW: land ? width - rightX - gap : width - 2 * gap
+    readonly property int cupDie: Math.round((land ? 150 : 140) * u)
+    readonly property int faceSp: Math.round(28 * u)
+    readonly property int faceDie: Math.floor(Math.min(170 * u, (rightW - 5 * faceSp) / 6))
+    readonly property int mySp: Math.round(32 * u)
+    // My dice are the game: as large as the column allows.
+    readonly property int myDie: Math.floor(Math.min(300 * u, (rightW - 4 * mySp) / 5))
     readonly property var bids: v && v.bids ? v.bids : []
     readonly property var topBid: bids.length > 0 ? bids[bids.length - 1] : null
     readonly property int face: topBid ? topBid.f : 0
@@ -91,7 +103,7 @@ Item {
         id: cup
         visible: page.phase !== ""
         x: page.gap; y: info.y + info.height + page.gap
-        width: page.width - 2 * page.gap
+        width: page.leftW
         spacing: Math.round(16 * page.u)
         Label {
             font.bold: true; font.pixelSize: Math.round(Theme.body * page.u)
@@ -102,7 +114,7 @@ Item {
             Repeater {
                 model: page.phase === "play" ? (page.v ? page.v.theirCount : 0) : 0
                 Rectangle {
-                    width: Math.round(110 * page.u); height: width
+                    width: page.cupDie; height: width
                     radius: Math.round(width * 0.16); antialiasing: true
                     color: Theme.grey1; border.width: Theme.outline; border.color: Theme.ink
                     Label { anchors.centerIn: parent; font.bold: true; font.pixelSize: Math.round(Theme.big * page.u); text: "?" }
@@ -111,7 +123,7 @@ Item {
             Repeater {
                 id: rep1; readonly property var items: page.phase !== "play" && page.v ? page.v.theirDice : []
                 model: items.length
-                DieFace { readonly property var modelData: rep1.items[index]; size: Math.round(110 * page.u); value: modelData; held: modelData === page.face }
+                DieFace { readonly property var modelData: rep1.items[index]; size: page.cupDie; value: modelData; held: modelData === page.face }
             }
         }
     }
@@ -120,13 +132,16 @@ Item {
     Column {
         id: bidArea
         visible: page.phase !== ""
-        x: page.gap; y: cup.y + cup.height + Math.round(1.5 * page.gap)
-        width: page.width - 2 * page.gap
+        // In the middle of the paper between the cup and the bottom, so no large white band stays above or below.
+        readonly property int fromY: cup.y + cup.height + Math.round(1.5 * page.gap)
+        readonly property int toY: page.land ? page.height - page.gap : lower.y - page.gap
+        x: page.gap; y: Math.max(fromY, Math.round(fromY + (toY - fromY - height) / 2))
+        width: page.leftW
         spacing: Math.round(14 * page.u)
         Rectangle { width: parent.width; height: Theme.line; color: Theme.ink }
         Row {
             spacing: Math.round(24 * page.u)
-            height: Math.round(130 * page.u)
+            height: Math.round(170 * page.u)
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 font.bold: true; font.pixelSize: Math.round(Theme.title * page.u)
@@ -135,7 +150,7 @@ Item {
             DieFace {
                 visible: !!page.topBid
                 anchors.verticalCenter: parent.verticalCenter
-                size: Math.round(120 * page.u); value: page.face; held: true
+                size: Math.round(160 * page.u); value: page.face; held: true
             }
         }
         Label {
@@ -159,7 +174,7 @@ Item {
                     font.pixelSize: Math.round(Theme.body * page.u)
                     text: modelData.q + " ×"
                 }
-                DieFace { size: Math.round(60 * page.u); value: modelData.f }
+                DieFace { size: Math.round(76 * page.u); value: modelData.f }
             }
         }
     }
@@ -168,9 +183,10 @@ Item {
     Column {
         id: lower
         visible: page.phase !== ""
-        x: page.gap; width: page.width - 2 * page.gap
-        y: page.height - height - page.gap
-        spacing: Math.round(24 * page.u)
+        x: page.rightX; width: page.rightW
+        // Upright at the bottom; on its side in the middle of the right column, beside the cup and the bid.
+        y: page.land ? Math.max(cup.y, Math.round((cup.y + page.height - page.gap - height) / 2)) : page.height - height - page.gap
+        spacing: Math.round((page.land ? 48 : 24) * page.u)
 
         // The end of a round: what the cups held, who loses a die, Next round.
         Column {
@@ -227,13 +243,13 @@ Item {
             }
             Label { font.bold: true; font.pixelSize: Math.round(Theme.body * page.u); text: "Face" }
             Row {
-                spacing: Math.round(28 * page.u)
+                spacing: page.faceSp
                 Repeater {
                     model: 6
                     Item {
                         readonly property int f: index + 1
                         readonly property bool open: page.minFor(f) > 0
-                        width: Math.round(120 * page.u); height: width
+                        width: page.faceDie; height: width
                         DieFace {
                             anchors.fill: parent; size: parent.width; value: parent.f
                             chosen: page.selF === parent.f; pressed: faceArea.pressed
@@ -263,11 +279,11 @@ Item {
             text: "Your dice" + (page.face > 0 && page.v ? ": " + page.v.myDice.filter(d => d === page.face).length + " show " + page.face : "")
         }
         Row {
-            spacing: Math.round(28 * page.u)
+            spacing: page.mySp
             Repeater {
                 id: rep3; readonly property var items: page.v && page.v.myDice ? page.v.myDice : []
                 model: items.length
-                DieFace { readonly property var modelData: rep3.items[index]; size: Math.round(170 * page.u); value: modelData; held: page.face > 0 && modelData === page.face }
+                DieFace { readonly property var modelData: rep3.items[index]; size: page.myDie; value: modelData; held: page.face > 0 && modelData === page.face }
             }
         }
     }
@@ -279,7 +295,11 @@ Item {
         winWord: "You win the match"
         lossWord: page.tablet ? "The tablet wins" : page.lk && page.lk.together ? page.other + " wins the match" : "They win the match"
         text: page.v ? "Matches won: you " + page.won[0] + ", " + page.other + " " + page.won[1] + "." : ""
-        onAgain: page.app.act({ next: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet" })
+            else page.app.act({ next: true })
+        }
     }
 
     // New: "Who plays?" and the game's own rows (shell/WhoSheet.qml); two tablets through the lobby, or with a code.

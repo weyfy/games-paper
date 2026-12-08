@@ -53,7 +53,7 @@ func countSolutions(rows, cols [][]int) int {
 
 func TestGeneratedPuzzlesHaveOneSolution(t *testing.T) {
 	for seed := uint64(1); seed <= 6; seed++ {
-		g, _ := newGame(json.RawMessage(`{"size":5}`), kit.Rand(seed, 1))
+		g, _ := newGame(json.RawMessage(`{"size":5,"kind":"random"}`), kit.Rand(seed, 1))
 		s := g.(*state)
 		if c := countSolutions(s.rows, s.cols); c != 1 {
 			t.Fatalf("seed %d: %d solutions", seed, c)
@@ -61,7 +61,7 @@ func TestGeneratedPuzzlesHaveOneSolution(t *testing.T) {
 	}
 	for _, size := range []int{10, 15} {
 		for seed := uint64(1); seed <= 5; seed++ {
-			g, err := newGame(json.RawMessage(`{"size":`+itoa(size)+`}`), kit.Rand(seed, 2))
+			g, err := newGame(json.RawMessage(`{"kind":"random","size":`+itoa(size)+`}`), kit.Rand(seed, 2))
 			if err != nil || !Solvable(g.(*state).rows, g.(*state).cols) {
 				t.Fatalf("size %d seed %d", size, seed)
 			}

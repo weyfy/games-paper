@@ -799,7 +799,14 @@ func (a *actor) soloVariants(def kit.Def) []string {
 		return lv(board)
 	case "fiverow":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"human":%d,"size":3}`, l, 1+l%2) })
-	case "seabattle", "dominoes", "liarsdice", "eights", "sixtysix", "rummy", "gofish", "war":
+	case "foxgeese":
+		return lv(board)
+	case "konane":
+		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"human":%d,"size":6}`, l, 1+l%2) })
+	case "honeycomb":
+		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"human":%d,"size":7}`, l, 1+l%2) })
+	case "seabattle", "dominoes", "liarsdice", "eights", "sixtysix", "rummy", "gofish", "war",
+		"cribbage", "oldmaid", "spite", "hearts":
 		return lv(cardsAt)
 	case "codebreaker":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"role":"break"}`, l) })
@@ -819,6 +826,8 @@ func (a *actor) soloVariants(def kit.Def) []string {
 		return lv(func(l int) string { return fmt.Sprintf(`{"players":%s,"size":8}`, seats(2, l)) })
 	case "market":
 		return lv(func(l int) string { return fmt.Sprintf(`{"players":%s,"dice":"tablet","length":"short"}`, seats(2, l)) })
+	case "conquest":
+		return lv(func(l int) string { return fmt.Sprintf(`{"players":%s,"dice":"tablet","length":"short"}`, seats(2, l)) })
 	case "tenthousand", "pig", "hundred", "ship", "shutbox": // the shortest goal: dicecore.Spec.Goals
 		short := map[string]int{"tenthousand": 5000, "pig": 50, "hundred": 50, "ship": 3}[id]
 		return lv(func(l int) string {
@@ -829,11 +838,18 @@ func (a *actor) soloVariants(def kit.Def) []string {
 		})
 	case "drawguess":
 		return nil // on two tablets only: one tablet alone refuses every action
+	case "folded":
+		return nil // on two tablets only, like Draw and guess
 	case "goban", "words", "letters", "patience", "fifteen", "torchdeck", "pentest":
 		if dr, ok := drivers()[id]; ok && len(dr.opts) > 0 {
 			return dr.opts[:1]
 		}
-	case "sudoku", "nonogram", "bridges", "deephalls", "mines", "pegs", "knight", "queens":
+	case "pipes", "galaxies", "dominosa", "tents": // the puzzle shelf (pack G4): each size and level
+		if dr, ok := drivers()[id]; ok {
+			return dr.opts
+		}
+	case "sudoku", "nonogram", "bridges", "deephalls", "mines", "pegs", "knight", "queens",
+		"spider", "freecells", "golf", "pyramid", "yukon", "clock": // the patience pack: each level (kit/solo)
 		if dr, ok := drivers()[id]; ok {
 			return dr.opts
 		}
@@ -979,6 +995,10 @@ func roomOpts(id string) json.RawMessage {
 		o["size"] = 3
 	case "goban":
 		o["size"] = 9
+	case "konane":
+		o["size"] = 6
+	case "honeycomb":
+		o["size"] = 7
 	case "categories":
 		o["rounds"] = 3
 	case "codebreaker":
@@ -994,6 +1014,9 @@ func roomOpts(id string) json.RawMessage {
 	case "market":
 		o["players"] = []map[string]any{{"colour": 0, "tablet": false, "level": 0}, {"colour": 1, "tablet": false, "level": 0}}
 		o["length"] = "short"
+	case "conquest":
+		o["players"] = []map[string]any{{"colour": 0, "tablet": false, "level": 0}, {"colour": 1, "tablet": false, "level": 0}}
+		o["length"], o["dice"] = "short", "tablet"
 	case "mill":
 		o["flying"] = true
 	case "sudokurace":

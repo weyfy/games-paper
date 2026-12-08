@@ -35,7 +35,7 @@ Rectangle {
         width: parent.width; height: bar.lineH
         Btn {
             id: back
-            u: bar.app.u; text: "‹ Games"; quiet: true; keys: "Backspace"
+            u: bar.app.u; text: "‹ Games"; quiet: true
             anchors.left: parent.left; anchors.leftMargin: Math.round(24 * bar.app.u); anchors.verticalCenter: parent.verticalCenter
             onClicked: bar.app.back()
         }
@@ -54,7 +54,7 @@ Rectangle {
             Row { id: extraRow; spacing: Math.round(16 * bar.app.u) }
             Btn { u: bar.app.u; quiet: true; text: "Rules"; visible: bar.app.gameId !== ""; onClicked: bar.app.showRules(bar.app.gameId) }
             Btn { u: bar.app.u; quiet: true; text: "Turn"; onClicked: bar.app.rotate() }
-            Btn { u: bar.app.u; quiet: true; text: "Redraw"; keys: "Ctrl+L"; onClicked: bar.app.redraw() }
+            Btn { u: bar.app.u; quiet: true; text: "Redraw"; keys: "Ctrl+L"; everywhere: true; onClicked: bar.app.redraw() }
         }
     }
     PairBand {

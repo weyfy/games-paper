@@ -105,8 +105,8 @@ Item {
                 anchors.fill: parent
                 readonly property color fillA: Theme.paper
                 readonly property color fillB: Theme.grey1
-                onFillAChanged: requestPaint()
-                onWidthChanged: requestPaint()
+                readonly property string look: fillA + " " + fillB + " " + width + "x" + height
+                onLookChanged: requestPaint()
                 onPaint: {
                     const g = getContext("2d"), c = board.c, h = board.h
                     g.reset()
@@ -305,7 +305,7 @@ Item {
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: page.bandPlace(modelData.side)
                 seat: modelData.colour
-                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet " + modelData.level : "")
+                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet, " + Levels.seat(modelData.level, 3) : "")
                 score: page.scoreOf(modelData)
                 current: mine
                 line: mine ? page.say(page.v.prompt) : ""

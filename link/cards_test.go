@@ -252,15 +252,20 @@ func TestGofishLinkedThroughRoom(t *testing.T) {
 	})
 }
 
-// War: no hand; both seats turn, the room fights the battle. Each screen holds only the faces turned up in the
-// last battle, and both screens agree on the counts and on those faces.
+// War with a hand of three: each seat lays one card of its hand face down, then both turn and the room fights the
+// battle. Each screen holds its own hand and the faces turned up in the last battle, never the other hand or the
+// other seat's face-down card; both screens agree on the piles, the taken cards and those faces.
 func TestWarLinkedThroughRoom(t *testing.T) {
 	type warView struct {
 		linkedView
-		MyCount int          `json:"myCount"`
-		MyUp    []cards.Card `json:"myUp"`
-		TheirUp []cards.Card `json:"theirUp"`
-		ITurned bool         `json:"iTurned"`
+		MyPile    int          `json:"myPile"`
+		TheirPile int          `json:"theirPile"`
+		MyWon     int          `json:"myWon"`
+		TheirWon  int          `json:"theirWon"`
+		IChose    int          `json:"iChose"`
+		TheyChose bool         `json:"theyChose"`
+		MyUp      []cards.Card `json:"myUp"`
+		TheirUp   []cards.Card `json:"theirUp"`
 	}
 	see := func(r *link.Remote) (warView, []byte) {
 		_, b := linkSee(t, r)
@@ -282,7 +287,7 @@ func TestWarLinkedThroughRoom(t *testing.T) {
 	}
 	rs := []*link.Remote{a, b}
 	for _, r := range []*link.Remote{b, a} {
-		linkUntil(t, r, func(v linkedView) bool { return v.Link.State == "play" && v.TheirCount == 26 })
+		linkUntil(t, r, func(v linkedView) bool { return v.Link.State == "play" && v.TheirCount == 3 && len(v.Hand) == 3 })
 	}
 	for round := 0; round < 400; round++ {
 		var v [2]warView
@@ -295,7 +300,7 @@ func TestWarLinkedThroughRoom(t *testing.T) {
 			v[i], raw[i] = see(r)
 		}
 		for i := range 2 {
-			open := append(append([]cards.Card{}, v[i].MyUp...), v[i].TheirUp...)
+			open := append(append(append([]cards.Card{}, v[i].Hand...), v[i].MyUp...), v[i].TheirUp...)
 			hidden := []cards.Card{}
 			for _, c := range cards.Deck52() {
 				if !cards.Has(open, c) {
@@ -303,25 +308,30 @@ func TestWarLinkedThroughRoom(t *testing.T) {
 				}
 			}
 			if l := cards.Leaks(raw[i], hidden); len(l) > 0 {
-				t.Fatalf("round %d: seat %d's screen shows %v, which no battle turned up", round, i, l)
+				t.Fatalf("round %d: seat %d's screen shows %v, neither its hand nor turned up", round, i, l)
+			}
+			if len(v[i].Hand) > 3 || v[i].TheirCount > 3 {
+				t.Fatalf("round %d: seat %d holds %d cards, the other %d", round, i, len(v[i].Hand), v[i].TheirCount)
 			}
 		}
-		if !v[0].Link.Pending && !v[1].Link.Pending && !v[0].ITurned && !v[1].ITurned &&
-			(v[0].MyCount != v[1].TheirCount || len(v[0].MyUp) != len(v[1].TheirUp)) {
-			t.Fatalf("round %d: the screens disagree: %d/%d cards, %v/%v", round, v[0].MyCount, v[1].TheirCount, v[0].MyUp, v[1].TheirUp)
+		if !v[0].Link.Pending && !v[1].Link.Pending && v[0].IChose < 0 && v[1].IChose < 0 &&
+			(v[0].MyPile != v[1].TheirPile || v[0].MyWon != v[1].TheirWon || v[0].TheirWon != v[1].MyWon ||
+				len(v[0].MyUp) != len(v[1].TheirUp) || v[0].TheirCount != len(v[1].Hand)) {
+			t.Fatalf("round %d: the screens disagree: piles %d/%d, taken %d/%d, faces %v/%v",
+				round, v[0].MyPile, v[1].TheirPile, v[0].MyWon, v[1].TheirWon, v[0].MyUp, v[1].TheirUp)
 		}
 		if v[0].Phase == "over" && v[1].Phase == "over" {
 			if v[0].Result == v[1].Result && v[0].Result != "draw" || round < 2 {
 				t.Fatalf("round %d: results %q and %q", round, v[0].Result, v[1].Result)
 			}
-			t.Logf("over after %d rounds: %s and %s, %d cards to %d", round, v[0].Result, v[1].Result, v[0].MyCount, v[1].MyCount)
+			t.Logf("over after %d rounds: %s and %s, %d cards taken to %d", round, v[0].Result, v[1].Result, v[0].MyWon, v[1].MyWon)
 			return
 		}
 		for i, r := range rs {
-			if !v[i].MyTurn || v[i].Link.Pending {
+			if !v[i].MyTurn || v[i].Link.Pending || v[i].IChose >= 0 || len(v[i].Hand) == 0 {
 				continue
 			}
-			if err := r.Act(json.RawMessage(`{"turn":true}`)); err != nil {
+			if err := r.Act(json.RawMessage(`{"turn":true,"card":` + strconv.Itoa(round%len(v[i].Hand)) + `}`)); err != nil {
 				t.Fatalf("turn: %v", err)
 			}
 			for k := 0; k < 5; k++ {

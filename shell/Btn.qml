@@ -9,6 +9,7 @@ Rectangle {
     property bool on: false    // a chosen option: drawn filled like `strong`
     property real u: 1
     property string keys: ""
+    property bool everywhere: false // its key answers over an open sheet too (Redraw: the screen, not the page)
     property real textSize: quiet ? Theme.small : Theme.body
     readonly property bool filled: (strong || on || area.pressed) && enabled
     signal clicked
@@ -42,9 +43,11 @@ Rectangle {
         onClicked: b.clicked()
     }
     // xochitl takes some keys first (Ctrl+N/O/Q/W/F, Esc, PgUp, PgDn, Del, Home, End, Ctrl+Tab, F1): avoid them.
+    // Backspace leaves no page: it deletes a letter where a page takes letters (KeyRow.cover). While a sheet is
+    // open only its own buttons answer (Keyboard.qml).
     Shortcut {
         sequence: b.keys
-        enabled: b.keys !== "" && b.visible && b.enabled
+        enabled: b.keys !== "" && b.visible && b.enabled && (b.everywhere || Keyboard.allows(b))
         onActivated: b.clicked()
         onActivatedAmbiguously: b.clicked()
     }

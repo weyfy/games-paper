@@ -196,7 +196,7 @@ Item {
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: area.slot(modelData.side, 0, 1, Math.round(8 * page.u), Math.round(114 * page.u))
                 seat: modelData.colour
-                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet " + modelData.level : "")
+                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet, " + Levels.seat(modelData.level, 3) : "")
                 score: modelData.home + " home"
                 current: mine
                 line: mine ? page.say(page.v.prompt) : ""

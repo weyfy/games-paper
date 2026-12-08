@@ -147,7 +147,7 @@ func TestManyPuzzlesHaveOneSolution(t *testing.T) {
 	}
 	for _, size := range []int{5, 10, 15} {
 		for seed := uint64(1); seed <= seeds; seed++ {
-			g, err := newGame(json.RawMessage(`{"size":`+itoa(size)+`}`), kit.Rand(seed, 77))
+			g, err := newGame(json.RawMessage(`{"kind":"random","size":`+itoa(size)+`}`), kit.Rand(seed, 77))
 			if err != nil {
 				t.Fatal(err)
 			}

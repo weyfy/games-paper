@@ -25,7 +25,12 @@ Item {
     property var handLasts: []          // more hand cards to mark as just taken
     property bool handActive: canAct
     property bool showHand: true
+    property bool keptHand: false       // the hand as kept rows (KeptHand.qml): a played card leaves, the others stay
+    property bool keptFill: true        // KeptHand.fill
+    property string handEmpty: ""       // KeptHand.emptyText
+    property real handShare: 0.36       // the hand's share of the height, at most
     property bool showThem: true
+    property real handMax: 210 * u      // the widest a hand card gets (Hand and KeptHand); a game with room may raise it
     property string theirText: ""       // a line in their strip, besides the count
     property string myText: ""          // a line over my hand
     property string endText: ""
@@ -71,7 +76,7 @@ Item {
 
     readonly property int gap: Math.round(28 * u)
     readonly property int theirH: showThem ? Math.round((land ? 150 : 190) * u) : 0
-    readonly property int handH: showHand ? Math.round(land ? Math.min(560 * u, height * 0.36) : Math.min(760 * u, height * 0.36)) : 0
+    readonly property int handH: showHand ? Math.round(land ? Math.min(560 * u, height * handShare) : Math.min(760 * u, height * handShare)) : 0
     readonly property int actH: Math.round(Theme.touch * u)
 
     // Their strip: a row of backs for their cards and the count in words. Their faces are never in the view.
@@ -101,7 +106,7 @@ Item {
             Label {
                 width: parent.width; elide: Text.ElideRight
                 font.bold: true; font.pixelSize: Math.round(Theme.big * page.u)
-                text: page.theirName + ": " + them.count + (them.count === 1 ? " card" : " cards")
+                text: page.theirName + (page.tabletMode && page.levels > 0 && page.v.level ? ", " + Levels.seat(page.v.level, page.levels) : "") + ": " + them.count + (them.count === 1 ? " card" : " cards")
                     + (page.v && page.v.myTurn === false && page.v.phase !== "over" ? "  ◀ to play" : "")
             }
             Label {
@@ -141,11 +146,29 @@ Item {
 
     Hand {
         id: handItem
-        visible: page.showHand
+        visible: page.showHand && !page.keptHand
         x: page.gap; width: page.width - 2 * page.gap
         y: page.height - page.gap - page.handH; height: page.handH
         u: page.u
-        cards: page.handCards
+        maxCard: page.handMax
+        cards: page.keptHand ? [] : page.handCards
+        picked: page.picked
+        dims: page.dims
+        lastIndex: page.handLast
+        lastIndexes: page.handLasts
+        active: page.handActive
+        onTapped: (i, f) => page.handTapped(i, f)
+    }
+
+    KeptHand {
+        visible: page.showHand && page.keptHand
+        x: page.gap; width: page.width - 2 * page.gap
+        y: page.height - page.gap - page.handH; height: page.handH
+        u: page.u
+        maxCard: page.handMax
+        fill: page.keptFill
+        emptyText: page.handEmpty
+        cards: page.keptHand ? page.handCards : []
         picked: page.picked
         dims: page.dims
         lastIndex: page.handLast

@@ -32,7 +32,7 @@ Item {
     function playerName(p) {
         if (!v) return ""
         if (duo) return (p - 1 === duo.side ? "You" : duoThey) + (p === 1 ? ", first" : ", second")
-        if (v.mode === "tablet") return p === v.human ? "You" : "Tablet, level " + v.level
+        if (v.mode === "tablet") return p === v.human ? "You" : "Tablet, " + Levels.seat(v.level, 3)
         return "Player " + p
     }
     // Line number of the line nearest to a point, or -1.

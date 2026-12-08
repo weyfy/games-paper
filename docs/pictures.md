@@ -50,7 +50,30 @@ The PNG files hold image chunks only. `games/<id>/tile.sha256` holds the hash of
 from; `helper/pictures_test.go` fails when a game of `games.list` has no picture, or a source changed after its
 PNG files were drawn; the export that makes the public copy fails when a picture
 file of a listed game is missing from its copy, and when a PNG holds metadata. The tool also copies each source to `room/web/pics/<id>.svg` for the room, and draws the
-sheet `docs/screenshots/pictures.png` with every picture at 96 and 240 px, in colour and grey.
+sheet `docs/screenshots/pictures.png` with every picture at 96 and 240 px, in colour and grey; the sheet is written
+with 8 bits a channel and stays under 1,000,000 bytes (the lint refuses a picture over 1 MB; the tool fails above it;
+`helper/backs_test.go` fails when the sheet in the repository is larger).
+
+## Court figures and card backs
+
+The cards are drawn in QML, not from picture files, so they are sharp at every size a page gives them.
+
+- `shell/cards/Court.qml` draws the figure of a jack, queen or king as a path at the item's own size: a jack in a
+  cap with a feather, a queen with long hair and a low crown, a king with a tall crown, a beard and a fur collar.
+  Each wears a robe in a light fill of its suit with a white panel that holds the suit sign; ink outlines carry
+  the shapes, so the three read apart in 16 greys and with colour off. `shell/cards/Card.qml` shows it right of
+  the corner strip (rank and suit stay in the strip); `games/patience/Card.qml` shows it under the corner.
+- `shell/cards/Back.qml` draws the two other backs: `stripes` (white bands on red) and `checks` (a white
+  checkerboard on green). `Card.back` picks one: `lattice` (the default, blue), `stripes` or `checks`. Each is
+  white on one solid ground, so it reads in grey. Settings has the choice "Card backs" (`Prefs.cardBack`); it
+  holds for the shell cards and the patience cards. A value that is none of the three draws the lattice
+  (`Theme.backKind`). `helper/backs_test.go` fails when a page sets `back` to anything else.
+- Both are Canvas items that paint once when their size or look changes, inside a Loader that is active only
+  when the card shows them; the card face keeps its `Clean`.
+
+Shots: `docs/screenshots/cards-court.png` (every court card on the shell and patience cards, large and small,
+with `-side` and `-off`) and `cards-backs.png` (the three backs at three sizes and in a fan, with `-side` and
+`-off`). Both pages are scratch scenes drawn with `qml6`, not pages of the app.
 
 ## The Pairs cards
 

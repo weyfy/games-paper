@@ -149,7 +149,10 @@ func TestLobbyEnterChecksEveryField(t *testing.T) {
 		`{"name":" Anna","key":"` + k + `","proto":1,"games":[]}`,
 		`{"name":"Anna  B","key":"` + k + `","proto":1,"games":[]}`,
 		`{"name":"Anna‮","key":"` + k + `","proto":1,"games":[]}`,
-		`{"name":"Анна","key":"` + k + `","proto":1,"games":[]}`, // not Latin letters
+		`{"name":"\u202eAnna","key":"` + k + `","proto":1,"games":[]}`, // a right-to-left override (Cf)
+		`{"name":"Ben\u0000","key":"` + k + `","proto":1,"games":[]}`,  // NUL (Cc)
+		`{"name":"Cl\u200beo","key":"` + k + `","proto":1,"games":[]}`, // a zero-width space (Cf)
+		`{"name":"Анна","key":"` + k + `","proto":1,"games":[]}`,       // not Latin letters
 		`{"name":"Anna","key":"short","proto":1,"games":[]}`,
 		`{"name":"Anna","key":"` + k + `","proto":0,"games":[]}`,
 		`{"name":"Anna","key":"` + k + `","proto":1}`,
@@ -278,7 +281,7 @@ func TestQuestionLimits(t *testing.T) {
 	must(t, lpost(r, cleo, "ask", map[string]any{"to": anna.id, "game": "coin", "first": "later"}), 400)
 	old, _ := enterAs(t, r, "Old", addrN(4), newKey(), "coin")
 	r.mu.Lock()
-	r.lob.devs[old.id].proto = 2
+	r.lob.devs[old.id].proto = link.LobbyProto + 1
 	r.mu.Unlock()
 	if x := askFor(t, r, cleo, old, "coin", `{}`, link.FirstMe, 409); !strings.Contains(x.body, "versions") {
 		t.Fatal(x.body)

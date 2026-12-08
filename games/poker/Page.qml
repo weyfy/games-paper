@@ -15,7 +15,7 @@ CardTable {
     crowd: true
     showThem: false
     showHand: false
-    levelNote: "Level 1 plays loose. Level 2 weighs the pot odds. Level 3 counts outs and bluffs a little."
+    levelNote: "Gentle plays loose. Fair weighs the pot odds. Strong counts outs and bluffs a little."
     // The tablet's own name (Together, Settings) names its seat for browsers and other tablets; else "Player N".
     readonly property string myName: app.hall && app.hall.name ? app.hall.name : ""
     options: function () { return ({ bots: botsChoice.value, rise: riseChoice.value, name: myName }) }

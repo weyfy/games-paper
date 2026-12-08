@@ -13,10 +13,9 @@ Canvas {
         : twoTone ? (s === 1 || s === 2 ? Theme.red : Theme.ink)
         : [Theme.ink, Theme.red, Theme.blue, Theme.green][s] || Theme.ink
     antialiasing: true
-    onToneChanged: requestPaint()
-    onHollowChanged: requestPaint()
-    onSChanged: requestPaint()
-    onWidthChanged: requestPaint()
+    // Paint again only when what it shows changes (docs/refresh.md).
+    readonly property string look: tone + (hollow ? " hollow " : " ") + s + " " + width + "x" + height
+    onLookChanged: requestPaint()
     onPaint: {
         const g = getContext("2d")
         g.reset()

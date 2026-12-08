@@ -69,7 +69,7 @@ Item {
                 readonly property bool mine: !!page.v && page.v.turn === index && !page.v.over
                 place: page.slotOf(index)
                 seat: modelData.colour
-                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet " + modelData.level : "")
+                name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet, " + Levels.seat(modelData.level, 3) : "")
                 score: String(modelData.total)
                 current: mine
                 line: page.v && page.v.bonus ? "Upper rows " + modelData.upper + " of 63" : "Upper rows " + modelData.upper

@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"gamespaper/games/dicecore"
+	"gamespaper/games/pig"
 	"gamespaper/games/seabattle"
 	"gamespaper/kit"
 	"gamespaper/link"
@@ -749,4 +751,55 @@ func unwrap(t *testing.T, b []byte) []byte {
 		t.Fatal(err)
 	}
 	return env.State
+}
+
+// The invite says "real dice" before the yes: the asking tablet's options come through the room as they are.
+func TestTogetherInviteSaysRealDice(t *testing.T) {
+	r := room.New(room.Config{Hold: 3 * time.Second, Games: []kit.Def{pig.Def()}})
+	ln, err := room.Listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := r.Server()
+	go srv.Serve(ln)
+	t.Cleanup(func() { r.Close(); srv.Close() })
+	slate := func(name string) *slate {
+		k := &typedSink{}
+		s := newServer([]kit.Def{pig.Def()}, t.TempDir(), k.out)
+		s.room = link.Settings{Address: ln.Addr().String(), Name: name}
+		t.Cleanup(s.stop)
+		return &slate{t, s, k, ""}
+	}
+	a, b := slate("Anna"), slate("Ben")
+	connectBoth(t, a, b)
+	notice := func(opts string) string {
+		t.Helper()
+		var ben int
+		for _, x := range a.hall().People {
+			if !x.Me {
+				ben = x.ID
+			}
+		}
+		a.lobby(fmt.Sprintf(`{"do":"ask","to":%d,"game":"pig","opts":%s,"first":"me"}`, ben, opts))
+		b.waitHall("the question", func(v link.HallView) bool { return len(v.Asks) == 1 })
+		body, _ := b.k.last(outLobby)
+		var v struct {
+			Asks []struct {
+				Notice string `json:"notice"`
+			} `json:"asks"`
+		}
+		json.Unmarshal([]byte(body), &v)
+		a.lobby(`{"do":"takeback"}`)
+		b.waitHall("no question", func(v link.HallView) bool { return len(v.Asks) == 0 })
+		if len(v.Asks) != 1 {
+			t.Fatalf("asks: %s", body)
+		}
+		return v.Asks[0].Notice
+	}
+	if n := notice(`{"mode":"linked","dice":"real","goal":100}`); n != dicecore.RealTwo {
+		t.Fatalf("real dice: notice %q", n)
+	}
+	if n := notice(`{"mode":"linked","dice":"tablet","goal":100}`); n != "" {
+		t.Fatalf("tablet dice: notice %q", n)
+	}
 }

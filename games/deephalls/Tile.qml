@@ -3,7 +3,8 @@ import "../../shell"
 
 // One tile of Deep halls, drawn from its four-letter code (see View in deephalls.go): ground, light, thing,
 // and the mark where a foe stood before. Every drawing has a black outline, so the shape alone names the thing
-// when colour is off. The canvas paints again only when its code changes: one step repaints a few tiles.
+// when colour is off. The canvas paints again only when its look (code, hero, colour, size) changes: one step
+// repaints a few tiles.
 //   ground: wall (dark grey), floor (white; light grey when only remembered), door (wood), open door (two posts),
 //           stairs (steps going down), water (blue with waves), trap (spikes, violet with colour)
 //   foes:   mite, moth, lump, hound, beetle, eel, owl, keeper; rose with colour, the keeper red. Asleep: "z".
@@ -16,11 +17,8 @@ Canvas {
     property string code: "    "
     property string hero: "soldier"
     readonly property bool colour: Theme.on
-    onCodeChanged: requestPaint()
-    onHeroChanged: requestPaint()
-    onColourChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    readonly property string look: "[" + code + "] " + hero + (colour ? " colour " : " grey ") + width + "x" + height
+    onLookChanged: requestPaint()
     antialiasing: true
 
     onPaint: {

@@ -80,8 +80,8 @@ gen
 case "${1:-}" in
 gen) exit ;;
 test)
-  go_run "$GO_IMAGE" sh -c 'f=$(gofmt -l .); [ -z "$f" ] || { echo "not gofmt-clean: $f" >&2; exit 1; }; go vet ./... && go test -count=1 ./...'
-  go_run -e CGO_ENABLED=1 "$GO_IMAGE" go test -race -count=1 ./link/... ./room/... ./helper/...
+  go_run "$GO_IMAGE" sh -c 'f=$(gofmt -l .); [ -z "$f" ] || { echo "not gofmt-clean: $f" >&2; exit 1; }; go vet ./... && go test -count=1 -timeout 30m ./...'
+  go_run -e CGO_ENABLED=1 "$GO_IMAGE" go test -race -count=1 -timeout 60m ./link/... ./room/... ./helper/...
   exit ;;
 room)
   rarch=${ROOM_ARCH:-amd64}

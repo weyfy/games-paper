@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -107,11 +108,25 @@ const (
 )
 
 type hallOp struct {
+	n      uint64 // the op's number: the answer to its request removes this op, and only this one
 	kind   string // ask, answer, takeback
 	ask    AskReq
 	answer AnswerReq
 	back   TakeBackReq
 	of     *Ask // answer: the question it answers (a late yes can ask back)
+	sent   bool // ask: its request went out; the room may have the question though no answer came yet
+	gone   bool // ask: taken back after it went out; once the room shows it open, a take back follows
+}
+
+// backLife: how long the room may still show a question whose send was stopped (its longest life, askMax in
+// room/lobby.go, and the ask request's own time limit).
+const backLife = 3*time.Minute + 15*time.Second
+
+// backed is a question taken back after its send was stopped: to whom, which game, until when it may show.
+type backed struct {
+	to    int
+	game  string
+	until time.Time
 }
 
 // Hall is the lobby job of one tablet. The helper owns it under its lock, as it owns a game: Think gives the
@@ -127,13 +142,16 @@ type Hall struct {
 	since0 bool
 	lb     *Lobby
 	ops    []hallOp
+	opN    uint64  // the number of the last op queued
+	epoch  uint64  // counts Connect and Leave: the answer to a request from before changes nothing
 	want   *AskReq // Two tablets chosen before anyone else was here: ask the first who comes (To 0)
 	note   string  // the room's last word on a question of this tablet ("Ben took it back.")
 	taken  map[string]bool
 	last   int // the id of the last partner (C4: the default in "With")
 	answer map[int]string
-	late   *Ask // a yes that came after the question ran out: [Ask Ben] asks back with the same game
-	Rest   bool // the helper sets it: a running together game is on screen
+	late   *Ask     // a yes that came after the question ran out: [Ask Ben] asks back with the same game
+	backed []backed // questions taken back while their send was stopped: the room may still open one late
+	Rest   bool     // the helper sets it: a running together game is on screen
 }
 
 // NewHall makes the lobby job; it runs nothing until Connect.
@@ -168,6 +186,7 @@ func (h *Hall) Connect() error {
 		return err
 	}
 	h.cl, h.phase, h.fail, h.tapped, h.lb, h.ops, h.note, h.since0 = cl, hHello, 0, false, nil, nil, "", true
+	h.epoch++
 	return nil
 }
 
@@ -192,6 +211,7 @@ func (h *Hall) Leave() func() {
 	cl, on := h.cl, h.phase == hOn
 	h.phase, h.lb, h.ops, h.want, h.note, h.since0, h.cl, h.late = hOff, nil, nil, nil, "", false, nil, nil
 	h.taken = map[string]bool{}
+	h.epoch++
 	if cl == nil {
 		return nil
 	}
@@ -226,7 +246,7 @@ func (h *Hall) Ask(q AskReq) error {
 		return kit.Errorf("connect first")
 	}
 	h.want = nil
-	h.ops = append(h.ops, hallOp{kind: "ask", ask: q})
+	h.queue(hallOp{kind: "ask", ask: q})
 	return nil
 }
 
@@ -245,7 +265,7 @@ func (h *Hall) Answer(id int, yes bool) error {
 		}
 	}
 	h.note, h.late = "", nil
-	h.ops = append(h.ops, hallOp{kind: "answer", answer: AnswerReq{Ask: id, Yes: yes}, of: of})
+	h.queue(hallOp{kind: "answer", answer: AnswerReq{Ask: id, Yes: yes}, of: of})
 	return nil
 }
 
@@ -271,15 +291,81 @@ func (h *Hall) AskBack() error {
 // TakeBack withdraws this tablet's open question (and a waiting "ask the first who comes").
 func (h *Hall) TakeBack() {
 	h.want = nil
-	ops := h.ops[:0]
-	for _, o := range h.ops { // a question not sent yet goes too
-		if o.kind != "ask" {
+	ops := make([]hallOp, 0, len(h.ops))
+	for _, o := range h.ops {
+		switch {
+		case o.kind != "ask":
 			ops = append(ops, o)
-		}
+		case o.sent: // on its way, or stopped on its way: the room may have it, so the answer brings the take back
+			o.gone = true
+			ops = append(ops, o)
+			h.backed = append(h.backed, backed{to: o.ask.To, game: o.ask.Game, until: clock().Add(backLife)})
+		} // a question not sent yet goes
 	}
 	h.ops = ops
 	if h.lb != nil && h.lb.Asked != nil && h.lb.Asked.State == AskOpen && h.phase == hOn {
-		h.ops = append(h.ops, hallOp{kind: "takeback", back: TakeBackReq{Ask: h.lb.Asked.ID}})
+		h.backOp(h.lb.Asked.ID, false)
+	}
+}
+
+func (h *Hall) queue(o hallOp) {
+	if o.kind == "ask" { // a new question to the same device for the same game is wanted: it is not taken back
+		h.backed = slices.DeleteFunc(h.backed, func(b backed) bool { return b.to == o.ask.To && b.game == o.ask.Game })
+	}
+	h.opN++
+	o.n = h.opN
+	h.ops = append(h.ops, o)
+}
+
+// drop removes op n, if it is still queued, and gives it as it is now (a tap may have marked it since).
+func (h *Hall) drop(n uint64) (hallOp, bool) {
+	for i, o := range h.ops {
+		if o.n == n {
+			h.ops = append(h.ops[:i:i], h.ops[i+1:]...)
+			return o, true
+		}
+	}
+	return hallOp{}, false
+}
+
+// index gives the place of op n in the queue, or -1.
+func (h *Hall) index(n uint64) int {
+	for i, o := range h.ops {
+		if o.n == n {
+			return i
+		}
+	}
+	return -1
+}
+
+// backing tells whether a take back of question id is queued.
+func (h *Hall) backing(id int) bool {
+	for _, o := range h.ops {
+		if o.kind == "takeback" && o.back.Ask == id {
+			return true
+		}
+	}
+	return false
+}
+
+// backOp queues the take back of question id once; first puts it before every other tap (a question asked after
+// the take back goes after it, else the room refuses it).
+func (h *Hall) backOp(id int, first bool) {
+	if h.backing(id) {
+		return
+	}
+	h.queue(hallOp{kind: "takeback", back: TakeBackReq{Ask: id}})
+	if first {
+		o := h.ops[len(h.ops)-1]
+		copy(h.ops[1:], h.ops[:len(h.ops)-1])
+		h.ops[0] = o
+	}
+}
+
+// unask: a question taken back while it was on its way; the lobby the room gave shows whether it is open.
+func (h *Hall) unask() {
+	if h.lb != nil && h.lb.Asked != nil && h.lb.Asked.State == AskOpen && h.phase == hOn {
+		h.backOp(h.lb.Asked.ID, true)
 	}
 }
 
@@ -292,11 +378,12 @@ func (h *Hall) Asking(game string) bool {
 		return true
 	}
 	for _, o := range h.ops {
-		if o.kind == "ask" && o.ask.Game == game {
+		if o.kind == "ask" && !o.gone && o.ask.Game == game {
 			return true
 		}
 	}
-	return h.lb != nil && h.lb.Asked != nil && h.lb.Asked.State == AskOpen && h.lb.Asked.Game == game
+	return h.lb != nil && h.lb.Asked != nil && h.lb.Asked.State == AskOpen && h.lb.Asked.Game == game &&
+		!h.backing(h.lb.Asked.ID)
 }
 
 // Lobby is the hall's last look at the lobby (nil before the first).
@@ -315,10 +402,33 @@ func (h *Hall) take(l Lobby) {
 	if t := l.Table; t != nil {
 		h.last = t.With
 	}
+	h.unbacked()
 	if a := l.Asked; a != nil && a.State != AskOpen && a.State != AskYes {
 		h.note = h.askNote(a)
 	}
 	h.wanted()
+}
+
+// unbacked takes back, without a tap, a question that was taken back while its send was stopped and that the
+// room opened after all (its look came first). The view hides it from now on: backing is true.
+func (h *Hall) unbacked() {
+	now := clock()
+	h.backed = slices.DeleteFunc(h.backed, func(b backed) bool { return !now.Before(b.until) })
+	a := h.lb.Asked
+	if a == nil || a.State != AskOpen || h.phase != hOn || h.backing(a.ID) {
+		return
+	}
+	for _, o := range h.ops {
+		if o.kind == "ask" && !o.gone && o.ask.To == a.To && o.ask.Game == a.Game {
+			return // asked again since: this one is wanted
+		}
+	}
+	for _, b := range h.backed {
+		if b.to == a.To && b.game == a.Game {
+			h.backOp(a.ID, true)
+			return
+		}
+	}
 }
 
 // wanted asks the first device that can play the wanted game, the last partner first.
@@ -339,7 +449,7 @@ func (h *Hall) wanted() {
 	if best != 0 {
 		q := *h.want
 		q.To, h.want = best, nil
-		h.ops = append(h.ops, hallOp{kind: "ask", ask: q})
+		h.queue(hallOp{kind: "ask", ask: q})
 	}
 }
 
@@ -391,8 +501,37 @@ func (h *Hall) Ticket() *Table {
 }
 
 // Think returns the next network step, or nil while nothing is due. held tells whether the step is the held
-// lobby request (the helper stops only that one when the hall must rest).
+// lobby request (the helper stops only that one when the hall must rest). The step's result changes nothing
+// after a Leave or a new Connect.
 func (h *Hall) Think() (job func(ctx context.Context) func(), held bool) {
+	step, held := h.think()
+	if step == nil {
+		return nil, false
+	}
+	ep := h.epoch
+	return func(ctx context.Context) func() {
+		apply := step(ctx)
+		if apply == nil {
+			return nil
+		}
+		return func() {
+			if h.epoch == ep {
+				apply()
+			}
+		}
+	}, held
+}
+
+// Fault: the helper caught a fault in a step of the hall. It counts as a failed request (enough of them in a row
+// and the hall goes offline), and the next look at the lobby asks with since=0.
+func (h *Hall) Fault() {
+	h.since0 = true
+	if h.On() {
+		h.failed()
+	}
+}
+
+func (h *Hall) think() (job func(ctx context.Context) func(), held bool) {
 	wait := backoff[min(h.fail, len(backoff)-1)]
 	cl, set := h.cl, h.set
 	switch h.phase {
@@ -460,6 +599,9 @@ func (h *Hall) Think() (job func(ctx context.Context) func(), held bool) {
 			return func() {
 				if re := roomErr(err); re != nil && re.Status < 500 && re.Status != http.StatusTooManyRequests {
 					h.phase, h.note, h.cl = hOff, re.Text, nil
+					if re.Status == http.StatusBadRequest && re.Text == oldRoomTooMany {
+						h.note = RoomOlder
+					}
 					cl.CloseIdle()
 					return
 				}
@@ -475,15 +617,21 @@ func (h *Hall) Think() (job func(ctx context.Context) func(), held bool) {
 	// hOn
 	if len(h.ops) > 0 {
 		op := h.ops[0]
+		again := op.sent // an earlier send was stopped on its way: the room may have done it
+		if op.kind == "ask" {
+			h.ops[0].sent = true
+		}
 		return func(ctx context.Context) func() {
 			c, cancel := context.WithTimeout(ctx, 15*time.Second)
 			defer cancel()
 			var l Lobby
 			var err error
-			switch op.kind {
-			case "ask":
+			switch {
+			case op.kind == "ask" && op.gone: // taken back after a stopped send: does the room show it?
+				l, err = cl.Lobby(c, 0)
+			case op.kind == "ask":
 				l, err = cl.Ask(c, op.ask)
-			case "answer":
+			case op.kind == "answer":
 				l, err = cl.Answer(c, op.answer)
 			default:
 				l, err = cl.TakeBack(c, op.back)
@@ -492,19 +640,37 @@ func (h *Hall) Think() (job func(ctx context.Context) func(), held bool) {
 				return nil
 			}
 			return func() {
+				// A tap may have changed the queue while the request was on its way: the answer removes its
+				// own op (if still there) and reads how that op is now.
 				re := roomErr(err)
 				switch {
 				case err == nil:
-					h.ops, h.fail = h.ops[1:], 0
-					if op.kind == "ask" && l.Asked != nil {
+					now, _ := h.drop(op.n)
+					h.fail = 0
+					if op.kind == "ask" && !op.gone && l.Asked != nil {
 						h.answer[l.Asked.To] = h.name(l.Asked.To)
 					}
 					h.take(l)
+					if now.gone {
+						h.unask()
+					}
 				case re != nil && re.Status == http.StatusGone && strings.Contains(re.Text, "no longer in the game room"):
 					h.ops, h.phase = nil, hEnter // the room forgot this tablet (it restarted): the key takes the place back
 				case re != nil && re.Status < 500:
-					h.ops, h.fail = h.ops[1:], 0
-					h.note, h.since0 = re.Text, true
+					h.fail, h.since0 = 0, true
+					// The room has the question of a send that was stopped on its way: the next look shows it.
+					has := op.kind == "ask" && again && re.Status == http.StatusTooManyRequests &&
+						re.Text == "Take back your question first."
+					if has {
+						if i := h.index(op.n); i >= 0 && h.ops[i].gone {
+							return // taken back since: the op stays, its next step looks and takes it back
+						}
+					}
+					now, _ := h.drop(op.n)
+					if has || now.gone {
+						return // nothing to say: the question is open after all, or it was taken back
+					}
+					h.note = re.Text
 					if op.kind == "answer" && op.answer.Yes && op.of != nil && re.Status == http.StatusGone &&
 						re.Text == "The question ran out." {
 						h.late = op.of
@@ -687,7 +853,7 @@ func (h *Hall) View() HallView {
 		}
 		v.People = append(v.People, hp)
 	}
-	if a := l.Asked; a != nil && a.State == AskOpen {
+	if a := l.Asked; a != nil && a.State == AskOpen && !h.backing(a.ID) { // a take back on its way: no longer shown
 		n := h.name(a.To)
 		v.Asked = &HallAsk{ID: a.ID, With: a.To, Name: n, Game: a.Game, Text: firstText(a.First, h.set.Name, n, true),
 			State: a.State}

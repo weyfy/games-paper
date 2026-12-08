@@ -72,58 +72,114 @@ Item {
                     border.width: Theme.line; border.color: Theme.ink
                 }
             }
-            // The snakes and ladders, painted once per board and size.
+            // The snakes and ladders, painted once per board and size. A ladder: two wooden rails with rungs, its
+            // foot on the square that sends you up. A snake: a curved body that narrows to its tail, with dark
+            // cross bands (they show in grey), and a head with eyes and a tongue on the square that sends you down.
             Canvas {
                 id: links
                 x: 0; y: 0; width: board.width; height: board.height
                 z: 1
                 readonly property var list: page.v ? page.v.board : []
-                readonly property color body: Theme.badFill
-                readonly property color rail: Theme.ink
-                onListChanged: requestPaint()
-                onBodyChanged: requestPaint()
-                onWidthChanged: requestPaint()
+                readonly property string look: JSON.stringify(list) + Theme.on + width
+                onLookChanged: requestPaint()
+                // Body and band colours, one pair per snake in turn; light and dark greys with colour off.
+                function skin(i) {
+                    if (!Theme.on) return [Theme.grey1, Theme.grey3]
+                    return [[Theme.mint, Theme.green], [Theme.rose, Theme.red], [Theme.yellow, Theme.green],
+                            [Theme.lilac, Theme.violet], [Theme.sky, Theme.blue]][i % 5]
+                }
                 onPaint: {
-                    const c = getContext("2d"), s = board.cell
+                    const c = getContext("2d"), s = board.cell, ol = Math.max(3, Math.round(s * 0.035))
                     c.reset()
                     c.lineCap = "round"; c.lineJoin = "round"
+                    let snake = 0
                     for (const l of list) {
                         const x1 = board.cx(l.from), y1 = board.cy(l.from), x2 = board.cx(l.to), y2 = board.cy(l.to)
                         const dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy)
-                        const nx = -dy / len, ny = dx / len // across the link
+                        const ux = dx / len, uy = dy / len, nx = -uy, ny = ux // along and across the link
                         if (l.to > l.from) {
-                            // A ladder: two rails with rungs, on a white ground so it reads on any square.
-                            const w = s * 0.17
-                            c.strokeStyle = Theme.paper; c.lineWidth = w * 2 + s * 0.16
-                            c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke()
-                            c.strokeStyle = rail; c.lineWidth = Math.max(4, s * 0.06)
-                            for (const side of [-1, 1]) {
-                                c.beginPath(); c.moveTo(x1 + side * nx * w, y1 + side * ny * w); c.lineTo(x2 + side * nx * w, y2 + side * ny * w); c.stroke()
-                            }
-                            c.lineWidth = Math.max(3, s * 0.04)
-                            const rungs = Math.max(2, Math.round(len / (s * 0.4)))
-                            for (let i = 1; i < rungs; i++) {
-                                const t = i / rungs, px = x1 + dx * t, py = y1 + dy * t
-                                c.beginPath(); c.moveTo(px - nx * w, py - ny * w); c.lineTo(px + nx * w, py + ny * w); c.stroke()
+                            // A ladder: two rails, a little past both centres, and rungs a fixed step apart.
+                            const w = s * 0.18, ex = ux * s * 0.12, ey = uy * s * 0.12
+                            const ax = x1 - ex, ay = y1 - ey, bx = x2 + ex, by = y2 + ey
+                            const rail = Math.max(6, s * 0.075), wood = Theme.on ? Theme.wood : Theme.paper
+                            const rungs = Math.max(2, Math.round(len / (s * 0.34)))
+                            const bar = (px, py, qx, qy, wd, col) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(px, py); c.lineTo(qx, qy); c.stroke() }
+                            for (const pass of [0, 1]) {
+                                const col = pass === 0 ? Theme.ink : wood, grow = pass === 0 ? 2 * ol : 0
+                                for (let i = 1; i < rungs; i++) {
+                                    const t = i / rungs, px = x1 + dx * t, py = y1 + dy * t
+                                    bar(px - nx * w, py - ny * w, px + nx * w, py + ny * w, rail * 0.7 + grow, col)
+                                }
+                                for (const side of [-1, 1])
+                                    bar(ax + side * nx * w, ay + side * ny * w, bx + side * nx * w, by + side * ny * w, rail + grow, col)
                             }
                         } else {
-                            // A snake: a winding body with an outline, the head on the square that sends you down.
-                            const amp = s * 0.32, waves = Math.max(1, Math.round(len / (s * 2.2)))
+                            // A snake from its head (the square that sends you down) to its tail: an S curve that
+                            // starts and ends on the centres, its width falling from the neck to the tail.
+                            const [fill, band] = skin(snake++)
+                            const waves = Math.max(1, Math.round(len / (s * 2.4))), amp = s * 0.34, N = 64
                             const pts = []
-                            for (let i = 0; i <= 48; i++) {
-                                const t = i / 48, off = Math.sin(t * Math.PI * 2 * waves) * amp * Math.min(1, t * 6)
-                                pts.push([x1 + dx * t + nx * off, y1 + dy * t + ny * off])
+                            for (let i = 0; i <= N; i++) {
+                                const t = i / N, off = Math.sin(t * Math.PI * 2 * waves) * amp * Math.sin(Math.PI * t)
+                                pts.push([x1 + dx * t + nx * off, y1 + dy * t + ny * off, s * (0.3 - 0.24 * t)])
                             }
-                            const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts) c.lineTo(p[0], p[1]) }
-                            c.strokeStyle = rail; c.lineWidth = s * 0.24 + 8; path(); c.stroke()
-                            c.strokeStyle = body; c.lineWidth = s * 0.24; path(); c.stroke()
-                            // The head: a black disc with two white eyes.
-                            const r = s * 0.2
-                            c.fillStyle = rail; c.beginPath(); c.arc(x1, y1, r, 0, Math.PI * 2); c.fill()
-                            c.fillStyle = Theme.paper
+                            const seg = (i, wd, col) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(pts[i][0], pts[i][1]); c.lineTo(pts[i + 1][0], pts[i + 1][1]); c.stroke() }
+                            for (let i = 0; i < N; i++) seg(i, pts[i][2] + 2 * ol, Theme.ink)
+                            const bands = Math.max(4, Math.round(len / (s * 0.45)))
+                            for (let i = 0; i < N; i++) seg(i, pts[i][2], Math.floor(i / N * bands * 2) % 2 === 1 ? band : fill)
+                            // The head: an oval along the neck, larger than the body, with a forked tongue.
+                            const hx = pts[3][0] - x1, hy = pts[3][1] - y1, hl = Math.sqrt(hx * hx + hy * hy)
+                            const fx = -hx / hl, fy = -hy / hl // the head faces away from its body
+                            const ang = Math.atan2(fy, fx), r = s * 0.24
+                            c.save(); c.translate(x1, y1); c.rotate(ang)
+                            c.strokeStyle = Theme.on ? Theme.red : Theme.ink; c.lineWidth = Math.max(3, s * 0.03)
+                            c.beginPath(); c.moveTo(r * 1.1, 0); c.lineTo(r * 1.7, 0); c.lineTo(r * 2.0, -r * 0.25)
+                            c.moveTo(r * 1.7, 0); c.lineTo(r * 2.0, r * 0.25); c.stroke()
+                            c.fillStyle = fill; c.strokeStyle = Theme.ink; c.lineWidth = ol
+                            c.beginPath(); c.ellipse(-r * 1.15, -r * 0.95, r * 2.4, r * 1.9); c.fill(); c.stroke()
                             for (const side of [-1, 1]) {
-                                c.beginPath(); c.arc(x1 + side * nx * r * 0.45 + dx / len * r * 0.3, y1 + side * ny * r * 0.45 + dy / len * r * 0.3, r * 0.22, 0, Math.PI * 2); c.fill()
+                                c.fillStyle = Theme.paper; c.beginPath(); c.arc(r * 0.35, side * r * 0.45, r * 0.3, 0, Math.PI * 2); c.fill(); c.stroke()
+                                c.fillStyle = Theme.ink; c.beginPath(); c.arc(r * 0.45, side * r * 0.45, r * 0.13, 0, Math.PI * 2); c.fill()
                             }
+                            c.restore()
+                        }
+                    }
+                }
+            }
+            // Where a square leads: a tag in its bottom right corner with the square at the other end, a rising
+            // triangle for a ladder, a falling one for a snake.
+            Repeater {
+                id: rep3; readonly property var items: page.v ? page.v.board : []
+                model: items.length
+                Rectangle {
+                    readonly property var modelData: rep3.items[index]
+                    readonly property bool up: modelData.to > modelData.from
+                    z: 2
+                    height: Math.round(board.cell * 0.3); width: tagRow.width + Math.round(height * 0.4)
+                    x: board.margin + (board.col(modelData.from) + 1) * board.cell - width - Math.round(board.cell * 0.05)
+                    y: board.margin + (board.row(modelData.from) + 1) * board.cell - height - Math.round(board.cell * 0.05)
+                    radius: Math.round(height * 0.3); antialiasing: true
+                    color: Theme.paper; border.width: Theme.line; border.color: Theme.ink
+                    Row {
+                        id: tagRow
+                        anchors.centerIn: parent
+                        spacing: Math.round(parent.height * 0.08)
+                        Canvas {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(tagNum.font.pixelSize * 0.6); height: width
+                            readonly property string look: (parent.parent.up ? "up" : "down") + width
+                            onLookChanged: requestPaint()
+                            onPaint: {
+                                const g = getContext("2d"); g.reset(); g.fillStyle = Theme.ink; g.beginPath()
+                                if (parent.parent.up) { g.moveTo(width / 2, 0); g.lineTo(width, height); g.lineTo(0, height) }
+                                else { g.moveTo(0, 0); g.lineTo(width, 0); g.lineTo(width / 2, height) }
+                                g.closePath(); g.fill()
+                            }
+                        }
+                        Label {
+                            id: tagNum
+                            text: modelData.to; font.bold: true
+                            font.pixelSize: Math.max(Math.round(Theme.small * page.u * 0.7), Math.round(board.cell * 0.2))
                         }
                     }
                 }
@@ -146,6 +202,8 @@ Item {
                     x: board.margin + board.col(n) * board.cell + Math.round(board.cell * 0.08)
                     y: board.margin + board.row(n) * board.cell + Math.round(board.cell * 0.04)
                     text: n
+                    // A white edge round the digits, so a number reads over a snake or a ladder.
+                    style: Text.Outline; styleColor: Theme.paper
                     font.pixelSize: Math.max(Math.round(Theme.small * page.u), Math.round(board.cell * 0.26))
                     font.bold: n === 100
                 }

@@ -1,5 +1,6 @@
 // Package nonogram is a picture logic puzzle: the numbers give the runs of filled cells in each row and column.
-// The generator keeps only pictures that line-by-line logic solves completely: one solution, no guessing.
+// The puzzles are drawn pictures (pictures.go) with a name and colours, shown when solved; the level "Random"
+// makes a pattern instead. Both kinds solve by line-by-line logic alone: one solution, no guessing.
 package nonogram
 
 import (
@@ -24,29 +25,112 @@ type step struct {
 }
 
 type state struct {
-	Size  int    `json:"size"`
-	Sol   []bool `json:"sol"`
-	Marks []int8 `json:"marks"` // 0 empty, 1 filled, 2 crossed out
-	Undo  []step `json:"undo"`
-	Hints int    `json:"hints,omitempty"`
-	hint  int    // the cell of the last hint plus one, until the next move
+	Size  int      `json:"size"`
+	Pic   string   `json:"pic,omitempty"`  // the name of the drawn picture; "" for a random pattern
+	Seen  []string `json:"seen,omitempty"` // the pictures already given, carried from game to game by the page
+	Sol   []bool   `json:"sol"`
+	Marks []int8   `json:"marks"` // 0 empty, 1 filled, 2 crossed out
+	Undo  []step   `json:"undo"`
+	Hints int      `json:"hints,omitempty"`
+	hint  int      // the cell of the last hint plus one, until the next move
 	rows  [][]int
 	cols  [][]int
 }
 
+// The kinds of puzzle in the New sheet.
+const (
+	kindPicture = "picture"
+	kindRandom  = "random"
+)
+
+// newGame takes {size, kind, seen}: kind "picture" (the default) or "random"; seen is the list of pictures
+// already given (the last view's "seen"). A picture comes from those not seen yet at that size; when all of a
+// size were seen, that size starts over.
 func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 	o := struct {
-		Size int `json:"size"`
-	}{Size: 10}
+		Size int      `json:"size"`
+		Kind string   `json:"kind"`
+		Seen []string `json:"seen"`
+	}{Size: 10, Kind: kindPicture}
 	if err := kit.Decode(raw, &o); err != nil {
 		return nil, err
 	}
 	if !sizes[o.Size] {
 		return nil, kit.Errorf("unknown size")
 	}
-	g := &state{Size: o.Size, Sol: Generate(rnd, o.Size), Marks: make([]int8, o.Size*o.Size)}
+	if len(o.Seen) > 4*len(pictures) {
+		return nil, kit.Errorf("too many pictures seen")
+	}
+	g := &state{Size: o.Size, Marks: make([]int8, o.Size*o.Size), Seen: knownSeen(o.Seen)}
+	switch o.Kind {
+	case kindPicture:
+		p := g.pick(rnd)
+		g.Pic, g.Sol = p.Name, p.sol()
+	case kindRandom:
+		g.Sol = Generate(rnd, o.Size)
+	default:
+		return nil, kit.Errorf("unknown kind")
+	}
 	g.clues()
 	return g, nil
+}
+
+// knownSeen keeps the names of drawn pictures, each once, in their order.
+func knownSeen(names []string) []string {
+	out := []string{}
+	for _, name := range names {
+		if pictureNamed(name) != nil && !contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// pick draws a picture of the game's size that is not in Seen, and adds it there. When every picture of the size
+// was seen, the size starts over: its names leave Seen.
+func (g *state) pick(rnd *rand.Rand) picture {
+	var fresh []picture
+	for _, p := range pictures {
+		if len(p.Rows) == g.Size && !contains(g.Seen, p.Name) {
+			fresh = append(fresh, p)
+		}
+	}
+	if len(fresh) == 0 {
+		kept := []string{}
+		for _, name := range g.Seen {
+			if len(pictureNamed(name).Rows) != g.Size {
+				kept = append(kept, name)
+			}
+		}
+		g.Seen = kept
+		for _, p := range pictures {
+			if len(p.Rows) == g.Size {
+				fresh = append(fresh, p)
+			}
+		}
+	}
+	p := fresh[rnd.IntN(len(fresh))]
+	g.Seen = append(g.Seen, p.Name)
+	return p
+}
+
+// pictureNamed: names are unique over all sizes.
+func pictureNamed(name string) *picture {
+	for i := range pictures {
+		if pictures[i].Name == name {
+			return &pictures[i]
+		}
+	}
+	return nil
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }
 
 func load(data []byte) (kit.Game, error) {
@@ -73,11 +157,33 @@ func load(data []byte) (kit.Game, error) {
 			}
 		}
 	}
+	if len(g.Seen) > 4*len(pictures) {
+		return nil, kit.Errorf("too many pictures seen")
+	}
+	g.Seen = knownSeen(g.Seen)
+	if g.Pic != "" {
+		// A picture that is no longer drawn this way stays a plain puzzle: it plays on, without name and colours.
+		if p := pictureNamed(g.Pic); p == nil || !equalBools(p.sol(), g.Sol) {
+			g.Pic = ""
+		}
+	}
 	g.clues()
 	if !Solvable(g.rows, g.cols) {
 		return nil, kit.Errorf("the puzzle does not solve")
 	}
 	return g, nil
+}
+
+func equalBools(a, b []bool) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (g *state) clues() {
@@ -172,6 +278,9 @@ func (g *state) act(raw json.RawMessage) error {
 			g.Marks[c] = s.Old[k]
 		}
 	case a.Reset:
+		if g.Solved() {
+			return kit.Errorf("the puzzle is solved")
+		}
 		g.Marks = make([]int8, n*n)
 		g.Undo = nil
 	case a.Set != nil:
@@ -269,25 +378,33 @@ func (g *state) hintCell() int {
 }
 
 type view struct {
-	Size    int     `json:"size"`
-	Rows    [][]int `json:"rows"`
-	Cols    [][]int `json:"cols"`
-	Marks   []int8  `json:"marks"`
-	RowOK   []bool  `json:"rowOk"` // the filled cells of this line match its numbers
-	ColOK   []bool  `json:"colOk"`
-	Solved  bool    `json:"solved"`
-	CanUndo bool    `json:"canUndo"`
-	Status  string  `json:"status"`
-	Wrong   []int   `json:"wrong"` // marks that differ from the picture; the page shows them when asked to
-	Hint    int     `json:"hint"`  // the cell of the last hint, or -1
-	Hints   int     `json:"hints"`
-	Left    int     `json:"left"` // filled cells of the picture that are still open
+	Size    int      `json:"size"`
+	Rows    [][]int  `json:"rows"`
+	Cols    [][]int  `json:"cols"`
+	Marks   []int8   `json:"marks"`
+	RowOK   []bool   `json:"rowOk"` // the filled cells of this line match its numbers
+	ColOK   []bool   `json:"colOk"`
+	Solved  bool     `json:"solved"`
+	CanUndo bool     `json:"canUndo"`
+	Status  string   `json:"status"`
+	Wrong   []int    `json:"wrong"` // marks that differ from the picture; the page shows them when asked to
+	Hint    int      `json:"hint"`  // the cell of the last hint, or -1
+	Hints   int      `json:"hints"`
+	Left    int      `json:"left"`            // filled cells of the picture that are still open
+	Kind    string   `json:"kind"`            // "picture" or "random", for Again
+	Seen    []string `json:"seen"`            // the pictures given so far, for the next New
+	Name    string   `json:"name,omitempty"`  // a solved drawn picture: its name
+	Paint   string   `json:"paint,omitempty"` // and the colour letter of each cell (pictures.go); '.' empty
 }
 
 func (g *state) View() any {
 	n := g.Size
 	v := view{Size: n, Rows: g.rows, Cols: g.cols, Marks: g.Marks, RowOK: make([]bool, n), ColOK: make([]bool, n),
-		Solved: g.Solved(), CanUndo: len(g.Undo) > 0, Wrong: g.wrong(), Hint: g.hint - 1, Hints: g.Hints}
+		Solved: g.Solved(), CanUndo: len(g.Undo) > 0, Wrong: g.wrong(), Hint: g.hint - 1, Hints: g.Hints,
+		Kind: kindRandom, Seen: append([]string{}, g.Seen...)}
+	if g.Pic != "" {
+		v.Kind = kindPicture
+	}
 	for i, s := range g.Sol {
 		if s && g.Marks[i] != 1 {
 			v.Left++
@@ -308,7 +425,11 @@ func (g *state) View() any {
 			rowsDone++
 		}
 	}
-	if v.Solved {
+	if v.Solved && g.Pic != "" {
+		p := pictureNamed(g.Pic)
+		v.Name, v.Paint = p.Name, p.paint()
+		v.Status = "Solved: " + p.Name + "."
+	} else if v.Solved {
 		v.Status = "Solved."
 	} else {
 		v.Status = itoa(rowsDone) + " of " + itoa(2*n) + " lines done. " + itoa(v.Left) + " cells left."

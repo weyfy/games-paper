@@ -1,8 +1,8 @@
 import QtQuick
 import "../../shell/solo"
 
-// Pyramid: seven rows, each over the row above from 0.36 of its height down: every card shows its top strip with
-// rank and suit, and its big middle sign stays covered. Under it the stock, the drawn card, the waste and the cards taken out.
+// Pyramid: seven rows, each over the row above from 0.36 to 0.7 of its height down (rowY): every card shows its top
+// strip with rank and suit, more of it where the page has room. Under it the stock, the drawn card, the waste and the cards taken out.
 SoloTable {
     id: page
     title: "Pyramid"
@@ -11,7 +11,9 @@ SoloTable {
     tapChooses: true
     help: "Tap two cards that make 13, or a king. Tap the stock to draw. Hold a card, then tap its partner."
     cw: Math.min(Math.round(205 * u), Math.floor((boardW - 8 * gap) / 7), Math.floor((boardH - 2 * gap) / 4.16 / 1.4))
-    readonly property int rowY: Math.round(ch * 0.36)
+    // Each row lies over the one above from at least 0.36 of a card down, more where the page has free height
+    // (upright the width sets the card size), up to 0.7, so the pyramid and the row under it fill the board.
+    readonly property int rowY: Math.max(Math.round(ch * 0.36), Math.min(Math.round(ch * 0.7), Math.floor((boardH - 2 * ch - 2 * gap) / 6)))
     readonly property int x0: Math.round((boardW - 7 * cw - 6 * gap) / 2)
     readonly property int lowY: topY + 6 * rowY + ch + 2 * gap
     function colX(i) { return x0 + i * (cw + gap) }

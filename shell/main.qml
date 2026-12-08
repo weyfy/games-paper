@@ -73,6 +73,18 @@ Rectangle {
         function titleOf(id) { for (const g of games) if (g.id === id) return g.title; return id }
         function waysOf(id) { for (const g of games) if (g.id === id) return g.ways || []; return [] }
         function lobby(o) { send(61, o) }
+
+        // Records and tonight's sheet (helper/records.go, message 106): the list's record lines, the Records and
+        // Tonight pages, and the end card's reading of the game that just ended (endInfo).
+        property var records: ({ games: [], lines: ({}), stamps: [], days: [], evenings: [], pair: ["", ""], end: null })
+        property var endInfo: null
+        // The end card's "Try level N?": the next newGame of this game starts at this level (the tablet's seats
+        // too), then it is 0 again.
+        property int nextLevel: 0
+        function ended(o) { endInfo = null; send(6, o) }
+        function tonight(o) { send(7, o) }
+        function recordsDo(o) { send(8, o) }
+        function askPair() { pairSheet.open() }
         // The way a list tap chose (M8): the page opens its sheet on this card, then clears it.
         property string startWay: ""
         function openWay(id, way) { startWay = way; open(id) }
@@ -113,6 +125,7 @@ Rectangle {
             noticeText = t; noticeError = !!isError; noticeTimer.restart()
         }
         function open(id) {
+            Levels.top = 0; Levels.own = []; endInfo = null; nextLevel = 0 // the page's Level row tells the scale again
             msg = null; inkMethod = ""; shellPage = ""; shellLoader.source = ""; gameId = id
             // Relative to this file: AppLoad puts the app under its own qrc prefix. An absolute qrc:/games
             // path would give the page its own Theme and Prefs, and a setting changed here would not reach it.
@@ -123,7 +136,8 @@ Rectangle {
         // A page of the app itself; it gets the app as a start value, like a game page.
         function openShell(name) {
             shellPage = name
-            shellLoader.setSource(Qt.resolvedUrl({ colours: "ColourTest.qml", rules: "RuleBook.qml", together: "TogetherHelp.qml" }[name]), { app: app })
+            shellLoader.setSource(Qt.resolvedUrl({ colours: "ColourTest.qml", rules: "RuleBook.qml", together: "TogetherHelp.qml",
+                records: "RecordsPage.qml", tonight: "TonightPage.qml" }[name]), { app: app })
             redrawSoon.restart()
         }
         function showRules(id) {
@@ -149,7 +163,16 @@ Rectangle {
             if (together && together.over && together.state !== "ended" && !(a && a.link)) { lobby({ do: "again", game: gameId }); return }
             send(4, { game: gameId, act: a })
         }
-        function newGame(opts) { send(3, { game: gameId, opts: opts || {} }) }
+        function newGame(opts) {
+            opts = opts || {}
+            if (nextLevel > 0) {
+                opts = Object.assign({}, opts)
+                if (Array.isArray(opts.players)) opts.players = opts.players.map(p => p.tablet ? Object.assign({}, p, { level: nextLevel }) : p)
+                else opts.level = nextLevel
+                nextLevel = 0
+            }
+            send(3, { game: gameId, opts: opts })
+        }
         // Back to the list. A together game that runs asks first (it ends for both); after a round it ends at
         // once ("Another game"). Leaving a page takes back a question about its game (`back`).
         function back(ended) {
@@ -161,6 +184,7 @@ Rectangle {
             if (gameId !== "" && rulesId === "") send(5, { game: gameId, back: true })
             rulesId = ""; focusBeforeRules = null
             pageLoader.source = ""; shellLoader.source = ""; gameId = ""; shellPage = ""; msg = null; inkMethod = ""; noticeText = ""
+            endInfo = null; nextLevel = 0
             send(1, {})
             redrawSoon.restart()
         }
@@ -223,6 +247,7 @@ Rectangle {
         // A question from the other tablet, over any page (S5); the name sheet of Connect and Play.
         InviteCard { app: app }
         NameSheet { id: nameSheet; app: app; z: 72 }
+        PairSheet { id: pairSheet; app: app; z: 72 }
 
         // "Making a new game": generators can take a second on the tablet.
         Rectangle {
@@ -286,6 +311,14 @@ Rectangle {
             case 161:
                 if (m.note && m.note !== app.hall.note) app.notice(m.note)
                 app.hall = m; app.hallSeen = Date.now()
+                break
+            case 106:
+                app.records = m
+                if (m.end && m.end.game === app.gameId) {
+                    // A result: the end card's reading. No result: only the tonight's-sheet line changed.
+                    if (m.end.result !== "") app.endInfo = m.end
+                    else if (app.endInfo && app.endInfo.game === m.end.game) app.endInfo = Object.assign({}, app.endInfo, { noted: m.end.noted })
+                }
                 break
             case 162: // a yes made a table: its page opens (over Rules too)
                 if (app.rulesId !== "") { app.rulesId = ""; app.focusBeforeRules = null }

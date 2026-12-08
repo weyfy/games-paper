@@ -249,7 +249,11 @@ Item {
         together: page.together
         winWord: "You win"; lossWord: page.tablet ? "The tablet wins" : page.together ? page.otherCap + " wins" : "They win"
         text: page.v ? "Points: you " + page.v.score[0] + ", " + page.other + " " + page.v.score[1] + "." : ""
-        onAgain: page.app.act({ again: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet", rounds: page.v.rounds })
+            else page.app.act({ again: true })
+        }
     }
 
     LinkCard { id: linkCard; app: page.app; game: "Categories"; waitButton: "Wait here"; onNewGame: newSheet.open() }

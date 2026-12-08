@@ -1,11 +1,14 @@
 import QtQuick
 import "../../shell"
+import "../letters"
 
 // Letters for two. One player sets a word, the other finds it letter by letter; then the roles swap.
 // Against the tablet, the tablet sets every word. Linked (v.link), each tablet shows only its own view:
 // the finder's view holds the found letters only. The keys and boxes are drawn as in Letters.
-// Colour on: a hit key turns green with a heavy frame, a missed key light red and struck through, the
-// miss boxes red; letters not found are red. Colour off: black keys, strokes and grey letters.
+// The misses: two flowers side by side, one per player, with a plain label each (games/letters/Flower.qml).
+// The finder's flower drops a petal per miss; the setter's stays whole. Every used key is struck through.
+// Colour on: a hit key turns green with a heavy frame, a missed key light red; letters not found are red.
+// Colour off: black keys, strokes and grey letters.
 Item {
     id: page
     property var app
@@ -44,12 +47,22 @@ Item {
     readonly property var kbRows: de ? ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     readonly property int gap: Math.round(14 * u)
     readonly property int kbW: width - Math.round(60 * u)
-    readonly property int keyW: Math.min(Math.round(140 * u), Math.floor((kbW - 10 * gap) / 11))
-    readonly property int keyH: Math.round(124 * u)
+    // The keys take the full width: the longest row fills it.
+    readonly property int perRow: de ? 11 : 10
+    readonly property int keyW: Math.floor((kbW - (perRow - 1) * gap) / perRow)
+    readonly property int keyH: Math.round((app.landscape ? 104 : 124) * u)
     readonly property int kbH: 3 * keyH + 2 * gap
     readonly property var letters: phase === "set" ? [...typed] : v ? v.slots : []
     readonly property int n: Math.max(letters.length, 6)
     readonly property int slot: Math.min(Math.round(130 * u), Math.floor((width - 60 * u) / n) - gap)
+    // Who finds the word in the round on screen: me, unless I set it.
+    readonly property bool iFind: !!v && !v.mySet
+    // The flowers fill the space between the controls and the keys, side by side.
+    readonly property int flTop: area.y + area.height + Math.round(30 * u)
+    readonly property int flBottom: kb.y - Math.round(30 * u)
+    readonly property int labelH: Math.round(2 * Theme.body * 1.4 * u)
+    readonly property int flS: Math.max(100, Math.min(Math.round(560 * u), Math.floor((width - 180 * u) / 2),
+        Math.floor((flBottom - flTop - labelH) / 1.15)))
 
     Bar {
         id: bar
@@ -72,8 +85,8 @@ Item {
     Column {
         id: area
         width: page.width
-        spacing: Math.round(60 * page.u)
-        y: bar.height + Math.round(40 * page.u)
+        spacing: Math.round((page.app.landscape ? 24 : 50) * page.u)
+        y: bar.height + Math.round((page.app.landscape ? 24 : 40) * page.u)
 
         // The match: round and score. My score has a green frame with colour, theirs a blue one.
         Row {
@@ -131,45 +144,57 @@ Item {
             }
         }
 
-        // Setting a word: Delete and Done. Done sends the word to the game; until then it stays here.
-        Row {
-            visible: page.phase === "set"
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.round(30 * page.u)
-            Btn { u: page.u; text: "Delete"; enabled: page.typed !== ""; onClicked: page.typed = page.typed.slice(0, -1) }
-            Btn { u: page.u; text: "Done"; strong: true; enabled: [...page.typed].length >= 3; onClicked: page.done() }
-        }
-
-        // The misses: one box fills for every wrong letter.
-        Column {
-            visible: page.phase === "guess" || page.phase === "watch" || page.phase === "shown" || page.phase === "over"
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.round(20 * page.u)
+        // Setting a word: Delete and Done; after a round: Next round. One slot of fixed height, so the flowers
+        // below keep their size in every phase.
+        Item {
+            width: parent.width; height: Math.round(Theme.touch * page.u)
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Math.round(18 * page.u)
-                Repeater {
-                    model: page.v ? page.v.max : 8
-                    Rectangle {
-                        width: Math.round(76 * page.u); height: width; radius: Math.round(8 * page.u); antialiasing: true
-                        color: page.v && index < page.v.misses ? Theme.bad : Theme.paper
-                        border.width: Theme.outline; border.color: Theme.ink
-                    }
+                visible: page.phase === "set"
+                anchors.centerIn: parent
+                spacing: Math.round(30 * page.u)
+                Btn { u: page.u; text: "Delete"; enabled: page.typed !== ""; onClicked: page.typed = page.typed.slice(0, -1) }
+                Btn { u: page.u; text: "Done"; strong: true; enabled: [...page.typed].length >= 3; onClicked: page.done() }
+            }
+            // A round ended: the next one starts on a tap of either player.
+            Btn {
+                visible: page.phase === "shown"
+                anchors.centerIn: parent
+                u: page.u; strong: true; text: "Next round"
+                onClicked: if (card.free) page.app.act({ next: true })
+            }
+        }
+    }
+
+    // The misses: one flower per player. The finder's drops a petal per miss; the setter's stays whole.
+    Row {
+        id: flowers
+        visible: !!page.v
+        x: Math.round((page.width - width) / 2)
+        y: page.flTop + Math.max(0, Math.floor((page.flBottom - page.flTop - height) / 2))
+        spacing: Math.round(120 * page.u)
+        Repeater {
+            model: 2
+            Column {
+                readonly property bool me: index === 0
+                readonly property bool finds: me === page.iFind
+                spacing: Math.round(6 * page.u)
+                Flower {
+                    s: page.flS
+                    petals: page.v ? page.v.max : 8
+                    lost: parent.finds && page.v ? page.v.misses : 0
+                    won: parent.finds && !!page.v && page.v.found
+                }
+                Label {
+                    width: page.flS; horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: Math.round(Theme.body * page.u); font.bold: true
+                    text: parent.me ? "You" : page.they
+                }
+                Label {
+                    width: page.flS; horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: Math.round(Theme.body * page.u)
+                    text: !page.v ? "" : parent.finds ? "Misses: " + page.v.misses + " of " + page.v.max : "Set the word"
                 }
             }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                font.pixelSize: Math.round(Theme.body * page.u)
-                text: page.v ? "Misses: " + page.v.misses + " of " + page.v.max : ""
-            }
-        }
-
-        // A round ended: the next one starts on a tap of either player.
-        Btn {
-            visible: page.phase === "shown"
-            anchors.horizontalCenter: parent.horizontalCenter
-            u: page.u; strong: true; text: "Next round"
-            onClicked: if (card.free) page.app.act({ next: true })
         }
     }
 
@@ -178,7 +203,7 @@ Item {
         id: kb
         spacing: page.gap
         x: Math.round((page.width - width) / 2)
-        y: page.height - height - Math.round(60 * page.u)
+        y: page.height - height - Math.round((page.app.landscape ? 40 : 60) * page.u)
         readonly property bool live: page.phase === "set" || page.phase === "guess"
         Repeater {
             model: page.kbRows
@@ -203,11 +228,12 @@ Item {
                             font.pixelSize: Math.round(Theme.big * page.u); font.bold: !parent.miss
                             color: parent.down || (parent.hit && !Theme.on) ? Theme.paper : kb.live || parent.tried ? Theme.ink : Theme.grey2
                         }
-                        // A missed key is struck through.
+                        // A used key is struck through: red on a miss with colour, ink on a hit (paper on black).
                         Rectangle {
-                            visible: parent.miss
-                            anchors.centerIn: parent; width: Math.round(parent.width * 0.9); height: Math.max(3, Math.round(5 * page.u))
-                            rotation: -35; antialiasing: true; color: Theme.bad
+                            visible: parent.tried && !parent.down
+                            anchors.centerIn: parent; width: Math.round(Math.min(parent.width, parent.height) * 0.9); height: Math.max(3, Math.round(6 * page.u))
+                            rotation: -35; antialiasing: true
+                            color: parent.miss ? Theme.bad : Theme.on ? Theme.ink : Theme.paper
                         }
                         MouseArea { id: keyTouch; anchors.fill: parent; anchors.margins: -page.gap / 2; onClicked: page.key(modelData) }
                     }
@@ -226,7 +252,11 @@ Item {
             + page.v.word.split("").map(page.up).join("") + "."
             + (page.together ? "" : page.v.theyAgain && !page.v.again ? " The other player wants another match."
                 : page.v.again && !page.v.theyAgain ? " Waiting for the other player." : "")
-        onAgain: page.app.act({ again: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet", lang: page.v.lang, rounds: page.v.rounds })
+            else page.app.act({ again: true })
+        }
     }
 
     LinkCard { id: card; app: page.app; lk: page.lk; game: "Letters for two"; readyText: "Type my word"; onNewGame: newSheet.open() }
@@ -239,7 +269,8 @@ Item {
         current: page.v && page.v.mode === "tablet" ? "tablet" : ""
         linkOpts: ({ mode: "linked", lang: lang.value, rounds: rounds.value })
         onStart: (way) => page.app.newGame({ mode: "tablet", level: lv.value, lang: lang.value, rounds: rounds.value })
-        Choice { id: lv; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "Level: misses allowed"; value: page.v && page.v.mode === "tablet" ? page.v.level : 2; options: [[1, "Ten"], [2, "Eight"], [3, "Six"]] }
+        Choice { id: lv; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "Level: misses allowed"; value: page.v && page.v.mode === "tablet" ? page.v.level : 2; options: [[1, "Ten"], [2, "Eight"], [3, "Six"]]
+            names: ["Ten misses", "Eight misses", "Six misses"] }
         Choice { id: lang; width: parent.width; u: page.u; title: "Language"; value: page.v ? page.v.lang : "de"; options: [["de", "German"], ["en", "English"]] }
         Choice { id: rounds; width: parent.width; u: page.u; title: "Rounds"; value: page.v ? page.v.rounds : 4; options: [[2, "2"], [4, "4"], [6, "6"]] }
     }

@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 
 // The seats of a new dice game, inside the page's WhoSheet (cards off, as Harbour market): how many play, then
-// for each seat its colour and who plays it. A tap on who goes A person, The tablet, level 1, 2, 3, and for the
+// for each seat its colour and who plays it. A tap on who goes A person, The tablet at level 1, 2, 3 (Gentle, Fair, Strong), and for the
 // second seat The other tablet, then A person again. With the other tablet the game goes through the room
 // (kit/duo): two people, one on each tablet, so the seats stay at two and the first is This tablet.
 Column {
@@ -19,6 +19,7 @@ Column {
     readonly property bool remote: list.length > 1 && !!list[1].remote
     width: parent ? parent.width : 0
     spacing: Math.round(14 * u)
+    Component.onCompleted: Levels.top = Math.max(Levels.top, 3) // three levels: the end card's next one
 
     // fill sets the seats from the game on screen; rem: the second seat is the other tablet.
     function fill(rem) {
@@ -60,7 +61,7 @@ Column {
     function whoText(i, p) {
         if (remote && i === 0) return "This tablet"
         if (p.remote) return "The other tablet"
-        return p.tablet ? "The tablet, level " + p.level : "A person"
+        return p.tablet ? "The tablet, " + Levels.seat(p.level, 3) : "A person"
     }
 
     Choice {

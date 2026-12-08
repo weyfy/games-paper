@@ -26,32 +26,44 @@ import (
 	"gamespaper/games/categories"
 	"gamespaper/games/chess"
 	"gamespaper/games/codebreaker"
+	"gamespaper/games/conquest"
+	"gamespaper/games/cribbage"
+	"gamespaper/games/dicesheets"
 	"gamespaper/games/dominoes"
 	"gamespaper/games/dots"
 	"gamespaper/games/draughts"
 	"gamespaper/games/drawguess"
 	"gamespaper/games/eights"
 	"gamespaper/games/fiverow"
+	"gamespaper/games/folded"
 	"gamespaper/games/fourrow"
+	"gamespaper/games/foxgeese"
 	"gamespaper/games/goban"
 	"gamespaper/games/gofish"
+	"gamespaper/games/hearts"
+	"gamespaper/games/honeycomb"
 	"gamespaper/games/hundred"
+	"gamespaper/games/konane"
 	"gamespaper/games/letterstwo"
 	"gamespaper/games/liarsdice"
 	"gamespaper/games/mancala"
 	"gamespaper/games/market"
 	"gamespaper/games/mill"
+	"gamespaper/games/oldmaid"
 	"gamespaper/games/pig"
 	"gamespaper/games/poker"
+	"gamespaper/games/racetrack"
 	"gamespaper/games/reversi"
 	"gamespaper/games/rummy"
 	"gamespaper/games/seabattle"
 	"gamespaper/games/ship"
 	"gamespaper/games/shutbox"
 	"gamespaper/games/sixtysix"
+	"gamespaper/games/spite"
 	"gamespaper/games/sudokurace"
 	"gamespaper/games/tenthousand"
 	"gamespaper/games/war"
+	"gamespaper/games/wordsteps"
 	"gamespaper/kit"
 	"gamespaper/room"
 )
@@ -71,19 +83,8 @@ func main() {
 	lobbyPer := flag.Int("lobby-per-address", 2, "lobby places of one address")
 	flag.Parse()
 	logger := log.New(os.Stderr, "gamesroom: ", 0)
-	cfg := room.Config{
-		Games: []kit.Def{seabattle.Def(), dominoes.Def(), liarsdice.Def(), sudokurace.Def(), drawguess.Def(), categories.Def(),
-			letterstwo.Def(), codebreaker.Def(), fourrow.Def(), reversi.Def(), mill.Def(), draughts.Def(), mancala.Def(),
-			fiverow.Def(), dots.Def(), goban.Def(), chess.Def(), eights.Def(), sixtysix.Def(), rummy.Def(), gofish.Def(), war.Def(), market.Def(), poker.Def(),
-			tenthousand.Def(), pig.Def(), hundred.Def(), ship.Def(), shutbox.Def()},
-		Rules: map[string]string{"seabattle": seabattle.Rules, "dominoes": dominoes.Rules, "liarsdice": liarsdice.Rules,
-			"sudokurace": sudokurace.Rules, "drawguess": drawguess.Rules, "categories": categories.Rules,
-			"letterstwo": letterstwo.Rules, "codebreaker": codebreaker.Rules, "eights": eights.Rules, "sixtysix": sixtysix.Rules,
-			"rummy": rummy.Rules, "gofish": gofish.Rules, "war": war.Rules, "market": market.Rules, "poker": poker.Rules,
-			"tenthousand": tenthousand.Rules, "pig": pig.Rules, "hundred": hundred.Rules, "ship": ship.Rules, "shutbox": shutbox.Rules},
-		Hosts: hosts,
-		Log:   logger,
-	}
+	cfg := config()
+	cfg.Hosts, cfg.Log = hosts, logger
 	var err error
 	if *allow != "" {
 		if cfg.Allow, err = room.ParseAllow(*allow); err != nil {
@@ -128,5 +129,28 @@ func main() {
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Println(err)
 		os.Exit(1)
+	}
+}
+
+// config: the games of the room and the rules its browser page shows.
+func config() room.Config {
+	return room.Config{
+		Games: []kit.Def{seabattle.Def(), dominoes.Def(), liarsdice.Def(), sudokurace.Def(), drawguess.Def(), categories.Def(),
+			letterstwo.Def(), codebreaker.Def(), fourrow.Def(), reversi.Def(), mill.Def(), draughts.Def(), mancala.Def(),
+			foxgeese.Def(), konane.Def(), honeycomb.Def(),
+			fiverow.Def(), dots.Def(), goban.Def(), chess.Def(), eights.Def(), sixtysix.Def(), rummy.Def(), gofish.Def(), war.Def(), market.Def(), poker.Def(),
+			tenthousand.Def(), pig.Def(), hundred.Def(), ship.Def(), shutbox.Def(),
+			oldmaid.Def(), cribbage.Def(), spite.Def(), hearts.Def(),
+			folded.Def(), wordsteps.Def(), dicesheets.Def(), racetrack.Def(),
+			conquest.Def()},
+		Rules: map[string]string{"seabattle": seabattle.Rules, "dominoes": dominoes.Rules, "liarsdice": liarsdice.Rules,
+			"sudokurace": sudokurace.Rules, "drawguess": drawguess.Rules, "categories": categories.Rules,
+			"letterstwo": letterstwo.Rules, "codebreaker": codebreaker.Rules, "eights": eights.Rules, "sixtysix": sixtysix.Rules,
+			"rummy": rummy.Rules, "gofish": gofish.Rules, "war": war.Rules, "market": market.Rules, "poker": poker.Rules,
+			"tenthousand": tenthousand.Rules, "pig": pig.Rules, "hundred": hundred.Rules, "ship": ship.Rules, "shutbox": shutbox.Rules,
+			"oldmaid": oldmaid.Rules, "cribbage": cribbage.Rules, "spite": spite.Rules, "hearts": hearts.Rules,
+			"folded": folded.Rules, "wordsteps": wordsteps.Rules, "dicesheets": dicesheets.Rules, "racetrack": racetrack.Rules,
+			"foxgeese": foxgeese.Rules, "konane": konane.Rules, "honeycomb": honeycomb.Rules,
+			"conquest": conquest.Rules},
 	}
 }

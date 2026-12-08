@@ -4,7 +4,7 @@
 Move all fifty-two cards onto four piles, one for each suit, from ace up to king.
 
 ## Setup
-The cards are dealt into seven piles. The first pile has one card, the last has seven. Only the top card of each pile faces up. The rest of the cards form the stock, face down. Four empty places above wait for the suits.
+Seven piles get one to seven cards. Only the top card of each pile faces up. The rest form the stock, face down.
 
 ## Your turn
 Make any move these rules allow:
@@ -18,13 +18,15 @@ Make any move these rules allow:
 
 ## End of the game
 You win when all cards sit on the four suit places. Not every deal can be won.
+With "Winnable deals only", a solver on the tablet has won each deal before you see it.
 
 ## On this tablet
 - New: draw one card or three cards from the stock. Three is harder.
-- When the stock is empty, tap it to turn the waste over. This works as often as you like.
+- New: choose "Winnable deals only" or "Any deal". Any deal may have no way to win.
+- Tap the empty stock to turn the waste over, as often as you like.
 - Tap a card to send it to its best place.
-- To choose the place, hold the card until a heavy frame shows. Then tap the pile.
+- Or hold a card until a heavy frame shows, then tap a pile.
 - Or drag cards onto a pile. Frames mark the piles that take them.
-- Hint frames the cards of one useful move, green with colour.
+- Hint marks one useful move.
 - Undo takes back the last move.
 - Finish sends every card home once all cards face up.

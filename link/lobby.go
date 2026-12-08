@@ -29,9 +29,20 @@ const (
 	MaxName     = 12 // runes of a name a person types
 	MaxRoomName = 15 // runes of a name the room gives back ("Anna 2")
 	MaxID       = 1 << 30
-	MaxGames    = 32 // games one device names at enter
-	// LobbyProto is the version of the lobby's rules. Two devices play together only with the same number.
-	LobbyProto = 1
+	MaxGames    = 64 // games one device names at enter; as many as a room names in its hello (ParseHello)
+	// LobbyProto is the version of the lobby's rules. Two devices play together only with the same number, and
+	// the room's own (its games are those of its version). 2 since the room and the tablets after 0.6.0: a view
+	// of War changed, and a tablet names more than 32 games.
+	LobbyProto = 2
+)
+
+// The texts when the room and a tablet run other versions. A tablet of 0.6.0 shows the room's text as it comes.
+const (
+	TabletOlder = "Games on this tablet is older than the game room. Update Games on this tablet to play together."
+	RoomOlder   = "The game room is older than Games on this tablet. Update the game room to play together."
+	OtherOlder  = "Games on the other tablet is older than the game room. Update Games on that tablet to play together."
+	// oldRoomTooMany: how a room of 0.6.0 (at most 32 games at enter) refuses this tablet's list.
+	oldRoomTooMany = "The room did not understand: too many games."
 )
 
 // First: who starts a game that a question asks for, seen from the asker.
@@ -107,7 +118,7 @@ type Person struct {
 	Sign  int      `json:"sign"` // 0..MaxLobby-1: the sign beside the name (disc, square, ...), so it reads without colour
 	State string   `json:"state"`
 	Proto int      `json:"proto"`
-	Games []string `json:"games"` // the games of this device that the room has too
+	Games []string `json:"games"` // the games of this device that the room and the device that looks have too
 }
 
 // Ask is one question.

@@ -155,7 +155,8 @@ Item {
                     width: Math.round(page.cell * 0.28); height: width
                     anchors.right: parent.right; anchors.top: parent.top
                     property color fill: Theme.bad
-                    onFillChanged: requestPaint()
+                    readonly property string look: fill + " " + width + "x" + height
+                    onLookChanged: requestPaint()
                     onPaint: { const g = getContext("2d"); g.reset(); g.fillStyle = fill; g.beginPath(); g.moveTo(0, 0); g.lineTo(width, 0); g.lineTo(width, height); g.closePath(); g.fill() }
                 }
                 // A wrong number, after the race: a heavy diagonal line.
@@ -245,7 +246,15 @@ Item {
         text: !page.v || !page.v.phase ? "" : (page.v.next && !page.v.theyNext ? "Waiting for " + page.other + ". " : "")
             + "Filled: you " + page.v.mine + ", " + page.other + " " + page.v.theirs + " of " + page.v.empty
             + ". Races won: you " + page.won[0] + ", " + page.other + " " + page.won[1] + "."
-        onAgain: page.app.act({ next: true })
+        onAgain: {
+            // "Try level N?" (shell/EndCard.qml): a new race with the tablet one speed faster, on a puzzle of the
+            // same kind. The level here is the tablet's speed (pace); the puzzle's kind stays.
+            if (page.app.nextLevel > 0) {
+                const n = page.app.nextLevel
+                page.app.nextLevel = 0
+                page.app.newGame({ mode: "tablet", level: page.v.level, pace: n })
+            } else page.app.act({ next: true })
+        }
     }
 
     // New: "Who plays?" and the game's own rows (shell/WhoSheet.qml); two tablets through the lobby, or with a code.
@@ -255,7 +264,7 @@ Item {
         current: page.v && page.v.mode === "tablet" ? "tablet" : ""
         linkOpts: ({ mode: "linked", level: puzzle.value })
         onStart: (way) => page.app.newGame({ mode: way, level: puzzle.value, pace: lv.value })
-        Choice { id: lv; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "Tablet speed"; value: page.v && page.v.pace ? page.v.pace : 2; options: [[1, "1"], [2, "2"], [3, "3"]] }
+        Choice { id: lv; visible: newSheet.way === "tablet"; width: parent.width; u: page.u; title: "Level: the tablet's speed"; value: page.v && page.v.pace ? page.v.pace : 2; options: [[1, "1"], [2, "2"], [3, "3"]] }
         Choice {
             id: puzzle; width: parent.width; u: page.u; title: "Puzzle"
             value: page.v && page.v.level ? page.v.level : "easy"

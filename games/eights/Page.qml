@@ -9,7 +9,7 @@ CardTable {
     id: t
     gameId: "eights"
     title: "Crazy eights"
-    levelNote: "Level 1 plays at random. Level 3 keeps its eights and watches your passes."
+    levelNote: "Gentle plays at random. Strong keeps its eights and watches your passes."
     readonly property var vv: v || ({})
     property string eight: "" // an eight waiting for its suit
     onVChanged: eight = ""

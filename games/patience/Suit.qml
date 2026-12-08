@@ -9,9 +9,9 @@ Canvas {
     readonly property bool red: s === 1 || s === 2
     readonly property bool hollow: red && !Theme.on
     readonly property color tone: red ? Theme.suitRed : Theme.ink
-    onToneChanged: requestPaint()
-    onSChanged: requestPaint()
-    onWidthChanged: requestPaint()
+    // Paint again only when what it shows changes (docs/refresh.md).
+    readonly property string look: tone + (hollow ? " hollow " : " ") + s + " " + width + "x" + height
+    onLookChanged: requestPaint()
     onPaint: {
         const g = getContext("2d")
         g.reset()

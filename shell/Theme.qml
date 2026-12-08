@@ -53,6 +53,11 @@ QtObject {
     readonly property color own: on ? blue : ink              // a number the player wrote
     readonly property color suitRed: on ? red : ink
     readonly property color cardBack: on ? blue : grey2
+    // The card backs (Settings, Prefs.cardBack): lattice on blue, stripes on red, checks on green; each is white on
+    // one solid ground, so it reads in grey. A value that is none of the three draws the lattice.
+    readonly property var backs: [["lattice", "Lattice"], ["stripes", "Stripes"], ["checks", "Checks"]]
+    function backKind(b) { return b === "stripes" || b === "checks" ? b : "lattice" }
+    function backGround(b) { return b === "stripes" ? (on ? red : grey3) : b === "checks" ? (on ? green : grey2) : cardBack }
     readonly property color board: on ? wood : paper          // the go board, the four in a row frame
     readonly property color pressed: ink                      // the touch answer: black, drawn fast
     // Table games: up to six players, each with a colour and a sign of its own. The sign alone tells the
@@ -82,7 +87,7 @@ QtObject {
     // The list: one colour per kind of game. The kind's name is the second sign.
     function kindFill(kind) {
         if (!on) return paper
-        return ({ table: wood, puzzle: mint, board: sky, words: yellow, cards: rose, tool: lilac })[kind] || grey1
+        return ({ table: wood, dice: wood, puzzle: mint, board: sky, words: yellow, cards: rose, tool: lilac })[kind] || grey1
     }
 
     // Fifteen: each tile is tinted by the row it belongs in, so a tile's home row shows at a glance.

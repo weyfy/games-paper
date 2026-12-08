@@ -5,6 +5,8 @@ import QtQuick
 // height it had at its tallest while open, so Start stays in place when a choice hides a row.
 // `pic`: a game's id; a New sheet shows the game's picture (96 px, docs/pictures.md) beside its title. The panel
 // stands on whole pixels, so the picture is never drawn between two pixels.
+// While open the sheet takes the keys of a keyboard cover (Keyboard.qml): its own buttons answer, every other key
+// stops here, so nothing reaches the page behind it. On close the page gets its focus back.
 Rectangle {
     id: s
     property var app
@@ -18,8 +20,25 @@ Rectangle {
     color: "transparent"
     z: 40
     property real tallest: 0
-    function open() { tallest = 0; visible = true; grow() }
+    // A sheet is built before the page has its width, so each Flow first stacks every button on its own line and
+    // lays out again only when shown. settle() lays the rows out now, inner ones first, so open() measures the real height.
+    function settle(it) { for (let i = 0; i < it.children.length; i++) settle(it.children[i]); if (it.forceLayout) it.forceLayout() }
+    function open() { tallest = 0; visible = true; settle(col); grow() }
     function grow() { if (visible) tallest = Math.max(tallest, col.implicitHeight) }
+    property Item focusBefore: null
+    onVisibleChanged: {
+        if (visible) {
+            focusBefore = Window.activeFocusItem
+            Keyboard.take(s)
+            keyStop.forceActiveFocus()
+        } else {
+            Keyboard.give(s)
+            if (focusBefore) focusBefore.forceActiveFocus()
+            focusBefore = null
+        }
+    }
+    Component.onDestruction: Keyboard.give(s)
+    Item { id: keyStop; Keys.onPressed: (e) => e.accepted = true }
     MouseArea { anchors.fill: parent }
     Rectangle {
         x: Math.floor((parent.width - width) / 2); y: Math.floor((parent.height - height) / 2)

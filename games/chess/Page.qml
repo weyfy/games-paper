@@ -227,7 +227,7 @@ Item {
             spacing: Math.round(16 * page.u)
             Flow {
                 width: parent.width; spacing: Math.round(14 * page.u)
-                Btn { u: page.u; quiet: true; text: "‹ Games"; keys: "Backspace"; onClicked: page.app.back() }
+                Btn { u: page.u; quiet: true; text: "‹ Games"; onClicked: page.app.back() }
                 Btn { u: page.u; quiet: true; text: "Rules"; onClicked: page.app.showRules("chess") }
                 Btn { u: page.u; quiet: true; text: "Turn"; onClicked: page.app.rotate() }
                 Btn { u: page.u; quiet: true; text: "Redraw"; onClicked: page.app.redraw() }

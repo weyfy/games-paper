@@ -69,6 +69,8 @@ Used by:
 | `shell/DieFace.qml` | the die's value | Backgammon, Ludo, Yacht, Snakes and ladders, Liar's dice, Harbour market (with the dice pad of `shell/DicePad.qml`); through `shell/dice/DiceFrame.qml`: Pig, Hundred, Ten thousand, Ship, captain and crew, Shut the box; the small dice of a turn in `shell/dice/RaceTrack.qml` (Pig, Hundred) |
 | `games/fifteen/Page.qml`, each tile | the tile's number | Fifteen |
 | `games/reversi/Page.qml`, each disc | the disc's colour | Reversi |
+| `shell/KeyPad.qml`, the keys | the key page (abc, àé, 123) and capitals or small letters | The tablet's name (`shell/NameSheet.qml`, Together); the two names for tonight's sheet (`shell/PairSheet.qml`) |
+| `shell/Rosette.qml` | the stars and the ring's colour | The end card of every game after a win (`shell/EndCard.qml`, `shell/DuoEnd.qml`) |
 
 An area that was black within the last 300 ms (the touch answer) is clean already and gets no second step.
 A new item (a card dealt, a die rolled onto an empty tray) shows at once: it draws on paper, not over an old
@@ -80,6 +82,24 @@ While a finger is down the area uses the fast mode, and the pressed thing turns 
 Pairs the pressed card (and, while a miss is on show, the two miss cards) stays black after the finger lifts,
 until the helper's next view is on screen, so the new face draws from black. If no view comes (an error), the
 cards show again after 2 s.
+
+## 4. A Canvas paints when its look changes, and only then
+
+Each Canvas names what it shows in one string, `look`: its kind, its colour, its value and its size. It paints
+on `onLookChanged: requestPaint()` and nowhere else: no timer, no `onWidthChanged`, no signal of the page. A
+page at rest paints nothing; a turn of the tablet changes the size, so each drawing paints once.
+
+```qml
+Canvas {
+    readonly property string look: tone + " " + s + " " + width + "x" + height
+    onLookChanged: requestPaint()
+    onPaint: { ... }
+}
+```
+
+The pen is the one kept case: the line under the pen (`shell/PenPad.qml`, `live`) and the sheet of the pen test
+(`games/pentest/Page.qml`) paint each piece of a stroke as the pen moves. `helper/canvas_test.go` fails on a
+Canvas without `look` and on any other `requestPaint`; its list `canvasKept` names the kept lines and why.
 
 ## What is a guess
 

@@ -134,8 +134,10 @@ Rectangle {
             e.accepted = true
         }
     }
-    onVisibleChanged: if (visible) keys.forceActiveFocus()
-    Component.onCompleted: if (visible) keys.forceActiveFocus()
+    // While open the rules hold the keys (Keyboard.qml): the page's buttons behind them do not answer.
+    onVisibleChanged: if (visible) { Keyboard.take(reader); keys.forceActiveFocus() } else Keyboard.give(reader)
+    Component.onCompleted: if (visible) { Keyboard.take(reader); keys.forceActiveFocus() }
+    Component.onDestruction: Keyboard.give(reader)
 
     // The measure: the same type and width as the text on the page, never shown.
     Label { id: meas; visible: false; wrapMode: Text.Wrap; lineHeight: 1.15 }

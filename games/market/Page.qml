@@ -383,7 +383,7 @@ Item {
             place: page.land ? { x: page.side.x, y: page.side.y + index * (page.bandH + page.gap), w: page.side.w, h: page.bandH, r: 0 }
                              : { x: page.gap + col * (bw + page.gap), y: page.ringBox.y + page.ringBox.h + page.gap + row * (page.bandH + page.gap), w: bw, h: page.bandH, r: 0 }
             seat: modelData.colour
-            name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet " + modelData.level : "")
+            name: Theme.seatName(modelData.colour) + (modelData.tablet ? " · tablet, " + Levels.seat(modelData.level, 3) : "")
                 + (page.v.you === index ? " · you" : "") + (modelData.out ? " · out" : "")
             score: String(modelData.coins)
             current: !page.v.over && page.v.due === index
@@ -585,7 +585,7 @@ Item {
     }
 
     // ---- New game: the seats say who plays (shell/WhoSheet.qml with cards off), then the length and the dice. ----
-    // A seat is "A person" at this tablet, "The tablet, level N", or for the second seat "The other tablet": then
+    // A seat is "A person" at this tablet, "The tablet, Fair", or for the second seat "The other tablet": then
     // the game goes to the other tablet through the lobby (or with a code), the first seat is "This tablet",
     // and seats three and four can only be the tablet.
     WhoSheet {
@@ -646,11 +646,11 @@ Item {
             }
             seatList = ps
         }
-        // The shared seat words (shell/TableSetup.qml): A person, The tablet, level N, The other tablet, This tablet.
+        // The shared seat words (shell/TableSetup.qml): A person, The tablet, Fair (shell/Levels.qml), The other tablet, This tablet.
         function whoText(i, p) {
             if (linked && i === 0) return "This tablet"
             if (p.remote) return "The other tablet"
-            return p.tablet ? "The tablet, level " + Math.max(1, p.level) : "A person"
+            return p.tablet ? "The tablet, " + Levels.seat(Math.max(1, p.level), 3) : "A person"
         }
         Choice {
             width: parent.width; u: page.u; title: "Seats"
@@ -784,9 +784,8 @@ Item {
         id: em
         property string kind: "sea"
         property bool struck: false
-        onKindChanged: requestPaint()
-        onStruckChanged: requestPaint()
-        onWidthChanged: requestPaint()
+        readonly property string look: kind + (struck ? " struck " : " ") + width + "x" + height
+        onLookChanged: requestPaint()
         onPaint: {
             const c = getContext("2d"), s = Math.min(width, height)
             c.reset()

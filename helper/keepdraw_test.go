@@ -23,8 +23,6 @@ var keepDrawKept = map[string]string{
 	"games/mill/Page.qml: page.land && page.v ? page.v.hand[side.who - 1] : 0":                   "a number: the pieces in hand",
 	"games/backgammon/Page.qml: page.players.length > parent.p ? page.players[parent.p].off : 0": "a number: the checkers borne off",
 	"games/codebreaker/Page.qml: page.v ? page.v.tries : 10":                                     "a number: the rows of tries",
-	"games/letters/Page.qml: page.v ? page.v.max : 8":                                            "a number: the letters of a word",
-	"games/letterstwo/Page.qml: page.v ? page.v.max : 8":                                         "a number: the letters of a word",
 	"games/torchdeck/Page.qml: page.v ? page.v.max : 0":                                          "a number: the most cards",
 	"games/liarsdice/Page.qml: page.phase === \"play\" ? (page.v ? page.v.theirCount : 0) : 0":   "a number: the other side's dice",
 	// Lists that are not the view and change only with a page or a setting, which redraws the area anyway.

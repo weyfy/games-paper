@@ -102,7 +102,8 @@ Item {
                 model: cell.target && cell.piece !== "" ? 4 : 0
                 Canvas {
                     readonly property color fill: b.app.calm ? Theme.bad : Theme.pressed
-                    onFillChanged: requestPaint()
+                    readonly property string look: fill + " " + index + " " + width
+                    onLookChanged: requestPaint()
                     width: Math.round(b.sq * 0.26); height: width
                     x: index % 2 === 0 ? 0 : b.sq - width
                     y: index < 2 ? 0 : b.sq - height

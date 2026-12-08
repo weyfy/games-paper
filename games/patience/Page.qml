@@ -136,7 +136,10 @@ Item {
         readonly property int fan: Math.round(page.cw * 0.32)
         Repeater {
             id: rep1; readonly property var items: page.v ? page.v.waste : []
-            model: items.length
+            readonly property int n: items.length
+            onNChanged: fit(); Component.onCompleted: fit()
+            function fit() { while (rows1.count > n) rows1.remove(rows1.count - 1); while (rows1.count < n) rows1.append({ row: rows1.count }) }
+            model: ListModel { id: rows1 }
             Card {
                 readonly property var modelData: rep1.items[index]
                 x: index * waste.fan; width: page.cw; height: page.ch; u: page.u; c: modelData
@@ -194,7 +197,10 @@ Item {
             }
             Repeater {
                 id: rep2; readonly property var items: pile.cards
-                model: items.length
+                readonly property int n: items.length
+                onNChanged: fit(); Component.onCompleted: fit()
+                function fit() { while (rows2.count > n) rows2.remove(rows2.count - 1); while (rows2.count < n) rows2.append({ row: rows2.count }) }
+                model: ListModel { id: rows2 }
                 Card {
                     readonly property var modelData: rep2.items[index]
                     y: page.cardY(pile.i, index); width: page.cw; height: page.ch; u: page.u
@@ -265,7 +271,7 @@ Item {
         app: page.app
         result: page.v && page.v.won ? "win" : ""
         text: !page.v ? "" : page.v.status + (page.v.hints > 0 ? " Hints: " + page.v.hints + "." : "")
-        onAgain: page.app.newGame({ draw: page.v.draw })
+        onAgain: page.app.newGame({ draw: page.v.draw, sure: page.v.sure })
     }
 
     Flow {
@@ -292,7 +298,11 @@ Item {
     Sheet {
         id: newSheet
         app: page.app; pic: page.app.gameId; title: "New game"
-        onOk: page.app.newGame({ draw: drawN.value })
+        onOk: page.app.newGame({ draw: drawN.value, sure: sure.value })
         Choice { id: drawN; width: parent.width; u: page.u; title: "Draw from the stock"; value: page.v ? page.v.draw : 1; options: [[1, "One card"], [3, "Three cards"]] }
+        Choice {
+            id: sure; width: parent.width; u: page.u; title: "Deals"; value: page.v ? page.v.sure : true
+            options: [[true, "Winnable deals only"], [false, "Any deal"]]
+        }
     }
 }

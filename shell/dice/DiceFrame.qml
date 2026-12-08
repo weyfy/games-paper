@@ -45,7 +45,7 @@ Item {
     function who(i) {
         const p = players[i]
         if (!p) return ""
-        if (p.tablet) return "tablet, level " + p.level
+        if (p.tablet) return "tablet, " + Levels.seat(p.level, 3)
         if (duo) return i === duo.side ? "you" : (lk && lk.together && lk.with ? lk.with : "the other tablet")
         return ""
     }

@@ -99,22 +99,30 @@ func (g *state) ViewFor(seat int) any {
 	case "shown", "over":
 		switch {
 		case v.Cracked && mine:
-			v.Status = they + " found your code in " + tries(len(v.Rows)) + "."
+			v.Status = they + " found your code in " + inTries(len(v.Rows)) + "."
 		case v.Cracked:
-			v.Status = "You found the code in " + tries(len(v.Rows)) + "."
+			v.Status = "You found the code in " + inTries(len(v.Rows)) + "."
 		case mine:
 			v.Status = they + " did not find your code."
 		default:
 			v.Status = "You did not find the code."
 		}
 		if g.Mode == "tablet" && v.Cracked && mine {
-			v.Status = "The tablet found your code in " + tries(len(v.Rows)) + "."
+			v.Status = "The tablet found your code in " + inTries(len(v.Rows)) + "."
 		}
 	}
 	return v
 }
 
 // tries says a number of tries in words that read well: "one try", "3 tries".
+// inTries is the count inside a sentence: "in one try".
+func inTries(n int) string {
+	if n == 1 {
+		return "one try"
+	}
+	return tries(n)
+}
+
 func tries(n int) string {
 	switch n {
 	case 0:

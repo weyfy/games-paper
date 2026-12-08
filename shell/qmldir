@@ -1,5 +1,7 @@
 singleton Prefs Prefs.qml
 singleton Theme Theme.qml
+singleton Levels Levels.qml
+singleton Keyboard Keyboard.qml
 Btn Btn.qml
 Label Label.qml
 Ink Ink.qml
@@ -41,3 +43,7 @@ NameSheet NameSheet.qml
 NumberPad NumberPad.qml
 GamePic GamePic.qml
 Clean Clean.qml
+Rosette Rosette.qml
+PairSheet PairSheet.qml
+RecordsPage RecordsPage.qml
+TonightPage TonightPage.qml

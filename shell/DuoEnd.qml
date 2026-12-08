@@ -6,12 +6,15 @@ import QtQuick
 // says that it waits for the other player. `line` is the bar's text for a linked game.
 // At a table of two tablets (lk.together) it names the other person ("Anna wins") and Again goes through the
 // lobby (EndCard, together): the room starts the next round, so the duo's own Again stays unused.
+// The look is the EndCard's: the rosette for a win, kind words for a loss; at a table of two tablets the round
+// goes on tonight's sheet by itself and the card says the evening's tally.
 EndCard {
     id: de
     property var duo: null     // the view's "duo" part, or null
     property var lk: null      // the view's "link" part
     together: !!lk && !!lk.together
     readonly property string other: together && lk.with ? lk.with : ""
+    otherName: other
     readonly property bool away: !!lk && lk.state === "away"
     readonly property string waiting: !duo || !duo.over ? ""
         : away ? (together ? lk.text : "The other player is away.")

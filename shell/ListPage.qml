@@ -13,23 +13,31 @@ Item {
     readonly property var kinds: ({ chess: "board", goban: "board", fourrow: "board", dots: "board",
         mill: "board", draughts: "board", reversi: "board", mancala: "board", fiverow: "board",
         backgammon: "board", seabattle: "board", codebreaker: "board",
-        patience: "cards", ludo: "cards", yacht: "cards", snakes: "cards", dominoes: "cards", liarsdice: "cards",
+        foxgeese: "board", konane: "board", honeycomb: "board",
+        patience: "cards", ludo: "dice", yacht: "dice", snakes: "dice", dominoes: "dice", liarsdice: "dice",
         sudoku: "puzzle", nonogram: "puzzle", bridges: "puzzle", fifteen: "puzzle", pairs: "puzzle",
         sudokurace: "puzzle", deephalls: "puzzle",
         mines: "puzzle", pegs: "puzzle", knight: "puzzle", queens: "puzzle",
+        pipes: "puzzle", galaxies: "puzzle", dominosa: "puzzle", tents: "puzzle",
         eights: "cards", sixtysix: "cards", rummy: "cards", gofish: "cards", war: "cards", torchdeck: "cards",
-        market: "cards", poker: "cards",
+        oldmaid: "cards", cribbage: "cards", spite: "cards", hearts: "cards",
+        market: "dice", poker: "cards",
         spider: "cards", freecells: "cards", golf: "cards", pyramid: "cards", yukon: "cards", clock: "cards",
-        tenthousand: "cards", pig: "cards", hundred: "cards", ship: "cards", shutbox: "cards",
+        tenthousand: "dice", pig: "dice", hundred: "dice", ship: "dice", shutbox: "dice",
         words: "words", letters: "words", letterstwo: "words", drawguess: "words", categories: "words",
+        wordsteps: "words", folded: "words", dicesheets: "dice", racetrack: "board",
+        conquest: "board", dicecup: "dice",
         pentest: "tool" })
-    // Older kind names: a kind and its tab. "table" was the tab of table games (now "Cards and dice").
+    // Older kind names: a kind and its tab. "table" was the tab of table games, later "Cards and dice", now two
+    // tabs, Cards and Dice: an old "table" or "cards" opens Cards. Each of the two fits one page, upright and on
+    // its side (14 and 11 tiles; tests: listpage_test.go).
     readonly property var alias: ({ table: "cards" })
     // The tabs, left to right. Together is first; it lists games by the lobby, not by kind.
     readonly property var tabs: [
         { id: "together", title: "Together" },
         { id: "board", title: "Board" },
-        { id: "cards", title: "Cards and dice" },
+        { id: "cards", title: "Cards" },
+        { id: "dice", title: "Dice" },
         { id: "puzzle", title: "Puzzles" },
         { id: "words", title: "Words" }]
     function kindOf(t) { const k = kinds[t.id] || "board"; return alias[k] || k }
@@ -69,10 +77,11 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: Math.round(32 * page.u); anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(16 * page.u)
+            Btn { u: page.u; quiet: true; text: "Records"; onClicked: page.app.openShell("records") }
             Btn { u: page.u; quiet: true; text: "Rules"; onClicked: page.app.openShell("rules") }
             Btn { u: page.u; quiet: true; text: "Settings"; onClicked: settings.open() }
             Btn { u: page.u; quiet: true; text: "Turn"; onClicked: page.app.rotate() }
-            Btn { u: page.u; quiet: true; text: "Redraw"; keys: "Ctrl+L"; onClicked: page.app.redraw() }
+            Btn { u: page.u; quiet: true; text: "Redraw"; keys: "Ctrl+L"; everywhere: true; onClicked: page.app.redraw() }
             Btn { u: page.u; quiet: true; text: "Close"; onClicked: page.app.closeApp() }
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Theme.line; color: Theme.ink }
@@ -82,7 +91,7 @@ Item {
         id: tabRow
         x: page.m; y: head.height + page.m
         spacing: Math.round(16 * page.u)
-        readonly property int w: Math.floor((page.width - 2 * page.m - 4 * spacing) / 5)
+        readonly property int w: Math.floor((page.width - 2 * page.m - (page.tabs.length - 1) * spacing) / page.tabs.length)
         Repeater {
             model: page.tabs
             TabBtn {
@@ -174,22 +183,40 @@ Item {
                         color: tap.pressed ? Theme.paper : Theme.ink
                     }
                 }
-                // The text: title (beside the two-tablets sign), then the blurb in up to three lines.
+                // The text: the title (beside the two-tablets sign; a long name takes a second line, never cut),
+                // the blurb in the lines left, and at the foot the record line ("Won 2", "Best 41 moves").
+                readonly property string record: (page.app.records.lines || {})[modelData.id] || ""
                 Column {
+                    id: words
                     anchors.left: pic.right; anchors.right: parent.right; anchors.top: parent.top
                     anchors.margins: Math.round(32 * page.u); anchors.leftMargin: Math.round(22 * page.u)
                     spacing: Math.round(12 * page.u)
                     Label {
+                        id: name
                         width: parent.width - (page.twoTablets(modelData) ? Math.round(64 * page.u) : 0)
-                        elide: Text.ElideRight; font.bold: true; fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.round(34 * page.u)
+                        wrapMode: Text.Wrap; maximumLineCount: 2; font.bold: true
                         font.pixelSize: Math.round(Theme.big * page.u); text: modelData.title
                         color: tap.pressed ? Theme.paper : Theme.ink
                     }
                     Label {
-                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                        // What is left under the title, minus the record line: whole lines only.
+                        readonly property int lineH: Math.ceil(Theme.small * page.u * 1.2)
+                        readonly property int room: tile.height - Math.round(32 * page.u) - name.height - words.spacing
+                            - (tile.record !== "" ? lineH + Math.round(20 * page.u) : Math.round(24 * page.u))
+                        visible: maximumLineCount > 0
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: Math.max(0, Math.min(3, Math.floor(room / lineH)))
+                        elide: Text.ElideRight
                         font.pixelSize: Math.round(Theme.small * page.u); text: modelData.blurb
                         color: tap.pressed ? Theme.paper : Theme.ink
                     }
+                }
+                Label {
+                    visible: tile.record !== ""
+                    anchors.left: words.left; anchors.right: words.right; anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Math.round(16 * page.u)
+                    elide: Text.ElideRight; font.bold: true
+                    font.pixelSize: Math.round(Theme.small * page.u); text: tile.record
+                    color: tap.pressed ? Theme.paper : Theme.ink
                 }
                 // The two-tablets sign, top right.
                 WaySign {

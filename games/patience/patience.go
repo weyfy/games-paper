@@ -1,6 +1,7 @@
 // Package patience is Klondike: build four suits up from ace to king on the foundations. On the seven piles,
 // cards go down in rank and alternate in colour; an empty pile takes a king. Draw one or three from the stock.
-// A face-down card turns up by itself when it comes to the top. Not every deal can be won.
+// A face-down card turns up by itself when it comes to the top. Not every deal can be won: "Winnable deals only"
+// deals until a solver has won the deal (solve.go).
 package patience
 
 import (
@@ -38,6 +39,8 @@ type state struct {
 	Deal    deal   `json:"deal"`
 	History []deal `json:"history"`
 	Hints   int    `json:"hints,omitempty"`
+	Sure    bool   `json:"sure,omitempty"`   // the player asked for winnable deals
+	Proven  bool   `json:"proven,omitempty"` // the solver won this deal from its start
 	hint    *Hint  // the last hint, until the next move
 }
 
@@ -61,14 +64,26 @@ func clone(d deal) deal {
 
 func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 	o := struct {
-		Draw int `json:"draw"`
-	}{Draw: 1}
+		Draw int  `json:"draw"`
+		Sure bool `json:"sure"`
+	}{Draw: 1, Sure: true}
 	if err := kit.Decode(raw, &o); err != nil {
 		return nil, err
 	}
 	if o.Draw != 1 && o.Draw != 3 {
 		return nil, kit.Errorf("draw one or three")
 	}
+	g := &state{Draw: o.Draw, Sure: o.Sure, History: []deal{}}
+	if o.Sure {
+		g.Deal, g.Proven, _ = sureDeal(rnd, o.Draw)
+	} else {
+		g.Deal = dealOf(rnd)
+	}
+	return g, nil
+}
+
+// dealOf shuffles and deals: seven piles of one to seven cards, the top card of each face up; the rest is the stock.
+func dealOf(rnd *rand.Rand) deal {
 	cards := rnd.Perm(52)
 	d := deal{Waste: []int{}}
 	k := 0
@@ -81,7 +96,7 @@ func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 	for i := range d.Found {
 		d.Found[i] = []int{}
 	}
-	return &state{Draw: o.Draw, Deal: d, History: []deal{}}, nil
+	return d
 }
 
 func valid(d deal) bool {
@@ -131,7 +146,7 @@ func load(data []byte) (kit.Game, error) {
 	if err := kit.Decode(data, g); err != nil {
 		return nil, err
 	}
-	if (g.Draw != 1 && g.Draw != 3) || g.Moves < 0 || g.Moves > 1e6 || len(g.History) > maxHistory || !valid(g.Deal) {
+	if (g.Draw != 1 && g.Draw != 3) || (g.Proven && !g.Sure) || g.Moves < 0 || g.Moves > 1e6 || len(g.History) > maxHistory || !valid(g.Deal) {
 		return nil, kit.Errorf("bad file")
 	}
 	for _, h := range g.History {
@@ -476,12 +491,14 @@ type view struct {
 	Hint    *Hint               `json:"hint"` // the last hint, or null
 	Hints   int                 `json:"hints"`
 	Moves   int                 `json:"moves"`
+	Sure    bool                `json:"sure"`
+	Proven  bool                `json:"proven"`
 }
 
 func (g *state) View() any {
 	d := g.Deal
 	v := view{Draw: g.Draw, Stock: len(d.Stock), WasteN: len(d.Waste), Down: d.Down, CanUndo: len(g.History) > 0, Won: g.won(),
-		Targets: g.targets(), Hint: g.hint, Hints: g.Hints, Moves: g.Moves}
+		Targets: g.targets(), Hint: g.hint, Hints: g.Hints, Moves: g.Moves, Sure: g.Sure, Proven: g.Proven}
 	show := 1
 	if g.Draw == 3 {
 		show = 3
@@ -510,6 +527,9 @@ func (g *state) View() any {
 		v.Status = "Every card shows. Tap Finish."
 	default:
 		v.Status = strconv.Itoa(home) + " of 52 cards home. Tap a card to move it."
+		if g.Sure && !g.Proven && g.Moves == 0 {
+			v.Status += " No winnable deal was found in time: this one may have no way."
+		}
 	}
 	return v
 }

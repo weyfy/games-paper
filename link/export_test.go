@@ -71,3 +71,16 @@ func Refill() time.Duration { return viewRefill }
 
 // PaceWait is how long the next view request would wait for a token now.
 func PaceWait(r *Remote) time.Duration { return r.pace.wait(clock()) }
+
+// BackLife is backLife for the tests outside the package.
+const BackLife = backLife
+
+// ShiftClock moves the link's clock on by d for the rest of one test.
+func ShiftClock(t *testing.T, d time.Duration) {
+	old := clock
+	clock = func() time.Time { return old().Add(d) }
+	t.Cleanup(func() { clock = old })
+}
+
+// BackedCount is the count of questions the hall remembers as taken back while their send was stopped.
+func (h *Hall) BackedCount() int { return len(h.backed) }

@@ -28,7 +28,7 @@ Item {
     function playerName(p) {
         if (!v) return ""
         if (duo) return (p - 1 === duo.side ? "You, " : duoThey + ", ") + colourName(p).toLowerCase()
-        if (v.mode === "tablet") return p === v.human ? "You" : "Tablet, level " + v.level
+        if (v.mode === "tablet") return p === v.human ? "You" : "Tablet, " + Levels.seat(v.level, 5)
         return colourName(p)
     }
     function colourName(p) { return Theme.on ? (p === 1 ? "Red" : "Blue") : (p === 1 ? "Black" : "White") }

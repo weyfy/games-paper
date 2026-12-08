@@ -2,16 +2,15 @@ import QtQuick
 import "../../shell"
 
 // Letters. Tap a letter (or type it on a keyboard cover). A found letter fills its places in the word;
-// a wrong one fills one of eight boxes. Keys turn black when the word holds them, grey when it does not.
-// Colour on: a hit key turns green with a heavy frame, a missed key light red and struck through,
-// the miss boxes red; letters shown only because the game is lost are red.
+// a wrong one drops a petal of the flower (Flower.qml), eight petals in all. The keys fill the width; a used key
+// is struck through. A found key is black (green with a heavy frame with colour); a missed key has a thin frame
+// (light red with colour). Letters shown only because the game is lost are grey (red with colour).
 Item {
     id: page
     property var app
     readonly property real u: app.u
     readonly property var v: app.view
-    // The word sits above the keys in both orientations: a word of twelve letters needs the full width.
-    readonly property bool land: false
+    readonly property bool land: app.landscape
     readonly property bool de: !!v && v.lang === "de"
 
     function up(c) { return c === "ß" ? "ß" : c.toUpperCase() }
@@ -23,13 +22,18 @@ Item {
 
     readonly property var kbRows: de ? ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     readonly property int gap: Math.round(14 * u)
-    readonly property int kbW: land ? Math.round(width * 0.48) : width - Math.round(60 * u)
-    readonly property int key: Math.min(Math.round(140 * u), Math.floor((kbW - 10 * gap) / 11))
-    readonly property int keyH: Math.round(124 * u)
+    // The keys take the full width: the longest row fills it.
+    readonly property int kbW: width - Math.round(60 * u)
+    readonly property int perRow: de ? 11 : 10
+    readonly property int key: Math.floor((kbW - (perRow - 1) * gap) / perRow)
+    readonly property int keyH: Math.round((land ? 112 : 132) * u)
     readonly property int kbH: 3 * keyH + 2 * gap
-    readonly property int areaW: land ? width - kbW - Math.round(60 * u) : width
     readonly property int n: v ? v.slots.length : 8
-    readonly property int slot: Math.min(Math.round(150 * u), Math.floor((areaW - 60 * u) / Math.max(n, 6)) - gap)
+    readonly property int slot: Math.min(Math.round(150 * u), Math.floor((width - 60 * u) / Math.max(n, 6)) - gap)
+    // The flower fills the space between the word and the keys.
+    readonly property int flTop: word.y + word.height + Math.round(30 * u)
+    readonly property int flBottom: kb.y - Math.round(30 * u) - countLine.height
+    readonly property int flS: Math.max(100, Math.min(Math.round(900 * u), width - Math.round(120 * u), Math.floor((flBottom - flTop) / 1.15)))
 
     Bar {
         id: bar
@@ -44,67 +48,57 @@ Item {
         Keys.onPressed: (e) => { if (e.text.length === 1) { page.pick(e.text.toLowerCase()); e.accepted = true } }
     }
 
-    Column {
-        id: area
-        width: page.areaW
-        spacing: Math.round(90 * page.u)
-        y: page.land ? bar.height + Math.round((page.height - bar.height - height) / 2)
-                     : bar.height + Math.round((page.height - bar.height - page.kbH - 80 * page.u - height) / 2)
-
-        // The word: one box per letter. A letter shown only because the game is lost is grey.
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: page.gap
-            Repeater {
-                model: page.v ? page.v.slots.length : 0
-                Item {
-                    width: page.slot; height: Math.round(page.slot * 1.3)
-                    readonly property string c: page.v.slots[index]
-                    readonly property bool shown: c !== "" && !page.v.hidden[index]
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: line.top; anchors.bottomMargin: Math.round(8 * page.u)
-                        text: page.up(parent.c)
-                        font.pixelSize: Math.round(page.slot * 0.8); font.bold: true
-                        color: parent.shown ? Theme.ink : Theme.on ? Theme.bad : Theme.grey2
-                    }
-                    Rectangle {
-                        id: line; anchors.bottom: parent.bottom; width: parent.width; height: Math.round(8 * page.u)
-                        color: parent.shown ? Theme.good : parent.c !== "" ? Theme.bad : Theme.ink
-                    }
+    // The word: one box per letter. A letter shown only because the game is lost is grey (red with colour).
+    Row {
+        id: word
+        x: Math.round((page.width - width) / 2)
+        y: bar.height + Math.round(40 * page.u)
+        spacing: page.gap
+        Repeater {
+            model: page.v ? page.v.slots.length : 0
+            Item {
+                width: page.slot; height: Math.round(page.slot * 1.3)
+                readonly property string c: page.v.slots[index]
+                readonly property bool shown: c !== "" && !page.v.hidden[index]
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: line.top; anchors.bottomMargin: Math.round(8 * page.u)
+                    text: page.up(parent.c)
+                    font.pixelSize: Math.round(page.slot * 0.8); font.bold: true
+                    color: parent.shown ? Theme.ink : Theme.on ? Theme.bad : Theme.grey2
+                }
+                Rectangle {
+                    id: line; anchors.bottom: parent.bottom; width: parent.width; height: Math.round(8 * page.u)
+                    color: parent.shown ? Theme.good : parent.c !== "" ? Theme.bad : Theme.ink
                 }
             }
         }
+    }
 
-        // Eight boxes: one fills black for every wrong letter.
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.round(20 * page.u)
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Math.round(18 * page.u)
-                Repeater {
-                    model: page.v ? page.v.max : 8
-                    Rectangle {
-                        width: Math.round(84 * page.u); height: width
-                        color: page.v && index < page.v.misses ? Theme.bad : Theme.paper
-                        border.width: Theme.outline; border.color: Theme.ink
-                    }
-                }
-            }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                font.pixelSize: Math.round(Theme.body * page.u)
-                text: page.v ? "Misses: " + page.v.misses + " of " + page.v.max : ""
-            }
-        }
+    // The misses: a flower that drops one petal per wrong letter.
+    Flower {
+        id: flower
+        visible: !!page.v
+        s: page.flS
+        x: Math.round((page.width - width) / 2)
+        y: page.flTop + Math.max(0, Math.floor((page.flBottom - page.flTop - height) / 2))
+        petals: page.v ? page.v.max : 8
+        lost: page.v ? page.v.misses : 0
+        won: !!page.v && page.v.won
+    }
+    Label {
+        id: countLine
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: flower.y + flower.height + Math.round(10 * page.u)
+        font.pixelSize: Math.round(Theme.body * page.u)
+        text: page.v ? "Misses: " + page.v.misses + " of " + page.v.max : ""
     }
 
     Column {
         id: kb
         spacing: page.gap
-        x: page.land ? page.width - page.kbW - Math.round(30 * page.u) : Math.round((page.width - width) / 2)
-        y: page.land ? bar.height + Math.round((page.height - bar.height - height) / 2) : page.height - height - Math.round(60 * page.u)
+        x: Math.round((page.width - width) / 2)
+        y: page.height - height - Math.round((page.land ? 40 : 60) * page.u)
         Repeater {
             model: page.kbRows
             Row {
@@ -127,11 +121,12 @@ Item {
                             font.pixelSize: Math.round(Theme.big * page.u); font.bold: !parent.miss
                             color: parent.down || (parent.hit && !Theme.on) ? Theme.paper : Theme.ink
                         }
-                        // A missed key is struck through: its sign beside the thin frame.
+                        // A used key is struck through: red on a miss with colour, ink on a hit (paper on black).
                         Rectangle {
-                            visible: parent.miss
-                            anchors.centerIn: parent; width: Math.round(parent.width * 0.9); height: Math.max(3, Math.round(5 * page.u))
-                            rotation: -35; antialiasing: true; color: Theme.bad
+                            visible: parent.tried && !parent.down
+                            anchors.centerIn: parent; width: Math.round(Math.min(parent.width, parent.height) * 0.9); height: Math.max(3, Math.round(6 * page.u))
+                            rotation: -35; antialiasing: true
+                            color: parent.miss ? Theme.bad : Theme.on ? Theme.ink : Theme.paper
                         }
                         MouseArea { id: keyTouch; anchors.fill: parent; anchors.margins: -page.gap / 2; onClicked: page.pick(modelData) }
                     }

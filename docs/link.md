@@ -37,7 +37,7 @@ The tablet mode ("Against the tablet") stays local and needs no room.
 |---|---|---|
 | Sea battle | high | Hidden fleets: two screens are needed to play it fair. Done. |
 | Four in a row, Dots and boxes, Go, Chess | high | Two players now share one tablet. Two tablets let each sit at their own. |
-| Five letters | middle | One player sets the hidden word, the other guesses it. |
+| Hidden word | middle | One player sets the hidden word, the other guesses it. |
 | Sudoku, Nonogram, Bridges, Fifteen, Patience, Letters | low | One player. A race on the same puzzle is possible, but not asked. |
 
 ## Protocol
@@ -58,6 +58,10 @@ HTTP/1.1 and JSON on one port (8116). Every body is at most 2 KiB.
 - Answers: 200; 400 bad message; 409 out of step (fetch again); 410 gone; 422 the rules refused (the same
   n gives the same answer); 429 too many tries or tables; 503 the room is full.
 - The tablet's states: connecting, starting, waiting, play, away, offline, ended.
+- The room and the tablets update together. `/api/hello` keeps `v` 1 in 0.7.0: a tablet of 0.6.0 refuses any
+  other. A game whose messages changed (War in 0.7.0) ends on the side of the other version with "The game room
+  sent something this tablet can not show. The game ended." The lobby refuses a question between versions in plain
+  words (`docs/play-together.md`).
 
 ## Security
 
@@ -131,6 +135,8 @@ records the traffic can read the token.
   90 s refills the bucket. An honest game at human speed never waits for a token.
 - After the tablet slept, the first touch (70 s or more after the last view) asks the room once.
 - The room's own player thinks only on its turn, 10 s at most.
+- A table of one seat starts only for a game whose room player thinks that way (`kit.Thinker`). War against
+  the tablet, Go against the tablet and one screen for two are refused: "This game can not be played in the room."
 - The room has no timer of its own. Old tables are cleared when the next request comes.
 - The container is off until a tablet taps the switch. It stops after 20 minutes without players.
 

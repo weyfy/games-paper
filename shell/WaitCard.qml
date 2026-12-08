@@ -20,6 +20,7 @@ Item {
     anchors.topMargin: Math.round((Theme.touch + 40) * u) // under the game's bar
     visible: app.gameId !== "" && app.rulesId === "" && (asked !== null || wanting)
     onVisibleChanged: if (!visible) app.redrawLater()
+    KeyHold { holder: wc; on: wc.visible } // a typed key changes nothing in the game behind the card
 
     MouseArea { anchors.fill: parent }
     Rectangle {

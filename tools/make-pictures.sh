@@ -15,11 +15,13 @@
 #   tools/make-pictures.sh          everything
 #   tools/make-pictures.sh sheet    only the sheet (for a look while drawing)
 # Needs Docker; builds the images gamespaper-tools and gamespaper-art (tools/) when they are missing.
+# GAMESPAPER_TIME_LIMIT: the time the drawing may take inside the container (as timeout(1) reads it); default 60m.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+limit=${GAMESPAPER_TIME_LIMIT:-60m}
 docker image inspect gamespaper-tools >/dev/null 2>&1 || nice -n 19 docker build -q -t gamespaper-tools tools >/dev/null
 docker image inspect gamespaper-art >/dev/null 2>&1 || nice -n 19 docker build -q -t gamespaper-art -f tools/Dockerfile.art tools >/dev/null
-nice -n 19 docker run --rm -u "$(id -u):$(id -g)" -e MODE="${1:-all}" -v "$PWD:/src" -w /src gamespaper-art bash -c '
+nice -n 19 docker run --rm --network none --memory=3g --memory-swap=3g -u "$(id -u):$(id -g)" -e MODE="${1:-all}" -v "$PWD:/src" -w /src gamespaper-art timeout -k 30s "$limit" bash -c '
 set -euo pipefail
 t=$(mktemp -d)
 sizes="96 144"

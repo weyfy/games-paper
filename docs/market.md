@@ -197,7 +197,7 @@ It bids and answers trades without a pause.
 
 ## Balance test
 
-`go test ./games/market -run TestBalance -v` plays tablet against tablet, level 2 in every seat, with the
+`go test -timeout 10m ./games/market -run TestBalance -v` plays tablet against tablet, level 2 in every seat, with the
 tablet's dice. Two seats play 400 games per length; three and four seats play 100. `MARKET_BALANCE=full`
 plays 400 for every setting (about four minutes). Numbers from the full run on 2026-12-06:
 

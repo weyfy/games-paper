@@ -10,15 +10,15 @@ import (
 	"time"
 )
 
-// GAMES_ACTOR_SEEDS=n plays runs 1..n of every level of the patience pack (default: run 3 only; the check of
+// GAMES_ACTOR_SEEDS=n plays runs 1..n of every level of the patience pack (default: run 4 only; the check of
 // 2026-12-07 used 20).
 // Each run deals from its own fixed deal numbers and moves from its own actor seed, so a run is the same each time.
 
 // TestActorSoloDeadDeals: every level of the six games, from fixed deals and actor seeds. Every step passes, every
 // level is played, and each game has at least one deal that ended with no move left (a loss, not "stuck").
 func TestActorSoloDeadDeals(t *testing.T) {
-	// Run 3 alone has a lost deal in each of the six games (Spider loses seldom at random).
-	runs := []int{3}
+	// Run 4 alone has a lost deal in each of the six games (Spider loses seldom at random; runs 1-12: only 4 and 10).
+	runs := []int{4}
 	if n, err := strconv.Atoi(os.Getenv("GAMES_ACTOR_SEEDS")); err == nil && n > 0 {
 		runs = nil
 		for k := 1; k <= n; k++ {

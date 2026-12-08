@@ -9,7 +9,7 @@
 // Without -fuzz it runs the seed corpus and testdata/fuzz/FuzzGame (found inputs) as a normal test.
 // GAMES_FUZZ=<id> fuzzes one game, about 30 s each (from games-paper/):
 //
-//	tools/go.sh env GAMES_FUZZ=chess go test -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/
+//	tools/go.sh env GAMES_FUZZ=chess go test -timeout 5m -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/
 package main
 
 import (

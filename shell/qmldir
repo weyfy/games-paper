@@ -47,3 +47,5 @@ Rosette Rosette.qml
 PairSheet PairSheet.qml
 RecordsPage RecordsPage.qml
 TonightPage TonightPage.qml
+KeyHold KeyHold.qml
+LeaveCard LeaveCard.qml

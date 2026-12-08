@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
-	"strings"
 
 	"gamespaper/kit"
 	"gamespaper/kit/table"
@@ -478,17 +477,8 @@ func (g *state) beginTurn(s int) {
 	for _, x := range g.Gain {
 		g.Left += x
 	}
-	parts := []string{plural(g.Gain[0], "for the regions", "for the regions")}
-	if g.Gain[1] > 0 {
-		parts = append(parts, fmt.Sprintf("%d for whole isles", g.Gain[1]))
-	}
-	if g.Gain[2] > 0 {
-		parts = append(parts, fmt.Sprintf("%d rally", g.Gain[2]))
-	}
-	if g.Gain[3] > 0 {
-		parts = append(parts, fmt.Sprintf("%d for playing later", g.Gain[3]))
-	}
-	g.say(fmt.Sprintf("Round %d. %s gets %s: %s.", g.Round, table.Name(s), plural(g.Left, "army", "armies"), strings.Join(parts, ", ")))
+	// One short line, so that the status holds it in two lines upright; the page lists the parts (gainText).
+	g.say(fmt.Sprintf("Round %d. %s gets %s.", g.Round, table.Name(s), plural(g.Left, "army", "armies")))
 }
 
 // room is the count of armies region at can still take.

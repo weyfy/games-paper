@@ -54,6 +54,11 @@ Item {
             }
             return null
         }
+        // The card's box: its framed rectangle (not a child by number: the card holds a KeyHold and a MouseArea too).
+        function box(c) {
+            for (let i = 0; i < c.children.length; i++) if (c.children[i] instanceof Rectangle) return c.children[i]
+            return null
+        }
 
         function show(w, h) {
             root.width = w; root.height = h
@@ -68,24 +73,24 @@ Item {
 
         function checkFits(w, h, name) {
             show(w, h)
-            const box = card.children[1]
+            const cb = box(card)
             const top = Math.round((Theme.touch + 40) * fake.u)
-            const rosette = find(box, k => k.stars !== undefined && k.ring !== undefined)
+            const rosette = find(cb, k => k.stars !== undefined && k.ring !== undefined)
             verify(rosette && rosette.visible, "the rosette shows")
-            const loader = find(box, k => k instanceof Loader)
+            const loader = find(cb, k => k instanceof Loader)
             verify(loader && loader.item, "the slot holds its rows")
             verify(loader.item.height >= 6 * 40, "all six rows: " + loader.item.height)
             compare(loader.item.width, loader.width)
-            const tryBtn = find(box, k => k.text !== undefined && String(k.text).indexOf("Try level 3") === 0)
+            const tryBtn = find(cb, k => k.text !== undefined && String(k.text).indexOf("Try level 3") === 0)
             verify(tryBtn && tryBtn.visible, "Try level 3 shows")
-            verify(find(box, k => k.text !== undefined && String(k.text).indexOf("New best") === 0), "New best shows")
-            const p = box.mapToItem(root, 0, 0)
+            verify(find(cb, k => k.text !== undefined && String(k.text).indexOf("New best") === 0), "New best shows")
+            const p = cb.mapToItem(root, 0, 0)
             verify(p.y >= top, name + ": the card starts below the bar (" + p.y + " >= " + top + ")")
-            verify(p.y + box.height <= h, name + ": the card ends on the page (" + (p.y + box.height) + " <= " + h + ")")
+            verify(p.y + cb.height <= h, name + ": the card ends on the page (" + (p.y + cb.height) + " <= " + h + ")")
             const tp = tryBtn.mapToItem(root, 0, 0)
-            verify(tp.y + tryBtn.height <= p.y + box.height, name + ": Try level is inside the card")
+            verify(tp.y + tryBtn.height <= p.y + cb.height, name + ": Try level is inside the card")
             const lp = loader.mapToItem(root, 0, 0)
-            verify(lp.y > card.children[1].mapToItem(root, 0, 0).y + rosette.height, name + ": the rows stand under the text")
+            verify(lp.y > cb.mapToItem(root, 0, 0).y + rosette.height, name + ": the rows stand under the text")
             // A picture only where tools/qml-test.sh gives the folder /shots (GAMESPAPER_QMLTEST_SHOTS).
             wait(400) // the rosette is a Canvas: it paints after the frame
             try { grabImage(root).save("/shots/endcard-full-" + name + ".png") } catch (e) { }
@@ -104,7 +109,7 @@ Item {
             show(1620, 2160)
             fake.endInfo = { game: "words", result: "win", vs: false, stars: 0, level: 0, next: 0, newBest: true,
                 best: 1, unit: "mistakes", shared: false, noted: "" }
-            tryVerify(function () { return !!find(card.children[1], k => k.text !== undefined && String(k.text) === "New best: 1 mistake") })
+            tryVerify(function () { return !!find(box(card), k => k.text !== undefined && String(k.text) === "New best: 1 mistake") })
             card.result = ""
         }
 
@@ -113,7 +118,7 @@ Item {
             show(1620, 2160)
             plain.result = "win"
             tryCompare(plain, "visible", true)
-            const loader = find(plain.children[1], k => k instanceof Loader)
+            const loader = find(box(plain), k => k instanceof Loader)
             verify(loader && !loader.visible && !loader.item, "no slot, nothing drawn")
             card.result = ""; plain.result = ""
         }

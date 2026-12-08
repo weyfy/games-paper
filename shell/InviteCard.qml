@@ -50,6 +50,7 @@ Item {
     }
 
     MouseArea { anchors.fill: parent } // the page under the card rests
+    KeyHold { holder: ic; on: ic.visible } // so do its keys
     Rectangle {
         // On whole pixels (anchors.centerIn may put it on a half one and blur the picture).
         x: Math.floor((parent.width - width) / 2); y: Math.floor((parent.height - height) / 2)

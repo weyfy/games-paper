@@ -35,8 +35,13 @@ func cardDuels(d map[string]driver, over func(view) bool) {
 	d["oldmaid"] = driver{opts: one, tablet: one, keys: []string{"draw", "at", "mix", "again"}, max: 1500, over: over,
 		cands: func(v view, r *rand.Rand, step int) []string {
 			n := num(v["theirCount"])
-			return append([]string{fmt.Sprintf(`{"draw":true,"at":%d}`, r.IntN(max(1, n))), fmt.Sprintf(`{"draw":true,"at":%d}`, n),
-				`{"draw":true,"at":-1}`, `{"mix":true}`}, rare(r, 40, `{"again":true}`)...)
+			out := []string{fmt.Sprintf(`{"draw":true,"at":%d}`, r.IntN(max(1, n))), fmt.Sprintf(`{"draw":true,"at":%d}`, n), `{"draw":true,"at":-1}`}
+			// A mix of the own fan goes at any time, also while the other seat draws, and is no draw: rare, and only
+			// on the own turn, so an actor waiting for a slow other seat does not count mixes as moves.
+			if v["myTurn"] == true {
+				out = append(out, rare(r, 20, `{"mix":true}`)...)
+			}
+			return append(out, rare(r, 40, `{"again":true}`)...)
 		}}
 	d["spite"] = driver{opts: tab, tablet: tab, keys: []string{"hand", "stock", "side", "to", "discard", "again"}, max: 4000, over: over,
 		cands: func(v view, r *rand.Rand, step int) []string {

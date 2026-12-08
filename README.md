@@ -15,7 +15,25 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.7.0 (the file `VERSION`).
+Version: 0.7.1 (the file `VERSION`).
+
+## New in 0.7.1
+- **Keys under a card.** While an end, waiting, link or question card shows, a typed key changes nothing
+  behind it. This holds for "End the game for both?" too. After the rules were read over an end card, the
+  keys type on the next game again. Backspace on the rules page does nothing; Escape closes them.
+- **War fills the page.** Larger cards: the hand of three takes the lower third, the last battle the
+  rest, upright and on its side.
+- **Hidden word on its side:** the grid stands at the top and the keys at the foot.
+- **Code breaker** shows the end of a match before the New match sheet.
+- **Isles:** a hit in the battle box is a black die. The last line of play is shorter and never moves
+  the map.
+- **Dominosa on its side:** the set is a list in columns with larger entries.
+- **Records:** old Five letters games show under Hidden word at Strong.
+- **Updating to 0.7.1.** Only the tablets change. A game room of 0.7.0 works with 0.7.1.
+- For builders: the emulator script refuses a Docker network with a way out. The test, art and picture
+  containers and the emulator stop themselves after a time limit (`GAMESPAPER_TIME_LIMIT`). The build's
+  containers run without a network and under a memory cap. The test player gives up a Word steps ladder
+  after its move budget.
 
 ## New in 0.7.0
 - **A happy end.** A win shows a rosette with one star for each level you have beaten, and **Try level 4 · Keen?**
@@ -343,7 +361,7 @@ and a **Redraw** button that clears ghosting.
 </p>
 <p>
   <img src="docs/screenshots/dicesheets-two-side-end-anna.png" width="49%" alt="The end of Dice sheets on its side: both sheets with the points of each row and column">
-  <img src="docs/screenshots/wordsteps-two-end-anna.png" width="49%" alt="The end of Word steps on two tablets: both ladders and the shortest way">
+  <img src="docs/screenshots/wordsteps-two-end-anna.png" width="49%" alt="The end of Word steps on two tablets: both ladders and the tablet's way">
 </p>
 <p>
   <img src="docs/screenshots/market-play.png" width="32%" alt="Harbour market: the ring of quays, the landed quay as a card in the middle, the seat band below">

@@ -61,7 +61,8 @@ func penDiceGames(d map[string]driver) {
 		keys: []string{"word", "back", "giveUp", "again"}, max: 200, over: overField, cands: wordstepsCands}
 	// Folded drawing needs two tablets, like Draw and guess: on one tablet every action is refused.
 	d["folded"] = driver{opts: []string{`{}`}, keys: []string{"stroke", "undo", "fold", "back", "again"}, max: 6, noEnd: true,
-		over: func(v view) bool { return v["phase"] == "end" }, cands: foldedCands}
+		over: func(v view) bool { return v["phase"] == "end" }, cands: foldedCands,
+		alone: func(v view) bool { return v["mode"] == "none" }}
 }
 
 // foldedCands draws random lines (now and then a bad one), takes one back, folds once the part has a line,

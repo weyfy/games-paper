@@ -270,18 +270,21 @@ Item {
                 : page.v.again && !page.v.theyAgain ? "Waiting for the other player." : "")
         onAgain: {
             // "Try level N?" (shell/EndCard.qml): a new match at that level; app.newGame puts the level in.
+            // A list tap that chose a way (newSheet.afterEnd): the New match sheet opens on it now.
             if (page.app.nextLevel > 0) page.app.newGame({ mode: "tablet", role: page.v.role })
+            else if (newSheet.afterEnd !== "") newSheet.openAfterEnd()
             else page.app.act({ again: true })
         }
     }
 
-    LinkCard { id: card; app: page.app; lk: page.lk; game: "Code breaker"; readyText: "Look at the board"; onNewGame: newSheet.open() }
+    LinkCard { id: card; app: page.app; lk: page.lk; game: "Code breaker"; readyText: "Look at the board"; onNewGame: newSheet.afterEnd !== "" ? newSheet.openAfterEnd() : newSheet.open() }
 
 
     // New: "Who plays?" and the game's own rows (shell/WhoSheet.qml); two tablets through the lobby, or with a code.
     WhoSheet {
         id: newSheet
         app: page.app; game: "codebreaker"; lk: page.lk; title: "New match"
+        endFirst: true; over: page.phase === "over" // a finished match shows its end card before this sheet
         current: page.v && page.v.mode === "tablet" ? "tablet" : ""
         linkOpts: ({ mode: "linked", rounds: rounds.value })
         onStart: (way) => page.app.newGame({ mode: "tablet", role: role.value, level: lv.value })

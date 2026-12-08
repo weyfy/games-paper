@@ -1146,6 +1146,9 @@ func (s *server) recView(end *endInfo) recView {
 		if g == nil {
 			continue
 		}
+		if d.ID == "words" {
+			g = fiveLettersAsStrong(g)
+		}
 		rg := recGame{ID: d.ID, Title: d.Title, Vs: []recLevel{}, Won: g.Won, Lost: g.Lost, Top: g.Top}
 		if rule, ok := bestRules[d.ID]; ok {
 			if b, ok := g.Best[g.Kind]; ok {
@@ -1210,6 +1213,31 @@ func (s *server) recView(end *endInfo) recView {
 		v.Evenings = append(v.Evenings, ew)
 	}
 	return v
+}
+
+// fiveLettersAsStrong: the games of "Five letters", Hidden word before pack R1 (five letters, six tries, counted
+// as games alone), read as Hidden word at Strong, level 3 of 3, which gives five letters those six tries. Only the
+// page sees this: the file keeps them as they were, and their best of guesses too (no longer shown).
+func fiveLettersAsStrong(g *gameRec) *gameRec {
+	if g.Won == 0 && g.Lost == 0 {
+		return g
+	}
+	c := *g
+	c.Vs = map[string]*wld{}
+	for lv, x := range g.Vs {
+		y := *x
+		c.Vs[lv] = &y
+	}
+	if c.Vs["3"] == nil {
+		c.Vs["3"] = &wld{}
+	}
+	c.Vs["3"].W += g.Won
+	c.Vs["3"].L += g.Lost
+	c.Won, c.Lost = 0, 0
+	if c.Top == 0 {
+		c.Top = 3
+	}
+	return &c
 }
 
 func (s *server) sendRecords(end *endInfo) {

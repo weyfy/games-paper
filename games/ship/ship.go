@@ -22,7 +22,7 @@ import (
 // Def lists the game.
 func Def() kit.Def {
 	return duo.Def(kit.Def{ID: "ship", Title: "Ship, captain and crew",
-		Blurb: "Five dice, three throws: find a 6, a 5 and a 4, then load the best cargo.",
+		Blurb: "Throw a 6, a 5 and a 4, then load the best cargo.",
 		New:   newGame, Load: load,
 		Ways: []string{kit.WayTablet, kit.WayTwo}}, link)
 }

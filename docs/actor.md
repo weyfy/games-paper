@@ -48,7 +48,7 @@ An actor never taps "again" in Draw and guess: one seat's tap starts the next ma
 | `--code C` | the code plan: join with this code; `-` reads codes from stdin |
 | `--calm` | host and guest: no unhappy paths |
 | `--real-pace` | solo: the pauses of the screen as on the tablet (default: short pauses, the same moves) |
-| `--seed N` | the random moves' seed |
+| `--seed N` | the seed of the run: the actor's moves and, solo, every deal, puzzle and throw of the helper (default: from the clock; the last line names it) |
 
 ## The person's data
 
@@ -74,8 +74,14 @@ stdout has one JSON line per step, fields in this order:
 The last line has the counts and the verdict:
 
 ```
-{"failed":0,"ms":383446,"passed":21,"plan":"host","steps":22,"stop":"","verdict":"pass"}
+{"failed":0,"ms":383446,"passed":21,"plan":"host","seed":1765196400123456789,"steps":22,"stop":"","verdict":"pass"}
 ```
+
+`--seed` with the `seed` of that line plays a solo run again, the same moves in the same games
+(`TestActorSeedRepeats`). Three games do not repeat, and the test leaves them out: Chess (levels 5 to 8 think
+until a time limit and keep what they learned from move to move), Sudoku race (the tablet fills its grid by
+the clock) and Poker (every deal is shuffled with crypto randomness, so that no seed shows the cards). A run
+with one of them may differ there; every other solo game repeats.
 
 `verdict` is `pass`, `fail` (a step failed, or none passed) or `stopped` (`stop` says `max-minutes` or `signal`).
 A step the stop cuts short is no fault: it goes to stderr, not into the report.

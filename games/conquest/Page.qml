@@ -391,7 +391,7 @@ Item {
         onEntered: (d) => page.app.act({ throw: d })
     }
 
-    // ---- The battle: the one in play, else the last one, with its dice. A hit is a filled die. ----
+    // ---- The battle: the one in play, else the last one, with its dice. A hit is a black die with white pips. ----
     Rectangle {
         id: battle
         visible: page.ready
@@ -426,7 +426,7 @@ Item {
                     }
                     Repeater {
                         model: parent.n
-                        DieFace { size: battle.face; value: parent.dice[index] || 0; chosen: (parent.dice[index] || 0) >= 4 }
+                        DieFace { size: battle.face; value: parent.dice[index] || 0; pressed: (parent.dice[index] || 0) >= 4 } // black: no seat has it
                     }
                 }
             }
@@ -527,7 +527,7 @@ Item {
         Label {
             width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.body * page.u)
             text: "A thick frame: your region the battle starts from, or the region under attack. A thin inner frame: a region you may tap now. "
-                + "A small flag at the top: the last battle or move. In the battle box a filled die is a hit (4, 5 or 6)."
+                + "A small flag at the top: the last battle or move. In the battle box a black die is a hit (4, 5 or 6)."
         }
         Row {
             spacing: Math.round(18 * page.u)

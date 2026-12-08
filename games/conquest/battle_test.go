@@ -169,7 +169,7 @@ func TestWinChance(t *testing.T) {
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
-// TestBattleTable prints the chance table of the report (go test -run TestBattleTable -v).
+// TestBattleTable prints the chance table of the report (go test -timeout 5m -run TestBattleTable -v).
 func TestBattleTable(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("| attack dice | defence armies | defence dice | region falls | attacker loses 0 / 1 / 2 | defence loses 0 / 1 / 2 / 3 |\n")

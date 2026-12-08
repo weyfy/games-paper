@@ -58,8 +58,9 @@ type actorOpts struct {
 	unhappy  bool          // run the unhappy paths (host and guest)
 	realPace bool          // solo: keep the tablet players' pause for the eye (table.Pause, cards.Pause)
 	seed     uint64
-	tmp      string    // the parent of the temp state folder ("" the system's)
-	defs     []kit.Def // the games (registry() in the binary)
+	sent     func(game, act string) // tests: each action the actor sends, in order (nil: none)
+	tmp      string                 // the parent of the temp state folder ("" the system's)
+	defs     []kit.Def              // the games (registry() in the binary)
 	stdin    io.Reader
 	stdout   io.Writer
 	stderr   io.Writer
@@ -203,6 +204,8 @@ func runActor(o actorOpts) int {
 		defer func() { table.Pause, cards.Pause = tp, cp }()
 	}
 	a.s = newServer(o.defs, dir, a.take)
+	// One seed repeats a run: the actor's moves and every deal, puzzle and throw of the helper come from it.
+	a.s.seed, a.s.fixed = o.seed, true
 	a.s.loadRoom()
 	done := make(chan struct{})
 	go func() {
@@ -497,7 +500,7 @@ func (a *actor) summary() int {
 		why = "signal"
 	}
 	b, _ := json.Marshal(map[string]any{"plan": a.o.plan, "steps": a.passed + a.fail, "passed": a.passed,
-		"failed": a.fail, "ms": time.Since(a.start).Milliseconds(), "verdict": verdict, "stop": why})
+		"failed": a.fail, "ms": time.Since(a.start).Milliseconds(), "verdict": verdict, "stop": why, "seed": a.o.seed})
 	fmt.Fprintf(a.o.stdout, "%s\n", b)
 	return code
 }
@@ -624,6 +627,8 @@ func (a *actor) mover(id string, together bool) mover {
 	case "poker":
 		m.resign = `{"end":true}`
 		m.budget = 80
+	case "wordsteps": // random words seldom reach the goal word: after the budget the actor gives the ladder up
+		m.resign = `{"giveUp":true}`
 	}
 	if m.cands == nil {
 		m.cands = func(v view, r *rand.Rand, step int) []string { return nil }
@@ -711,8 +716,10 @@ func solveSudoku(g [81]int) ([81]int, bool) {
 	return g, solve(&g, &steps)
 }
 
-// tryOrder: the calm candidates shuffled first, the rest after.
+// tryOrder: the calm candidates shuffled first, the rest after. The list is sorted first: a driver that walks a map
+// gives its candidates in Go's random order, and the same seed must give the same moves.
 func (a *actor) tryOrder(cs []string) []string {
+	cs = slices.Sorted(slices.Values(cs))
 	var calmOnes, rest []string
 	for _, c := range cs {
 		if calm(c) {
@@ -967,6 +974,9 @@ func (a *actor) playSolo(id, opts string, k, n int) {
 					break
 				}
 				seq := a.viewOf(id).seq
+				if a.o.sent != nil {
+					a.o.sent(id, c)
+				}
 				a.send(inAct, request{Game: id, Act: json.RawMessage(c)})
 				tries++
 				sent++

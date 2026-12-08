@@ -33,6 +33,7 @@ Item {
 
     // open shows the sheet on way, else on the game on screen: Two tablets at a together table, else its way.
     function open(w) {
+        afterEnd = ""
         let v = w || ""
         if (v === "") v = together ? "tablets" : current
         if (ways.indexOf(v) < 0) v = ways.length ? ways[0] : ""
@@ -42,7 +43,24 @@ Item {
     }
     function openCode() { code.text = ""; codeSheet.open() }
     // A tap on the list chose a way (app.startWay, M8): the sheet opens on it; Close shows the saved game.
-    Component.onCompleted: if (app.startWay !== "") { const w = app.startWay; app.startWay = ""; open(w) }
+    // endFirst (a page with an end card): the way waits for the saved game's view; an ended game shows its end
+    // card first and keeps the way for the card's Again (openAfterEnd).
+    property bool endFirst: false
+    property bool over: false                   // with endFirst: the page's game has ended
+    property string held: ""                    // the list's way until the view is here
+    property string afterEnd: ""                // the list's way, kept for the end card's Again
+    function settle() {
+        if (held === "" || !app.view) return
+        const w = held; held = ""
+        if (over) afterEnd = w; else open(w)
+    }
+    onOverChanged: if (!over) afterEnd = ""      // a new game began: Again is the game's own again
+    function openAfterEnd() { const w = afterEnd; afterEnd = ""; open(w) }
+    Component.onCompleted: if (app.startWay !== "") {
+        const w = app.startWay; app.startWay = ""
+        if (endFirst) { held = w; settle() } else open(w)
+    }
+    Connections { target: ws.app; enabled: ws.held !== ""; function onViewChanged() { Qt.callLater(ws.settle) } } // after the page's own bindings
 
     Sheet {
         id: newSheet

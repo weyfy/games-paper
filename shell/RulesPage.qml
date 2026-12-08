@@ -130,7 +130,8 @@ Rectangle {
         Keys.onPressed: (e) => {
             if (e.key === Qt.Key_Right || e.key === Qt.Key_Space) reader.at = Math.min(reader.at + 1, reader.pages.length - 1)
             else if (e.key === Qt.Key_Left) reader.at = Math.max(reader.at - 1, 0)
-            else if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Escape) reader.app.closeRules()
+            // Escape closes; Backspace does nothing here, as on every page without letters (helper/keys_test.go).
+            else if (e.key === Qt.Key_Escape) reader.app.closeRules()
             e.accepted = true
         }
     }

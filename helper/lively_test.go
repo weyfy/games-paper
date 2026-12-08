@@ -14,7 +14,7 @@ import (
 // its turn shows. It measures how long after a shot leaves one tablet the other screen shows its turn.
 // It runs only with GP_LIVELY=1 (60 s):
 //
-//	tools/go.sh sh -c 'GP_LIVELY=1 go test -count=1 -run TestLivelyTwoHelpers -v ./helper'
+//	tools/go.sh sh -c 'GP_LIVELY=1 go test -count=1 -timeout 10m -run TestLivelyTwoHelpers -v ./helper'
 func TestLivelyTwoHelpers(t *testing.T) {
 	if os.Getenv("GP_LIVELY") == "" {
 		t.Skip("set GP_LIVELY=1: runs 60 s")

@@ -45,7 +45,10 @@ Item {
     Item {
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onPressed: (e) => { if (e.text.length === 1) { page.pick(e.text.toLowerCase()); e.accepted = true } }
+        // Only a letter of the game's alphabet: Backspace and Enter try nothing (they are no letters).
+        Keys.onPressed: (e) => {
+            if (e.text.length === 1 && page.v && page.v.alpha.indexOf(e.text.toLowerCase()) >= 0) { page.pick(e.text.toLowerCase()); e.accepted = true }
+        }
     }
 
     // The word: one box per letter. A letter shown only because the game is lost is grey (red with colour).

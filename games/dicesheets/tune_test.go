@@ -28,7 +28,7 @@ func play(level int, rolls [Rounds][3]int, seed uint64) [Cells]int {
 }
 
 // TestTune is simulated play for tuning the points of the patterns (score.go). It runs only when asked:
-// DICESHEETS_TUNE=1 go test -run Tune -v ./games/dicesheets/
+// DICESHEETS_TUNE=1 go test -timeout 30m -run Tune -v ./games/dicesheets/
 func TestTune(t *testing.T) {
 	if os.Getenv("DICESHEETS_TUNE") == "" {
 		t.Skip("tuning runs only when asked")

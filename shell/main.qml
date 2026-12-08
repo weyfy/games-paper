@@ -214,36 +214,8 @@ Rectangle {
 
         // The question to the other tablet, on the game page under its bar (S12).
         WaitCard { app: app; z: 45 }
-        // "End the game for both?": ‹ Games while a together game runs.
-        Item {
-            id: leaveQuestion
-            visible: false
-            anchors.fill: parent; z: 46
-            MouseArea { anchors.fill: parent; onClicked: leaveQuestion.visible = false }
-            Rectangle {
-                anchors.centerIn: parent
-                width: Math.round(Math.min(parent.width - 80 * app.u, 1100 * app.u))
-                height: Math.round(lq.implicitHeight + 100 * app.u)
-                color: Theme.paper; border.width: Theme.outline * 2; border.color: Theme.ink
-                radius: Math.round(18 * app.u); antialiasing: true
-                MouseArea { anchors.fill: parent }
-                Column {
-                    id: lq
-                    x: Math.round(50 * app.u); y: Math.round(50 * app.u); width: parent.width - 2 * x
-                    spacing: Math.round(30 * app.u)
-                    Label { width: parent.width; wrapMode: Text.Wrap; font.bold: true; font.pixelSize: Math.round(Theme.title * app.u); text: "End the game for both?" }
-                    Label {
-                        width: parent.width; wrapMode: Text.Wrap; font.pixelSize: Math.round(Theme.big * app.u)
-                        text: app.together ? app.together.with + " sees: \"" + app.hall.name + " ended the game.\"" : ""
-                    }
-                    Flow {
-                        width: parent.width; spacing: Math.round(20 * app.u)
-                        Btn { u: app.u; text: "Keep playing"; strong: true; onClicked: { leaveQuestion.visible = false; app.redrawLater() } }
-                        Btn { u: app.u; text: "End it"; onClicked: { app.act({ link: "end" }); app.back(true) } }
-                    }
-                }
-            }
-        }
+        // "End the game for both?": ‹ Games while a together game runs; it holds the keys as the other cards do.
+        LeaveCard { id: leaveQuestion; app: app; z: 46 }
         // A question from the other tablet, over any page (S5); the name sheet of Connect and Play.
         InviteCard { app: app }
         NameSheet { id: nameSheet; app: app; z: 72 }

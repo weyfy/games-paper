@@ -15,7 +15,7 @@ GO_IMAGE=golang:1.25@sha256:699337d620559a59b4a2bb298ad59611e535d2ee755a34cf2d2a
 cache=~/.cache/gamespaper-go
 mkdir -p "$cache"
 go_run() {
-  nice -n 19 ionice -c3 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOPATH=/cache/gopath -e GOCACHE=/cache/build \
+  nice -n 19 ionice -c3 docker run --rm --network none --memory=3g --memory-swap=3g -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOPATH=/cache/gopath -e GOCACHE=/cache/build \
     -e CGO_ENABLED=0 -e GOFLAGS=-mod=mod -v "$cache:/cache" -v "$PWD:/src" -w /src "$@"
 }
 
@@ -98,7 +98,7 @@ if [ "${1:-}" = pc ]; then arch=amd64 out=dist/pc/gamespaper; fi
 docker image inspect gamespaper-tools >/dev/null 2>&1 || nice -n 19 docker build -q -t gamespaper-tools tools >/dev/null
 rm -rf "$out" && mkdir -p "$out/backend"
 cp icon.png manifest.json "$out/"
-nice -n 19 docker run --rm -e LANG=C.UTF-8 -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src gamespaper-tools \
+nice -n 19 docker run --rm --network none --memory=3g --memory-swap=3g -e LANG=C.UTF-8 -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src gamespaper-tools \
   rcc --binary -o "/src/$out/resources.rcc" application.qrc
 go_run -e GOOS=linux -e GOARCH="$arch" "$GO_IMAGE" go build -trimpath -buildvcs=false -ldflags "-s -w" -o "/src/$out/backend/entry" ./helper
 echo "built $out ($arch): $(du -sh "$out" | cut -f1)"

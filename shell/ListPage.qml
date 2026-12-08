@@ -190,7 +190,7 @@ Item {
                     id: words
                     anchors.left: pic.right; anchors.right: parent.right; anchors.top: parent.top
                     anchors.margins: Math.round(32 * page.u); anchors.leftMargin: Math.round(22 * page.u)
-                    spacing: Math.round(12 * page.u)
+                    spacing: Math.round(8 * page.u)
                     Label {
                         id: name
                         width: parent.width - (page.twoTablets(modelData) ? Math.round(64 * page.u) : 0)
@@ -202,7 +202,7 @@ Item {
                         // What is left under the title, minus the record line: whole lines only.
                         readonly property int lineH: Math.ceil(Theme.small * page.u * 1.2)
                         readonly property int room: tile.height - Math.round(32 * page.u) - name.height - words.spacing
-                            - (tile.record !== "" ? lineH + Math.round(20 * page.u) : Math.round(24 * page.u))
+                            - (tile.record !== "" ? lineH + Math.round(20 * page.u) : Math.round(8 * page.u)) // a two-line title with a record line leaves no whole line (open)
                         visible: maximumLineCount > 0
                         width: parent.width; wrapMode: Text.Wrap; maximumLineCount: Math.max(0, Math.min(3, Math.floor(room / lineH)))
                         elide: Text.ElideRight

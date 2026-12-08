@@ -18,11 +18,23 @@ Item {
     readonly property int k: v ? v.set : 4
     readonly property int toolsW: land ? Math.round(740 * u) : 0
     readonly property int toolsH: land ? 0 : listH + Math.round(260 * u) // the list, then the buttons with the line beside them
-    // The list: k+1 rows of entries, as high as wide allows, at most 90 a row.
+    // The list: upright k+1 rows of entries, as high as wide allows, at most 90 a row. On its side the column is
+    // narrow and high: the set stands as a list, 0-0 first, down 2 to 4 columns, with the highest entries the room
+    // under the bar allows (above the buttons and four lines of the line under them).
     readonly property int listW: land ? toolsW - Math.round(40 * u) : width - Math.round(80 * u)
-    readonly property int entryW: Math.floor((listW - k * Math.round(10 * u)) / (k + 1))
-    readonly property int entryH: Math.min(Math.round(90 * u), Math.round(entryW * 0.55))
-    readonly property int listH: (k + 1) * entryH + k * Math.round(10 * u)
+    readonly property int gapL: Math.round(10 * u)
+    readonly property int kindsN: (k + 1) * (k + 2) / 2
+    readonly property int listRoom: height - bar.height - Math.round(80 * u) - 2 * Math.round(24 * u) - tools.height - 4 * sayFont.lineSpacing
+    function flowH(c) {
+        const r = Math.ceil(kindsN / c)
+        return Math.min(Math.round(120 * u), Math.floor((listRoom - (r - 1) * gapL) / r), Math.floor((listW - (c - 1) * gapL) / c * 0.55))
+    }
+    readonly property int flowCols: [2, 3, 4].reduce((best, c) => flowH(c) >= flowH(best) ? c : best, 2)
+    readonly property int flowRows: Math.ceil(kindsN / flowCols)
+    readonly property int entryW: land ? Math.floor((listW - (flowCols - 1) * gapL) / flowCols) : Math.floor((listW - k * gapL) / (k + 1))
+    readonly property int entryH: land ? flowH(flowCols) : Math.min(Math.round(90 * u), Math.round(entryW * 0.55))
+    readonly property int listH: land ? flowRows * entryH + (flowRows - 1) * gapL : (k + 1) * entryH + k * gapL
+    FontMetrics { id: sayFont; font.family: Theme.sans; font.pixelSize: Math.round(Theme.body * page.u) }
     readonly property int cell: Math.min(Math.round(300 * u),
         Math.floor((width - toolsW - 60 * u) / cols),
         Math.floor((height - bar.height - toolsH - 50 * u) / rows))
@@ -150,7 +162,7 @@ Item {
         y: page.land ? bar.height + Math.round(40 * page.u) : board.y + board.height + Math.round(30 * page.u)
         width: page.land ? page.toolsW - Math.round(40 * page.u) : page.width - 2 * x
         spacing: Math.round(24 * page.u)
-        // The set: row a holds a-a to a-k, each under its high number.
+        // The set: upright row a holds a-a to a-k, each under its high number; on its side a list down the columns.
         Item {
             width: page.listW; height: page.listH
             Repeater {
@@ -158,7 +170,8 @@ Item {
                 Rectangle {
                     readonly property var kd: page.v.kinds[index]
                     readonly property int step: page.entryW + Math.round(10 * page.u)
-                    x: kd.b * step; y: kd.a * (page.entryH + Math.round(10 * page.u))
+                    x: page.land ? Math.floor(index / page.flowRows) * step : kd.b * step
+                    y: (page.land ? index % page.flowRows : kd.a) * (page.entryH + page.gapL)
                     width: page.entryW; height: page.entryH
                     radius: Math.round(height * 0.25); antialiasing: true
                     color: kd.count > 1 ? Theme.badFill : kd.count === 1 ? Theme.goodFill : Theme.paper

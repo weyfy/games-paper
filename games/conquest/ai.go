@@ -110,19 +110,25 @@ func (g *state) report(s int, placed map[int]int) {
 				total += placed[i]
 			}
 		}
-		g.say(fmt.Sprintf("%s placed %s: %s.", table.Name(s), plural(total, "army", "armies"), strings.Join(parts, ", ")))
+		if len(parts) > 2 { // more regions: their count, so that the line stays short
+			g.say(fmt.Sprintf("%s placed %s on %d regions.", table.Name(s), plural(total, "army", "armies"), len(parts)))
+		} else {
+			g.say(fmt.Sprintf("%s placed %s: %s.", table.Name(s), plural(total, "army", "armies"), strings.Join(parts, ", ")))
+		}
 	}
 	t := g.tally
 	if t.throws == 0 {
 		return
 	}
 	line := fmt.Sprintf("%s threw %s, lost %d and took %d armies", table.Name(s), plural(t.throws, "time", "times"), t.lost, t.killed)
-	if len(t.took) > 0 {
-		names := []string{}
-		for _, r := range t.took {
-			names = append(names, Regions[r].Name)
-		}
-		line += ", and took " + strings.Join(names, ", ")
+	switch len(t.took) {
+	case 0:
+	case 1:
+		line += ", and took " + Regions[t.took[0]].Name
+	case 2:
+		line += ", and took " + Regions[t.took[0]].Name + " and " + Regions[t.took[1]].Name
+	default: // more regions: their count, so that the line stays short
+		line += fmt.Sprintf(", and took %d regions", len(t.took))
 	}
 	g.say(line + ".")
 	g.tally = tally{}

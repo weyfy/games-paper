@@ -27,9 +27,12 @@ type driver struct {
 	cands  func(v view, r *rand.Rand, step int) []string
 	over   func(v view) bool
 	noEnd  bool // random play may never end this game (patience, fifteen): stop after max steps
-	max    int  // steps before "no end"
-	think  time.Duration
-	norm   func(v view) // drop fields that follow the wall clock
+	// alone: the game needs a second tablet and refuses every action on one (Draw and guess, Folded drawing).
+	// Only then may random play find no action while the game is not over; anywhere else that is a fault.
+	alone func(v view) bool
+	max   int // steps before "no end"
+	think time.Duration
+	norm  func(v view) // drop fields that follow the wall clock
 	// transient fields are not saved on purpose (the mark of the last hint): a loaded game shows them empty.
 	transient []string
 	serial    bool // its tablet subtests run one at a time (one shared engine)
@@ -289,6 +292,18 @@ func drivers() map[string]driver {
 			for k := 0; k < 4; k++ {
 				out = append(out, fmt.Sprintf(`{"tap":%d}`, r.IntN(n*n+2)-1))
 			}
+			// The tiles in line with the gap: a random tap alone may miss them all.
+			gap := -1
+			for i, x := range arr(v, "tiles") {
+				if num(x) == 0 {
+					gap = i
+				}
+			}
+			for i := 0; gap >= 0 && n > 0 && i < n*n; i++ {
+				if i != gap && (i/n == gap/n || i%n == gap%n) {
+					out = append(out, fmt.Sprintf(`{"tap":%d}`, i))
+				}
+			}
 			return append(out, rare(r, 20, `{"undo":true}`)...)
 		}}
 
@@ -521,7 +536,7 @@ func drivers() map[string]driver {
 	// both seats). Categories plays against the tablet here.
 	d["drawguess"] = driver{opts: []string{`{}`, `{"rounds":2}`, `{"own":true}`},
 		keys: []string{"pick", "word", "stroke", "undo", "guess", "giveUp", "next", "again"}, max: 6, noEnd: true,
-		over:  func(v view) bool { return false },
+		over: func(v view) bool { return false }, alone: func(v view) bool { return v["mode"] == "none" },
 		cands: func(v view, r *rand.Rand, step int) []string { return drawguessCands(v, r, step, true, true) }}
 	co3 := []string{}
 	for lv := 1; lv <= 3; lv++ {
@@ -750,7 +765,12 @@ func cardGames(d map[string]driver, over func(view) bool) {
 		over: func(v view) bool { return v["phase"] == "over" },
 		cands: func(v view, r *rand.Rand, step int) []string {
 			out := []string{`{"check":true}`, `{"call":true}`, `{"call":true}`, `{"next":true}`, `{"raise":"min"}`, `{"raise":"half"}`,
-				`{"raise":"pot"}`, `{"raise":"nosuch"}`, `{"sit":"Seat one"}`}
+				`{"raise":"pot"}`, `{"raise":"nosuch"}`}
+			// Sit once: the lobby takes a sit again at any time, also while the opener has not dealt yet,
+			// so an actor waiting for a slow opener would count the sits as moves.
+			if seats := arr(v, "seats"); v["phase"] == "lobby" && num(v["seat"]) < len(seats) && obj(seats[num(v["seat"])])["kind"] != "person" {
+				out = append(out, `{"sit":"Seat one"}`)
+			}
 			out = append(out, rare(r, 4, `{"raise":"all"}`)...)
 			out = append(out, rare(r, 6, `{"fold":true}`)...)
 			return append(out, rare(r, 300, `{"end":true}`)...)

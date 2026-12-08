@@ -62,6 +62,7 @@ Item {
         visible: !!lc.lk && lc.st !== "play" && !lc.hidden && !(lc.open && (lc.st === "waiting" || lc.st === "away"))
             && !(lc.over && lc.st === "away")
         MouseArea { anchors.fill: parent }
+        KeyHold { on: parent.visible } // a typed key changes nothing in the game behind the card
         Rectangle {
             anchors.centerIn: parent
             width: Math.round(Math.min(parent.width - 80 * lc.app.u, 1300 * lc.app.u))

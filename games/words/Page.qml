@@ -66,7 +66,7 @@ Item {
     readonly property int areaH: land ? height - bar.height : height - bar.height - kbH - Math.round(80 * u)
     readonly property int tile: Math.min(Math.round(260 * u),
         Math.floor((areaW - 60 * u) / n) - gap,
-        Math.floor((areaH - 110 * u) / tries) - gap)
+        Math.floor((areaH - (land ? 160 : 110) * u) / tries) - gap) // on its side room for the two lines of the signs
 
     Bar {
         id: bar
@@ -91,7 +91,10 @@ Item {
         id: grid
         spacing: page.gap
         x: Math.round((page.areaW - width) / 2)
-        y: bar.height + Math.round((page.areaH - height - 80 * page.u) / 2)
+        // On its side the grid stands at the top and the keys at the foot of the right half: few tries of a long
+        // word leave the grid short, and centred both would leave paper over and under the whole width.
+        readonly property int centred: Math.round((page.areaH - height - 80 * page.u) / 2)
+        y: bar.height + (page.land ? Math.min(Math.round(40 * page.u), centred) : centred)
         Repeater {
             model: page.tries
             Row {
@@ -138,7 +141,7 @@ Item {
         id: kb
         spacing: page.gap
         x: page.land ? page.width - page.kbW - Math.round(30 * page.u) : Math.round((page.width - width) / 2)
-        y: page.land ? bar.height + Math.round((page.height - bar.height - height) / 2) : page.height - height - Math.round(40 * page.u)
+        y: page.height - height - Math.round(40 * page.u)
         Repeater {
             model: page.kbRows
             Row {

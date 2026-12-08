@@ -68,6 +68,7 @@ Item {
     // A tap meant for the board in the second the card came does not throw the card away (O11).
     property double cameAt: 0
     onVisibleChanged: if (visible) cameAt = Date.now()
+    KeyHold { holder: card; on: card.visible } // a typed key changes nothing in the game behind the card
 
     // Below the bar only: a tap on "‹ Games", Rules or New reaches its button at once.
     MouseArea {

@@ -59,6 +59,7 @@ type server struct {
 	games map[string]*entry
 	out   func(typ uint32, v any)
 	seed  uint64
+	fixed bool // the actor's --seed: each new game draws from the seed alone, not from the clock
 	wg    sync.WaitGroup
 	room  link.Settings
 	saves int // save files written (tests count them)
@@ -258,7 +259,11 @@ func (s *server) startNew(def kit.Def, e *entry, opts json.RawMessage) {
 	e.busy = true
 	seq := e.seq
 	s.seed++
-	rnd := kit.Rand(s.seed, uint64(time.Now().UnixNano()))
+	mix := uint64(time.Now().UnixNano())
+	if s.fixed {
+		mix = s.seed ^ 0x6a09e667f3bcc908
+	}
+	rnd := kit.Rand(s.seed, mix)
 	if len(opts) == 0 {
 		opts = json.RawMessage("{}")
 	}

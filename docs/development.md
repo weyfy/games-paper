@@ -35,12 +35,12 @@ network, only while that game's page is open ([link.md](link.md)). The tablet ne
 | Tests: gofmt, go vet, every test; the race detector for link, room and helper | `./build.sh test` |
 | The game room (amd64; `ROOM_ARCH=arm64` for arm64) | `./build.sh room` writes `dist/room/gamesroom` |
 | Only the generated files | `./build.sh gen` |
-| One Go command | `tools/go.sh go test ./games/chess/...` |
-| The QML tests of `tools/qmltest/` and of each game's `testdata/` (qmltestrunner, offscreen; card backs, the keys of a sheet, the end texts of Word steps) | `tools/qml-test.sh` |
+| One Go command (no network, 3 GB at most; a test stops after 30 min unless it gives its own `-timeout`) | `tools/go.sh go test -timeout 10m ./games/chess/...` |
+| The QML tests of `tools/qmltest/` and of each game's `testdata/` (qmltestrunner, offscreen; card backs, the keys of a sheet, a card and the rules page, the end texts of Word steps) | `tools/qml-test.sh` |
 | Every game played at random to the end, also against the tablet; the tablet's strength (about 10 min) | `tools/go.sh env GAMES_PLAY=long go test -count=1 -timeout 30m -run 'TestPlay\|TestTopLevel\|TestChildCanWin' ./helper/` |
 | The plan solo on every game, without the pace (about 14 min) | `tools/go.sh env GAMES_ACTOR_ALL=1 go test -count=1 -timeout 30m -run TestActorSoloAllGames -v ./helper/` |
 | The patience pack from n fixed deals per level (n=20: about 11 min) | `tools/go.sh env GAMES_ACTOR_SEEDS=20 go test -count=1 -timeout 30m -run TestActorSoloDeadDeals -v ./helper/` |
-| Random actions and save files for one game, 30 s | `tools/go.sh env GAMES_FUZZ=chess go test -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/` |
+| Random actions and save files for one game, 30 s | `tools/go.sh env GAMES_FUZZ=chess go test -timeout 5m -run '^$' -fuzz FuzzGame -fuzztime 30s ./helper/` |
 | Self-check of a built helper | `dist/pc/gamespaper/backend/entry --check` |
 | The actor: the person's part without a screen, solo or two devices in the room ([actor.md](actor.md)) | `dist/pc/gamespaper/backend/entry --actor solo --games fourrow`; `tools/actor-run` |
 
@@ -49,6 +49,12 @@ The builds need only Docker:
 - Go comes from the image `golang:1.25`, pinned by its digest (`GO_IMAGE` in `build.sh`; `tools/go.sh` reads it there). Its cache is `~/.cache/gamespaper-go`.
 - Qt's `rcc` comes from the image `gamespaper-tools`, made from `tools/Dockerfile`: Debian trixie with Qt 6.8 (the
   Qt of the tablet's OS 3.27) and AppLoad's PC emulator. `build.sh` builds it on the first run.
+- Each container of `tools/` runs with no network and at most 3 GB of memory, without swap (`--network none
+  --memory=3g --memory-swap=3g`). The containers of `qml-test.sh`, `make-art.sh`, `make-pictures.sh` and
+  `emulate.sh` also stop themselves after a time limit (`GAMESPAPER_TIME_LIMIT`, a duration as `timeout` reads it;
+  default each QML test file 10m, the art 20m, the pictures 60m, a started emulator 2h); a run over it ends with
+  exit 124. Two steps still use a network: `docker build` of the two images (it installs
+  Debian's packages), and the emulator for a linked game (`GAMESPAPER_NETWORK`, an internal Docker network to the room).
 
 Each run of `build.sh` first writes `helper/registry_gen.go` and `application.qrc` from `games.list`. Both files are
 generated and not in git.
@@ -63,7 +69,8 @@ give the same list.
 
 `tools/emulate.sh` runs `dist/pc/gamespaper` in AppLoad's PC emulator, in the container `gamespaper-emu`. The
 container has no network. Each start begins with an empty data folder. For a linked game, `GAMESPAPER_NETWORK`
-names a Docker network and `GAMESPAPER_ROOM` the room's address on it; use only a Docker network.
+names an internal Docker network (`docker network create --internal NAME`) and `GAMESPAPER_ROOM` the room's address
+on it. `start` refuses any other network (exit 2): the room and the emulator reach each other and nothing else.
 
 ```
 ./build.sh pc

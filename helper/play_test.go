@@ -6,7 +6,7 @@
 // The race run of build.sh skips this file: it plays thousands of moves and the race detector makes it slow.
 // ./build.sh test plays one seed per option of every game, people only (about 30 s).
 // The long run also plays the tablet at its lowest and highest level and three seeds (about 5 min):
-// tools/go.sh env GAMES_PLAY=long go test -count=1 -run TestPlay ./helper/ (from games-paper/).
+// tools/go.sh env GAMES_PLAY=long go test -count=1 -timeout 30m -run TestPlay ./helper/ (from games-paper/).
 // GAMES_PLAY_SEEDS=n plays n seeds per option; GAMES_PLAY_LEVELS=all plays the tablet at every level.
 package main
 
@@ -103,7 +103,7 @@ func play(t *testing.T, def kit.Def, dr driver, opts string, seed uint64) playRe
 		if len(trace) > 12 {
 			trace = trace[len(trace)-12:]
 		}
-		t.Fatalf("%s seed %d step %d: %s\nlast actions: %s\nview: %s", opts, seed, res.steps, fmt.Sprintf(format, args...),
+		t.Fatalf("%s %s seed %d step %d: %s\nlast actions: %s\nview: %s", def.ID, opts, seed, res.steps, fmt.Sprintf(format, args...),
 			strings.Join(trace, " "), viewJSON(g, nil))
 	}
 	for ; res.steps < dr.max; res.steps++ {
@@ -188,9 +188,10 @@ func play(t *testing.T, def kit.Def, dr driver, opts string, seed uint64) playRe
 			break
 		}
 		if !acted {
-			if dr.noEnd {
-				break
+			if dr.alone != nil && dr.alone(v) {
+				break // it waits for a second tablet: seated_test.go plays both seats
 			}
+			// Also for a game that may never end: a game that offers no action while it is not over is stuck.
 			fail("not over, but no action is taken and the tablet does not move; tried %v", cands)
 		}
 	}

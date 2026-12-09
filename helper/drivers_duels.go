@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math/rand/v2"
+	"strings"
 )
 
 // cardDuels: the drivers of the card games of pack G2 (Cribbage, Old maid, Spite and malice, Hearts) and of Skat and Doppelkopf. Each plays
@@ -79,7 +80,78 @@ func cardDuels(d map[string]driver, over func(view) bool) {
 	d["doppelkopf"] = driver{opts: dkOpts, tablet: tab, max: 12000, over: over,
 		keys:  []string{"healthy", "reserve", "solo", "wedding", "poverty", "pass", "take", "give", "say", "play", "next", "again"},
 		cands: doppelkopfCands(pick, bad)}
+	// Canasta: one person against the tablet; the other forms hold each goal.
+	caOpts := []string{`{"mode":"tablet","level":1,"goal":1500}`, `{"mode":"tablet","level":2,"goal":3000}`, `{"mode":"tablet","level":3}`}
+	d["canasta"] = driver{opts: caOpts, tablet: tab, max: 6000, over: over,
+		keys: []string{"draw", "take", "meld", "discard", "next", "again"}, cands: canastaCands}
 }
+
+// canastaCands: draw, the pile taken in each way (nothing, two naturals, one and a wild card), every meld of three
+// and of two with a wild card, all of them at once, one card onto each own meld, a discard of each kind held,
+// Next, and some actions the game must refuse. A card goes by its kind: "K", "T", "3", "2", "X" (the joker).
+func canastaCands(v view, r *rand.Rand, step int) []string {
+	held := map[string]int{}
+	var kinds []string
+	for _, c := range arr(v, "hand") {
+		f := fmt.Sprint(c)
+		k := f[:1]
+		if f == "JK" {
+			k = "X"
+		}
+		if held[k] == 0 {
+			kinds = append(kinds, k)
+		}
+		held[k]++
+	}
+	wild := func(k string) bool { return k == "2" || k == "X" }
+	out := []string{`{"draw":true}`, `{"next":true}`, `{"take":[]}`, `{"discard":"Z"}`, `{"meld":[{"k":"K","n":-1}]}`,
+		`{"take":[{"k":"Q","n":9}]}`, `{"meld":[]}`}
+	if top := arr(v, "top"); len(top) == 1 {
+		f := fmt.Sprint(top[0])
+		k := f[:1]
+		out = append(out, fmt.Sprintf(`{"take":[{"k":"%s","n":2}]}`, k), fmt.Sprintf(`{"take":[{"k":"%s","n":1,"two":1}]}`, k),
+			fmt.Sprintf(`{"take":[{"k":"%s","n":1,"joker":1}]}`, k))
+	}
+	var three, all []string
+	for _, k := range kinds {
+		out = append(out, fmt.Sprintf(`{"discard":"%s"}`, k))
+		if wild(k) || k == "3" {
+			continue
+		}
+		if held[k] >= 3 {
+			g := fmt.Sprintf(`{"k":"%s","n":%d}`, k, held[k])
+			three = append(three, g)
+			out = append(out, `{"meld":[`+g+`]}`)
+		}
+		if held[k] == 2 && held["2"] > 0 {
+			all = append(all, fmt.Sprintf(`{"k":"%s","n":2,"two":1}`, k))
+		}
+		if held[k] == 2 && held["X"] > 0 {
+			out = append(out, fmt.Sprintf(`{"meld":[{"k":"%s","n":2,"joker":1}]}`, k))
+		}
+	}
+	if len(three)+len(all) > 0 {
+		out = append(out, `{"meld":[`+strings.Join(append(three, all...), ",")+`]}`)
+	}
+	if ms, ok := v["melds"].([]any); ok && len(ms) == 2 {
+		for _, m := range list2(ms[0]) {
+			mm, _ := m.(map[string]any)
+			k := fmt.Sprint(mm["k"])
+			if held[k] > 0 {
+				out = append(out, fmt.Sprintf(`{"meld":[{"k":"%s","n":%d}]}`, k, held[k]))
+			}
+			if held["2"] > 0 {
+				out = append(out, fmt.Sprintf(`{"meld":[{"k":"%s","two":1}]}`, k))
+			}
+			if held["X"] > 0 {
+				out = append(out, fmt.Sprintf(`{"meld":[{"k":"%s","joker":1}]}`, k))
+			}
+		}
+	}
+	return append(out, rare(r, 40, `{"again":true}`)...)
+}
+
+func list2(x any) []any { l, _ := x.([]any); return l }
 
 // doppelkopfCands: healthy and a reservation, every solo and one that is none, the wedding, poverty, the answers,
 // three and two cards to give, every announcement and one past black, and every card of the hand.

@@ -204,6 +204,38 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// Canasta: the other hand, the stock and the pile under its top card, but not a face the seat may see in its
+	// own place: a copy in its own hand, the top card, the drawn cards, a meld's face. Which copy lies where is the
+	// package's own test (games/canasta TestSecrecy: a view does not change when the hidden cards trade places).
+	cs["canasta"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"goal":1500}`, `{"mode":"linked","level":3}`},
+		cands: d["canasta"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			seen := map[string]bool{}
+			for _, s := range quoted(list(v["hand"]), list(v["top"]), list(v["got"])) {
+				seen[s] = true
+			}
+			for _, side := range list(v["melds"]) {
+				for _, m := range list(side) {
+					if mm, ok := m.(map[string]any); ok {
+						seen[js(mm["face"])] = true
+					}
+				}
+			}
+			pile := list(save["pile"])
+			if len(pile) > 0 {
+				pile = pile[:len(pile)-1]
+			}
+			var never []string
+			for _, s := range quoted(list(list(save["hands"])[1-seat]), list(save["stock"]), pile) {
+				if !seen[s] {
+					never = append(never, s)
+				}
+			}
+			return never, nil
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {

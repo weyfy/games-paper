@@ -1,7 +1,7 @@
 # Games for the reMarkable Paper Pro
 
-Seventy-two small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 42 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-three small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 43 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -15,7 +15,16 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.7.4 (the file `VERSION`).
+Version: 0.7.5 (the file `VERSION`).
+
+## New in 0.7.5
+- **Canasta.** The classic rummy game for two with two packs and four jokers: fifteen cards, two cards drawn,
+  the frozen pile, red and black threes, natural and mixed canastas, and going out with two canastas. The
+  hand shows one place per rank with its count, so 45 cards fit as well as 15. After each hand the count
+  shows every line with its reason. Against the tablet at three levels, or two people on two tablets.
+- **Updating to 0.7.5.** Canasta against the tablet needs only the tablets. Canasta on two tablets needs a
+  game room of 0.7.5: an older room says "This room does not have that game." The other games play with the
+  room they have.
 
 ## New in 0.7.4
 - **Both players read the home rules.** In Skat and Doppelkopf the home rules picked for the evening stand
@@ -281,6 +290,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Hearts | Four at the table: pass three, avoid hearts and the queen of spades, or take them all. Three tablet players at three levels, or two tablets across with the tablet in the other two seats. |
 | Skat | Bid game values, take the Skat or play hand, then alone against two: suit, grand or null, with the count of each game shown. Two tablet players at three levels, or two tablets with the tablet in the third seat. Kontra and Re, Ramsch and Bock as switches. |
 | Doppelkopf | Four players, two packs, hidden partners: the two queens of clubs play together. Against three tablet players at three levels, or two people on two tablets with two tablet players. Home rules: without nines, poverty, the second heart ten beats the first. |
+| Canasta | Two packs and four jokers: meld sets of one rank, take the whole pile, build canastas of seven and go out with two. Against the tablet at three levels, or two tablets. Games to 5000, or a shorter 1500 or 3000. |
 | Torch and deck | A dungeon in one deck of playing cards for one player. Fight, slip past, keep the torch alight. |
 | Harbour market | Buy quays round a harbour, build, trade and outlast a season clock. 2 to 4 seats, tablet players at three levels, or a second tablet. |
 | Poker | Two own cards, five shared cards, bets with play chips; the best five cards win the pot. 2 to 6 seats: tablets, browsers, and seats the tablet plays at three levels. |
@@ -369,6 +379,10 @@ and a **Redraw** button that clears ghosting.
 <p>
   <img src="docs/screenshots/doppelkopf-known.png" width="49%" alt="Doppelkopf: a trick with the parties known, Re and Kontra under each place, and your hand of four cards">
   <img src="docs/screenshots/doppelkopf-count.png" width="49%" alt="Doppelkopf: the count of a normal game that Re won, with one line per game point and what each place gets">
+</p>
+<p>
+  <img src="docs/screenshots/canasta-hand25.png" width="49%" alt="Canasta: a hand of 25 cards as one place per rank with its count, both sides' melds and a pile frozen by a wild card with its line">
+  <img src="docs/screenshots/canasta-count.png" width="49%" alt="Canasta: the count of a hand, one line per item with its reason for both sides, then the score and each side's next minimum">
 </p>
 <p>
   <img src="docs/screenshots/spite-play.png" width="49%" alt="Spite and malice: the four builds in the middle, both stocks and side piles; the own hand below">
@@ -481,7 +495,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 42 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 43 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -665,7 +679,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 73 games ok` (72 games and the pen test).
+   The last line says `all 74 games ok` (73 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:

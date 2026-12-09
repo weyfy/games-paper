@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 
 // One playing card of the card games, own drawing. `face` is two letters, rank then suit ("QH", "TS" for the
-// ten of spades); "" draws the back. The left strip holds the rank and the suit large, so a card that lies
+// ten of spades); "JK" is the joker (Joker.qml), "" draws the back. The left strip holds the rank and the suit large, so a card that lies
 // under the next one in a hand still reads. The middle shows a large suit sign, a court card its figure (Court.qml).
 // Selected: a heavy frame (blue with colour) and a tab with a tick. Dim: a card that can not be played now.
 Rectangle {
@@ -16,9 +16,10 @@ Rectangle {
     property string back: Prefs.cardBack // the back's drawing (Settings): lattice (blue), stripes (red), checks (green); Back.qml
     readonly property string backKind: Theme.backKind(back) // any other value draws the lattice
     readonly property bool up: face.length === 2
+    readonly property bool joker: face === "JK" // K is no suit letter: never a playing card
     readonly property int s: up ? Math.max(0, "SHDC".indexOf(face.charAt(1))) : 0
     readonly property string rank: !up ? "" : face.charAt(0) === "T" ? "10" : face.charAt(0)
-    readonly property bool court: rank === "J" || rank === "Q" || rank === "K"
+    readonly property bool court: !joker && (rank === "J" || rank === "Q" || rank === "K")
     property bool twoTone: false // red suits in red, black suits in ink (colour.md); the default deck has four colours
     readonly property color tone: !Theme.on ? Theme.ink
         : twoTone ? (s === 1 || s === 2 ? Theme.red : Theme.ink)
@@ -48,9 +49,9 @@ Rectangle {
         sourceComponent: Back { kind: card.backKind; corner: Math.round(card.radius * 0.6); line: Math.max(2, Math.round(card.width * 0.025)) }
     }
 
-    // The index: rank over suit, in the left strip.
+    // The index: rank over suit, in the left strip; the joker spells its name down the strip.
     Column {
-        visible: card.up
+        visible: card.up && !card.joker
         x: Math.round(card.width * 0.05); y: Math.round(card.height * 0.03)
         width: Math.round(card.width * 0.3)
         spacing: 0
@@ -61,9 +62,23 @@ Rectangle {
         }
         Suit { anchors.horizontalCenter: parent.horizontalCenter; width: Math.round(card.width * 0.24); height: width; s: card.s; twoTone: card.twoTone }
     }
-    // The middle: a large sign; a court card shows its figure.
+    Column {
+        visible: card.joker
+        x: Math.round(card.width * 0.05); y: Math.round(card.height * 0.04)
+        width: Math.round(card.width * 0.3)
+        spacing: -Math.round(card.width * 0.03)
+        Repeater {
+            model: ["J", "O", "K", "E", "R"]
+            Label {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                text: modelData; color: card.tone
+                font.bold: true; font.pixelSize: Math.round(card.width * 0.17)
+            }
+        }
+    }
+    // The middle: a large sign; a court card shows its figure, the joker its own.
     Suit {
-        visible: card.up && !card.court
+        visible: card.up && !card.court && !card.joker
         x: Math.round(card.width * 0.36); y: Math.round(card.height * 0.38)
         width: Math.round(card.width * 0.52); height: width; s: card.s; twoTone: card.twoTone
     }
@@ -72,6 +87,12 @@ Rectangle {
         x: Math.round(card.width * 0.36); y: Math.round(card.height * 0.05)
         width: Math.round(card.width * 0.58); height: Math.round(card.height * 0.9)
         sourceComponent: Court { rank: card.rank; s: card.s; twoTone: card.twoTone }
+    }
+    Loader {
+        active: card.joker
+        x: Math.round(card.width * 0.36); y: Math.round(card.height * 0.05)
+        width: Math.round(card.width * 0.58); height: Math.round(card.height * 0.9)
+        sourceComponent: Joker {}
     }
     // The card just played or taken: a round tab, yellow with colour, grey without, with a dot. It sits in the
     // left strip under the index, so it shows under the next card of a hand too.

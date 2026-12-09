@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 )
 
-// cardDuels: the drivers of the card games of pack G2 (Cribbage, Old maid, Spite and malice, Hearts) and of Skat. Each plays
+// cardDuels: the drivers of the card games of pack G2 (Cribbage, Old maid, Spite and malice, Hearts) and of Skat and Doppelkopf. Each plays
 // against the tablet at its lowest and its highest level; the candidates hold every move of the view's own hand
 // and some that the game must refuse.
 func cardDuels(d map[string]driver, over func(view) bool) {
@@ -73,6 +73,31 @@ func cardDuels(d map[string]driver, over func(view) bool) {
 	d["skat"] = driver{opts: skatOpts, tablet: tab, max: 4000, over: over,
 		keys:  []string{"bid", "hold", "pass", "take", "hand", "push", "put", "declare", "say", "play", "next", "again"},
 		cands: skatCands(pick, bad)}
+	// Doppelkopf: one person and three tablet places; the other forms hold every list length and every switch.
+	dkOpts := []string{`{"mode":"tablet","level":1}`, `{"mode":"tablet","level":2,"deals":16,"noNines":true,"poverty":true,"second":true}`,
+		`{"mode":"tablet","level":3,"deals":24,"duty":true,"poverty":true}`}
+	d["doppelkopf"] = driver{opts: dkOpts, tablet: tab, max: 12000, over: over,
+		keys:  []string{"healthy", "reserve", "solo", "wedding", "poverty", "pass", "take", "give", "say", "play", "next", "again"},
+		cands: doppelkopfCands(pick, bad)}
+}
+
+// doppelkopfCands: healthy and a reservation, every solo and one that is none, the wedding, poverty, the answers,
+// three and two cards to give, every announcement and one past black, and every card of the hand.
+func doppelkopfCands(pick func(*rand.Rand, []int, int) string, bad []string) func(v view, r *rand.Rand, step int) []string {
+	solos := []string{"diamonds", "hearts", "spades", "clubs", "queens", "jacks", "fleshless", "grand"}
+	return func(v view, r *rand.Rand, step int) []string {
+		h := hand(v)
+		out := append([]string{`{"next":true}`, `{"healthy":true}`, `{"reserve":true}`, `{"wedding":true}`, `{"poverty":true}`,
+			`{"pass":true}`, `{"take":true}`, `{"give":` + pick(r, h, 3) + `}`, `{"give":` + pick(r, h, 2) + `}`,
+			fmt.Sprintf(`{"say":%d}`, 1+r.IntN(6))}, bad[:2]...)
+		for _, k := range solos { // each solo and one no game knows: at "name your reservation" only a solo may be left
+			out = append(out, fmt.Sprintf(`{"solo":"%s"}`, k))
+		}
+		for _, c := range h {
+			out = append(out, `{"play":`+card(c)+`}`)
+		}
+		return append(out, rare(r, 40, `{"again":true}`)...)
+	}
 }
 
 // skatCands: every bid the view offers and one that is no game value, the answers, the Skat, two cards and one

@@ -32,7 +32,9 @@ const (
 )
 
 // CheckCommon tests the shared part of a view that came from a game room.
-func (c *Common) CheckCommon(levels int) error {
+func (c *Common) CheckCommon(levels int) error { return c.checkCommon(levels, 1) }
+
+func (c *Common) checkCommon(levels, copies int) error {
 	ok := (c.Phase == "play" || c.Phase == "over") &&
 		(c.Mode == Tablet || c.Mode == Linked || c.Mode == Same) &&
 		c.Level >= 0 && c.Level <= levels && c.Seat >= 0 && c.Seat <= 1 &&
@@ -42,10 +44,10 @@ func (c *Common) CheckCommon(levels int) error {
 	if !ok {
 		return errors.New("bad view")
 	}
-	if err := CheckList(c.Hand, Size); err != nil {
+	if err := CheckListCopies(c.Hand, Size, copies); err != nil {
 		return err
 	}
-	if err := CheckList(c.Shown, Size); err != nil {
+	if err := CheckListCopies(c.Shown, Size, copies); err != nil {
 		return err
 	}
 	return CheckText(c.Status)

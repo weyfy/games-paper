@@ -167,6 +167,31 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// Doppelkopf: the hands of the three other places, but not a face the seat may see in its own place: the
+	// other copy in its hand, the open trick, the last trick, or the poverty's cards given back. The hidden
+	// parties are the package's own test (games/doppelkopf TestSecrecy: a view does not change with the hidden cards).
+	cs["doppelkopf"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"poverty":true}`, `{"mode":"linked","level":3,"deals":16,"noNines":true,"second":true}`},
+		cands: d["doppelkopf"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			seen := map[string]bool{}
+			for _, s := range quoted(list(list(save["hands"])[2*seat]), list(save["trick"]), list(v["last"]), list(v["back"])) {
+				seen[s] = true
+			}
+			var never []string
+			for q := 0; q < 4; q++ {
+				if q != 2*seat {
+					for _, s := range quoted(list(list(save["hands"])[q])) {
+						if !seen[s] {
+							never = append(never, s)
+						}
+					}
+				}
+			}
+			return never, nil
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {

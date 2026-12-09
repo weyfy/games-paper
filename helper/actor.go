@@ -813,7 +813,7 @@ func (a *actor) soloVariants(def kit.Def) []string {
 	case "honeycomb":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"human":%d,"size":7}`, l, 1+l%2) })
 	case "seabattle", "dominoes", "liarsdice", "eights", "sixtysix", "rummy", "gofish", "war",
-		"cribbage", "oldmaid", "spite", "hearts", "skat":
+		"cribbage", "oldmaid", "spite", "hearts", "skat", "doppelkopf":
 		return lv(cardsAt)
 	case "codebreaker":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"role":"break"}`, l) })

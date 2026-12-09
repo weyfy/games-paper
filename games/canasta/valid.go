@@ -45,9 +45,18 @@ func (g *state) valid() error {
 	if g.Dealer != 1-len(before)%2 {
 		return errSave
 	}
+	// The game score after every row stays within the bound of the view (maxPoints), both ways: a save of
+	// thousands of hands lost would else give a view the page's check refuses.
+	var run [2]int
 	for _, r := range g.List {
 		if err := rowOK(r); err != nil {
 			return err
+		}
+		for p := range 2 {
+			run[p] += r.T[p].Total
+			if run[p] < -maxPoints || run[p] > maxPoints {
+				return errSave
+			}
 		}
 	}
 	sc := g.score()

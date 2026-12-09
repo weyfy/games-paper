@@ -272,11 +272,21 @@ CardTable {
         Box { r: 0; x: 0; y: table.height - height; width: table.boxW; height: table.boxH }
 
         // The game in short, at the foot on the right: the game, the announcements, the trick; for the poor player
-        // and the taker the three cards given back, until the first trick is done.
+        // and the taker the three cards given back, until the first trick is done. Over it the options picked for
+        // the evening, while each says healthy or reservation and while a game is named: at every deal both seats
+        // read them, also in a deal that forces a compulsory solo, which starts at the naming (vv.rules, "" none).
         Column {
-            visible: !t.listOn && t.step !== "health"
+            id: corner
+            readonly property bool rulesOn: (t.step === "health" || t.step === "name") && !!t.vv.rules
+            visible: !t.listOn && (t.step !== "health" || rulesOn)
             x: table.width - width; y: table.height - height; width: table.boxW
             spacing: Math.round(6 * t.u)
+            Label {
+                visible: corner.rulesOn
+                width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight
+                font.pixelSize: Math.round(Theme.small * t.u)
+                text: t.vv.rules || ""
+            }
             Row {
                 visible: (t.vv.back || []).length > 0 && t.step === "play" && (t.vv.trickNo || 0) === 0
                 anchors.right: parent.right; spacing: Math.round(8 * t.u)
@@ -287,11 +297,13 @@ CardTable {
                 }
             }
             Label {
+                visible: t.step !== "health"
                 width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                 font.bold: true; font.pixelSize: Math.round(Theme.body * t.u)
                 text: t.step === "count" ? "Count" : t.vv.gameName || "Reservations"
             }
             Label {
+                visible: t.step !== "health"
                 width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                 font.pixelSize: Math.round(Theme.small * t.u)
                 text: {
@@ -303,16 +315,6 @@ CardTable {
                     return parts.join(" · ")
                 }
             }
-        }
-
-        // The options picked for the evening, in that corner while each says healthy or reservation: at every deal
-        // both seats read them (vv.rules, "" none).
-        Label {
-            visible: !t.listOn && t.step === "health" && !!t.vv.rules
-            x: table.width - width; y: table.height - height; width: table.boxW
-            wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight
-            font.pixelSize: Math.round(Theme.small * t.u)
-            text: t.vv.rules || ""
         }
 
         // The trick: card r lies on the side of place r.

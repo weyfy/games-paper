@@ -3,6 +3,7 @@ package canasta
 import (
 	"errors"
 	"sort"
+	"strconv"
 
 	"gamespaper/kit/cards"
 )
@@ -101,6 +102,26 @@ func kindWords(k int, n int) string {
 		return "sixes"
 	}
 	return one + "s"
+}
+
+// cardWords names n cards of kind k in the line of the last move: "an eight", "a black three", "two jokers".
+func cardWords(k, n int) string {
+	if n == 1 {
+		w := kindWords(k, 1)
+		if w[0] == 'a' || w[0] == 'e' { // ace, eight
+			return "an " + w
+		}
+		return "a " + w
+	}
+	return numberWords(n) + " " + kindWords(k, n)
+}
+
+func numberWords(n int) string {
+	names := []string{"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"}
+	if n >= 0 && n < len(names) {
+		return names[n]
+	}
+	return strconv.Itoa(n)
 }
 
 // value: joker 50; ace and two 20; king to eight 10; seven to four 5; a black three 5. A red three never

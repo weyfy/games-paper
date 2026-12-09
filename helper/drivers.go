@@ -637,6 +637,7 @@ func drivers() map[string]driver {
 	soloGames(d)
 	penDiceGames(d)
 	islesAndCup(d)
+	riverDelta(d)
 	puzzleShelf(d)
 	return d
 }

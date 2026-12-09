@@ -9,7 +9,8 @@ import (
 // section is the page's heading: Cards, Deal, Melds (Melds in Classic Canasta), Play, Frozen (Frozen Discard
 // Pile), Minimum (Initial Meld Requirement), Threes, Out (End of the hand: Going Out), Scoring (Classic
 // Canasta Scoring), Two (Canasta for two players) and OneCard (its One-card Draw). Points the page does not
-// settle are not cases; the report lists them.
+// settle are not cases; the report lists them. A case of the app's own (the form of an action, not a rule of the
+// page) is "app/<part>", so the page's cases count apart.
 
 type ruleCase struct {
 	place, name string
@@ -21,15 +22,24 @@ func TestRules(t *testing.T) {
 	if len(cs) < 60 {
 		t.Fatalf("%d rule cases", len(cs))
 	}
-	seen := map[string]bool{}
+	seen, page, app := map[string]bool{}, 0, 0
 	for _, c := range cs {
 		n := c.place + " " + c.name
 		if seen[n] || c.place == "" {
 			t.Fatalf("case %q twice or without its place", n)
 		}
+		switch {
+		case strings.HasPrefix(c.place, "page/"):
+			page++
+		case strings.HasPrefix(c.place, "app/"):
+			app++
+		default:
+			t.Fatalf("case %q: its place is neither page/ nor app/", n)
+		}
 		seen[n] = true
 		t.Run(n, c.f)
 	}
+	t.Logf("%d cases: %d rules of the page, %d of the app", len(cs), page, app)
 }
 
 // deck: a pack that deals hands h0 (the first player, seat 0) and h1, turns up the cards up, and then gives
@@ -247,7 +257,7 @@ func ruleCases() []ruleCase {
 				t.Fatal(g.Melds[0])
 			}
 		}},
-		{"page/Melds", "one action names a rank once", func(t *testing.T) {
+		{"app/Action", "one action names a rank once", func(t *testing.T) {
 			g := build(t, setup{hands: [2]string{"5S 5H 5D 5C 5S 5H 7S", "6H 7H"}, melds: [2]string{aMeld}, pile: "4C", step: stepMeld})
 			refused(t, g, 0, `{"meld":[{"k":"5","n":3},{"k":"5","n":3}]}`, "one meld of each rank")
 		}},

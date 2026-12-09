@@ -1,7 +1,7 @@
 package canasta
 
 import (
-	"fmt"
+	"strings"
 
 	"gamespaper/kit"
 )
@@ -325,21 +325,65 @@ func need(score int) int {
 	return 120
 }
 
-// groupsWords: the cards of an action in words, for the line of the last move: "three kings and a joker".
+// meldWords: the cards an action laid, in words for the line of the last move: "melded three kings, two
+// sevens with a two" for new melds, "added an eight to the eights" for cards that join a meld already down. A
+// long list gives way to the count of cards, so a note stays within the length a view may carry.
 func meldWords(before, after []meld) string {
-	s := ""
+	var made, added []string
+	cards, melds := 0, 0
 	for _, m := range after {
-		n := len(m.Cards)
-		if i := findMeld(before, m.K); i >= 0 {
-			n -= len(before[i].Cards)
+		var old []card
+		i := findMeld(before, m.K)
+		if i >= 0 {
+			old = before[i].Cards
 		}
-		if n <= 0 {
+		nat := countKind(m.Cards, m.K) - countKind(old, m.K)
+		two := countKind(m.Cards, kTwo) - countKind(old, kTwo)
+		jk := countKind(m.Cards, kJoker) - countKind(old, kJoker)
+		if nat+two+jk <= 0 {
 			continue
 		}
-		if s != "" {
-			s += ", "
+		cards, melds = cards+nat+two+jk, melds+1
+		var w string
+		if nat > 0 {
+			w = cardWords(m.K, nat)
 		}
-		s += fmt.Sprintf("%d on %s", n, kindWords(m.K, 2))
+		var wild []string
+		if two > 0 {
+			wild = append(wild, cardWords(kTwo, two))
+		}
+		if jk > 0 {
+			wild = append(wild, cardWords(kJoker, jk))
+		}
+		switch {
+		case w == "":
+			w = strings.Join(wild, " and ")
+		case len(wild) > 0:
+			w += " with " + strings.Join(wild, " and ")
+		}
+		if i < 0 {
+			made = append(made, w)
+		} else {
+			added = append(added, w+" to the "+kindWords(m.K, 2))
+		}
+	}
+	var out []string
+	if len(made) > 0 {
+		out = append(out, "melded "+strings.Join(made, ", "))
+	}
+	if len(added) > 0 {
+		out = append(out, "added "+strings.Join(added, ", "))
+	}
+	s := strings.Join(out, "; ")
+	if len(s) > maxMeldWords {
+		s = "melded " + plural(cards, "card") + " on " + plural(melds, "meld")
 	}
 	return s
 }
+
+// The line of the last move: a view carries at most cards.MaxText bytes of it. One action's words stay under
+// maxMeldWords; a turn's line under maxNote, else the middle of the turn gives way (addNote).
+const (
+	maxMeldWords = 100
+	maxNote      = 270
+)

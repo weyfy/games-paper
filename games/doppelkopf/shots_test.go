@@ -155,4 +155,24 @@ func TestShotSeeds(t *testing.T) {
 		t.Fatal("no solo")
 	}
 	write("solo", g)
+
+	// A forced compulsory solo: the list of 24 ends and my solo is still missing, so the deal starts at the naming,
+	// with the home rules in the corner. The first seed whose evening forces my solo.
+	for seed := uint64(20); ; seed++ {
+		if seed > 80 {
+			t.Fatal("no evening forces my solo")
+		}
+		g = mk(t, `{"mode":"tablet","level":2,"deals":24,"duty":true,"poverty":true}`, seed)
+		r = rand.New(rand.NewPCG(seed, 7))
+		for !g.Forced {
+			if playDeal(t, g, r, lv); len(g.List) == 24 {
+				break
+			}
+			step(t, g, r, lv)
+		}
+		if g.Forced && g.Step == stepName && g.Qs[0].P == 0 {
+			break
+		}
+	}
+	write("forced", g)
 }

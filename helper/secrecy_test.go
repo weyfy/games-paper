@@ -236,6 +236,21 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// River delta (pack G8): the faces of the face-down tiles, and the other player's goods (a count only).
+	cs["delta"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"short":true}`, `{"mode":"linked","level":1}`},
+		cands: d["delta"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			var never []string
+			for _, x := range list(save["tiles"]) {
+				if t := obj(x); t["open"] != true {
+					never = append(never, fmt.Sprintf(`"good":%d,"seasons":%d,"open":false`, num(t["good"]), num(t["seasons"])))
+				}
+			}
+			return never, []string{`"goods":null`}
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {

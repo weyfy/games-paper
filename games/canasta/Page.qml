@@ -7,7 +7,8 @@ import "../../shell/cards"
 // place picks one more card of it and wraps to none; a wild card joins the rank picked last (or the own meld
 // tapped last). Above the hand: the stock and the pile (top, size, frozen or not and why), the score and the
 // first-meld minimum, then both sides' melds with their natural and wild cards and a sign for a canasta.
-// After a hand the count takes the hand's place: one line per item for both sides.
+// After a hand the count takes the hand's place: one line per item for both sides. Where it does not fit there (on
+// its side) the stock, the pile and the score give way and the count lies under the melds, never over them.
 // The helper holds every rule; this page draws the view, adds up a pick for a hint, and sends taps.
 CardTable {
     id: t
@@ -213,8 +214,20 @@ CardTable {
         readonly property int perRow: t.land ? 12 : 8
         readonly property int mgap: Math.round(10 * t.u)
         readonly property int mw: Math.round(Math.min(170 * t.u, (width - (perRow - 1) * mgap) / perRow))
-        readonly property int mh: Math.round(Math.min(mw * 1.18, 200 * t.u))
-        function sideH(n) { const r = n > perRow ? 2 : 1; return body + mgap + r * mh + (r - 1) * mgap }
+        readonly property int mh0: Math.round(Math.min(mw * 1.18, 200 * t.u))
+        function meldRows(n) { return n > perRow ? 2 : 1 }
+        function sideH0(n) { const r = meldRows(n); return body + mgap + r * mh0 + (r - 1) * mgap }
+        // The count: a row for the title with the two columns, then one per line; nine lines, eight at the end
+        // of the game (no next first meld). Where it does not fit in the hand's place (countLow) the top row gives
+        // way, the melds move up, and they shrink as far as the count needs (two tablets on its side).
+        readonly property int countRows: t.over ? 9 : 10
+        readonly property int countNeed: countRows * Math.round(body * 1.4) + Math.round(32 * t.u)
+        readonly property bool countLow: t.counting && height - (topH + sideH0(t.theirs.length) + sideH0(t.mine.length) + 3 * gap) < countNeed
+        readonly property int topY: countLow ? 0 : topH + gap
+        readonly property int meldBoxes: meldRows(t.theirs.length) + meldRows(t.mine.length)
+        readonly property int mh: !countLow ? mh0 : Math.max(0, Math.min(mh0, Math.floor((height - countNeed - 2 * gap
+            - 2 * (body + mgap) - (meldBoxes - 2) * mgap) / meldBoxes)))
+        function sideH(n) { const r = meldRows(n); return body + mgap + r * mh + (r - 1) * mgap }
         readonly property int theirH: sideH(t.theirs.length)
         readonly property int myH: sideH(t.mine.length)
         // The hand: 14 places, two rows of 7 upright, one row on its side.
@@ -237,6 +250,7 @@ CardTable {
         // The stock: a back with its size. A tap draws.
         Column {
             id: stockCol
+            visible: !table.countLow
             spacing: Math.round(6 * t.u)
             Card {
                 u: t.u; width: table.cw; height: table.ch; face: ""; visible: (t.vv.stockCount || 0) > 0
@@ -258,6 +272,7 @@ CardTable {
         // The pile: its top card, its size, and a frozen tag. A tap takes it, or discards the one picked card.
         Column {
             id: pileCol
+            visible: !table.countLow
             x: table.cw + Math.round(28 * t.u)
             spacing: Math.round(6 * t.u)
             Item {
@@ -295,6 +310,7 @@ CardTable {
         }
         // The score, the first-meld minimum until it is met, and why the pile may or may not be taken.
         Rectangle {
+            visible: !table.countLow
             x: pileCol.x + table.cw + Math.round(28 * t.u)
             width: table.width - x; height: table.topH
             radius: Math.round(14 * t.u); antialiasing: true
@@ -330,7 +346,7 @@ CardTable {
                 readonly property bool me: index === 1
                 readonly property var ms: me ? t.mine : t.theirs
                 readonly property int who: me ? 0 : 1
-                y: table.topH + table.gap + index * (table.theirH + table.gap)
+                y: table.topY + index * (table.theirH + table.gap)
                 width: table.width; height: me ? table.myH : table.theirH
                 Label {
                     width: parent.width; elide: Text.ElideRight; font.pixelSize: table.body; font.bold: side.me
@@ -462,18 +478,20 @@ CardTable {
             }
         }
 
-        // The count of the hand: one line per item, both sides, then the game score and the next minimum. It takes
-        // the place of the hand; where eleven rows do not fit there (on its side), it covers the melds as well.
+        // The count of the hand: one line per item, both sides, then the game score and, while the game goes on,
+        // the next minimum. It takes the place of the hand, or lies under the melds (table.countLow).
         Rectangle {
             visible: t.counting && !!t.vv.count
-            readonly property bool fits: table.handH >= 11 * Math.round(table.body * 1.4) + Math.round(32 * t.u)
-            y: fits ? table.handTop : table.topH + table.gap
+            y: table.countLow ? table.topY + table.theirH + table.gap + table.myH + table.gap : table.handTop
             width: table.width; height: table.height - y
             radius: Math.round(14 * t.u); antialiasing: true
             color: Theme.paper; border.width: Theme.outline; border.color: Theme.ink
             readonly property var c: t.vv.count || ({ t: [{}, {}], after: [0, 0], need: [50, 50], out: -1, end: "" })
             readonly property var a: c.t[0] || ({})
             readonly property var b: c.t[1] || ({})
+            readonly property string title: (c.end === "stock" ? "The stock ran out." : c.out === 0 ? (c.end === "concealed" ? "You went out concealed." : "You went out.")
+                : c.out === 1 ? t.theirName + (c.end === "concealed" ? " went out concealed." : " went out.") : "The hand is over.")
+                + (table.countLow ? " Goal " + (t.vv.goal || 5000) + "." : "")
             readonly property var lines: [
                 ["Going out: 100, concealed 200", a.out || 0, b.out || 0],
                 ["Natural canastas, 500 each", 500 * (a.natural || 0), 500 * (b.natural || 0)],
@@ -482,26 +500,18 @@ CardTable {
                 ["Melded cards, their values", a.melded || 0, b.melded || 0],
                 ["Cards left in hand, taken off", -(a.left || 0), -(b.left || 0)],
                 ["This hand", a.total || 0, b.total || 0],
-                ["Game score", (c.after || [0, 0])[0], (c.after || [0, 0])[1]],
-                ["Next first meld", (c.need || [50, 50])[0], (c.need || [50, 50])[1]]
-            ]
+                ["Game score", (c.after || [0, 0])[0], (c.after || [0, 0])[1]]
+            ].concat(t.over ? [] : [["Next first meld", (c.need || [50, 50])[0], (c.need || [50, 50])[1]]])
             id: tally
-            readonly property int rowH: Math.floor((height - Math.round(32 * t.u)) / 11)
+            readonly property int rowH: Math.floor((height - Math.round(32 * t.u)) / (lines.length + 1))
             readonly property int numW: Math.round(Math.min(220 * t.u, width * 0.18))
-            Label {
-                x: Math.round(20 * t.u); y: Math.round(12 * t.u); width: parent.width - 2 * x
-                height: tally.rowH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                font.pixelSize: table.body; font.bold: true
-                readonly property var c: tally.c
-                text: c.end === "stock" ? "The stock ran out." : c.out === 0 ? (c.end === "concealed" ? "You went out concealed." : "You went out.")
-                    : c.out === 1 ? t.theirName + (c.end === "concealed" ? " went out concealed." : " went out.") : "The hand is over."
-            }
             Repeater {
-                model: 10
+                model: tally.lines.length + 1
                 Item {
-                    readonly property var r: index === 0 ? ["", "You", t.named ? t.theirName : t.theirName === "The tablet" ? "Tablet" : "They"] : tally.lines[index - 1]
+                    // Row 0: how the hand ended (with the goal when the score box gave way), and the two columns.
+                    readonly property var r: index === 0 ? [tally.title, "You", t.named ? t.theirName : t.theirName === "The tablet" ? "Tablet" : "They"] : tally.lines[index - 1]
                     readonly property bool strongRow: index === 0 || index >= 7
-                    x: Math.round(20 * t.u); y: Math.round(12 * t.u) + (index + 1) * tally.rowH
+                    x: Math.round(20 * t.u); y: Math.round(12 * t.u) + index * tally.rowH
                     width: tally.width - 2 * x; height: tally.rowH
                     Rectangle {
                         visible: index === 7; width: parent.width; height: Theme.outline; color: Theme.ink

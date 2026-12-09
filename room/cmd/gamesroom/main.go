@@ -29,6 +29,7 @@ import (
 	"gamespaper/games/codebreaker"
 	"gamespaper/games/conquest"
 	"gamespaper/games/cribbage"
+	"gamespaper/games/delta"
 	"gamespaper/games/dicesheets"
 	"gamespaper/games/dominoes"
 	"gamespaper/games/doppelkopf"
@@ -145,7 +146,7 @@ func config() room.Config {
 			tenthousand.Def(), pig.Def(), hundred.Def(), ship.Def(), shutbox.Def(),
 			oldmaid.Def(), cribbage.Def(), spite.Def(), hearts.Def(), skat.Def(), doppelkopf.Def(), canasta.Def(),
 			folded.Def(), wordsteps.Def(), dicesheets.Def(), racetrack.Def(),
-			conquest.Def()},
+			conquest.Def(), delta.Def()},
 		Rules: map[string]string{"seabattle": seabattle.Rules, "dominoes": dominoes.Rules, "liarsdice": liarsdice.Rules,
 			"sudokurace": sudokurace.Rules, "drawguess": drawguess.Rules, "categories": categories.Rules,
 			"letterstwo": letterstwo.Rules, "codebreaker": codebreaker.Rules, "eights": eights.Rules, "sixtysix": sixtysix.Rules,
@@ -154,6 +155,6 @@ func config() room.Config {
 			"oldmaid": oldmaid.Rules, "cribbage": cribbage.Rules, "spite": spite.Rules, "hearts": hearts.Rules, "skat": skat.Rules, "doppelkopf": doppelkopf.Rules,
 			"canasta": canasta.Rules, "folded": folded.Rules, "wordsteps": wordsteps.Rules, "dicesheets": dicesheets.Rules, "racetrack": racetrack.Rules,
 			"foxgeese": foxgeese.Rules, "konane": konane.Rules, "honeycomb": honeycomb.Rules,
-			"conquest": conquest.Rules},
+			"conquest": conquest.Rules, "delta": delta.Rules},
 	}
 }

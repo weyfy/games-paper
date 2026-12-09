@@ -1,7 +1,7 @@
 # Games for the reMarkable Paper Pro
 
-Seventy-three small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 43 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-four small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 44 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -15,7 +15,27 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.7.5 (the file `VERSION`).
+Version: 0.7.6 (the file `VERSION`).
+
+## New in 0.7.6
+- **River delta.** A trading and building game of this app's own design for two. Huts on tiles gather four
+  goods in their seasons, boats open the land up the river, and each winter the sea covers three bare tiles.
+  The board is a mirror image, so neither player starts on better land. Trade at a market whose prices move,
+  make offers, and fill guild orders. Against the tablet (Gentle, Fair, Strong), at one tablet, or on two
+  tablets, where each sees only their own goods.
+- **Canasta reads better.** The line under the discard pile says what froze it, a wild card or a red three.
+  The last-turn line reads in whole phrases. The rules page tells when a red three freezes the pile and how
+  the game ends. When room is short, the count of a hand takes a compact form and keeps clear of the melds.
+  The last page of a game shows no next first meld.
+- **Canasta is safer.** A saved game whose score runs past a million points is refused. When the game refuses
+  the move the tablet chose, the tablet plays a safe one.
+- **Doppelkopf.** The line of home rules also shows while a game is named, so a deal that forces a
+  compulsory solo shows it too.
+- **A clearer end text on two tablets.** When a tablet can not show what the game room sent, the text says
+  to update Games on both tablets and the game room.
+- **Updating to 0.7.6.** River delta against the tablet or at one tablet needs only the tablets. River delta
+  on two tablets needs a game room of 0.7.6: an older room says "This room does not have that game." The
+  other games play with the room they have.
 
 ## New in 0.7.5
 - **Canasta.** The classic rummy game for two with two packs and four jokers: fifteen cards, two cards drawn,
@@ -330,6 +350,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Racetrack | Steer a car on dot paper: change the speed by one dot a move and do not leave the track. Alone, against the tablet, or a second tablet; six tracks and a new one every day. |
 | Word steps | Change one letter a step from the start word to the goal word, in German or English. Alone or on two tablets; fewer steps win. |
 | Isles | Take regions on seven isles in dice battles; whole isles bring armies, and the player behind gets more. 2 to 4 players, tablet players at three levels, real or tablet dice, a short game of about 20 minutes, or a second tablet. |
+| River delta | Build huts on a river delta, trade at a moving market and fill guild orders; each winter the sea covers bare land. Against the tablet at three levels, a friend at one tablet, or a second tablet; a short game of eight seasons. |
 | Dice cup | One to six drawn dice for a game on the table: tap to throw, tap a die to hold it; the sum and the last five throws. |
 
 Two tools sit in Settings: the **pen test** (draw, and read the pen's delay and the screen's refresh mode) and
@@ -414,6 +435,10 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/dicecup-six.png" width="32%" alt="The Dice cup with six dice, one of them held, the sum and the last five throws">
 </p>
 <p>
+  <img src="docs/screenshots/delta-winter.png" width="49%" alt="River delta: the flood covered three tiles, the market and the guild orders">
+  <img src="docs/screenshots/delta-two-anna.png" width="49%" alt="River delta on two tablets: own goods open, the other's goods as a count">
+</p>
+<p>
   <img src="docs/screenshots/dicesheets-two-side-end-anna.png" width="49%" alt="The end of Dice sheets on its side: both sheets with the points of each row and column">
   <img src="docs/screenshots/wordsteps-two-end-anna.png" width="49%" alt="The end of Word steps on two tablets: both ladders and the tablet's way">
 </p>
@@ -495,7 +520,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 43 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 44 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -679,7 +704,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 74 games ok` (73 games and the pen test).
+   The last line says `all 75 games ok` (74 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:

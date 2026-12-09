@@ -7,7 +7,8 @@ import ".."
 // Canasta fills the page and stays whole with a hand of 11, 25 and 45 cards, upright and on its side: each card
 // lies on the page, every place of the hand is at least a finger wide and high (Theme.touch), and no band of plain
 // paper is wider than 15 % of the page height; on two tablets (the seat band) the line under the hand lies below
-// every place and stays whole. Then the pick: taps on the places make the groups the page sends.
+// every place and stays whole. After a hand the count lies on the page clear of every meld, with no next first meld
+// at the end of the game. Then the pick: taps on the places make the groups the page sends.
 // Run: GAMESPAPER_QMLTEST_SHOTS=dir tools/qml-test.sh games/canasta/testdata/tst_fill.qml
 Item {
     id: root
@@ -74,6 +75,26 @@ Item {
         v.link = { state: "play", text: "", note: "", pending: false, trying: false, together: true, over: false,
             with: "Ben", code: "", address: "", hint: "", seat: 0, names: ["Anna", "Ben"], signs: [0, 1], wins: [0, 0] }
         return v
+    }
+    // The count of a hand: kind "" alone, "linked" two tablets, "melds22" every rank melded, "over" the last hand.
+    function counted(kind) {
+        const v = kind === "linked" ? root.linked(0) : kind === "melds22" ? root.crowded(0) : root.view(0, "count")
+        v.step = "count"; v.myTurn = true
+        v.count = { t: [{ out: 100, natural: 1, mixed: 1, redPts: 100, melded: 290, left: 0, total: 1290 },
+                        { out: 0, natural: 0, mixed: 1, redPts: 300, melded: 120, left: 395, total: 325 }],
+                    end: "out", out: 0, after: [3500, 2305], need: [120, 90] }
+        if (kind === "over") {
+            v.phase = "over"; v.result = "You won 5310 to 2305."; v.status = "You won."
+            v.count.after = [5310, 2305]
+        }
+        return v
+    }
+    // The meld boxes: the items with a meld `m` and a canasta flag `can`.
+    function meldBoxes(item, out) {
+        if (!item || !item.visible) return out
+        if (item.m !== undefined && item.can !== undefined) out.push(item)
+        for (let i = 0; i < item.children.length; i++) meldBoxes(item.children[i], out)
+        return out
     }
     function cardsOnPage(item, out) {
         if (!item || !item.visible) return out
@@ -163,8 +184,41 @@ Item {
                 + (100 * band).toFixed(1) + " %")
             verify(band < 0.15, side + " " + n + ": the widest band of plain paper is " + (100 * band).toFixed(1) + " %")
         }
+        // The count of a hand: below every meld box and its side's line, whole on the page, each row a little
+        // higher than its text, the title whole; the next first meld only while the game goes on.
+        function countClear(side, kind) {
+            const name = side + (kind ? " " + kind : "") + " count"
+            fake.view = root.counted(kind)
+            wait(100)
+            const tally = root.find(page, o => o.lines !== undefined && o.rowH !== undefined)
+            verify(tally && tally.visible, name + ": the count shows")
+            const top = tally.mapToItem(root, 0, 0).y
+            verify(top + tally.height <= root.height + 0.5, name + ": the count lies on the page")
+            const boxes = root.meldBoxes(page, [])
+            compare(boxes.length, kind === "melds22" ? 22 : 5, name + ": every meld shows")
+            for (const b of boxes) {
+                const end = b.mapToItem(root, 0, b.height).y
+                verify(end <= top + 0.5, name + ": the meld " + b.m.k + " ends at " + end + ", under the count at " + top)
+                verify(b.height >= Theme.touch, name + ": the meld " + b.m.k + " is " + b.height + " high")
+            }
+            const sideLines = []
+            root.find(page, o => { if (o.visible && o.text !== undefined && /melds(: | none)/.test(o.text)) sideLines.push(o); return false })
+            compare(sideLines.length, 2, name + ": both sides' lines show")
+            for (const l of sideLines) verify(l.mapToItem(root, 0, l.height).y <= top + 0.5, name + ": the line " + l.text + " lies above the count")
+            const lab = root.find(tally, o => o.text === "Red threes: 100 each, 800 for four; minus with no meld")
+            verify(tally.rowH >= lab.font.pixelSize * 1.3, name + ": a row is " + tally.rowH + " high for text of " + lab.font.pixelSize)
+            const title = root.find(tally, o => o.visible && o.text !== undefined && /^You went out\./.test(o.text))
+            verify(title && !title.truncated, name + ": the title is whole")
+            const next = root.find(tally, o => o.visible && o.text === "Next first meld")
+            if (kind === "over") {
+                verify(!next, name + ": no next first meld at the end of the game")
+                verify(!tally.lines.some(r => r[0] === "Next first meld"), name + ": no next first meld among the lines")
+            } else verify(next, name + ": the next first meld shows")
+            shoot("canasta-" + side + "-count" + (kind ? "-" + kind : ""))
+        }
         function test_aUpright() {
             fake.landscape = false; root.width = 1620; root.height = 2160
+            for (const k of ["", "linked", "melds22", "over"]) countClear("upright", k)
             for (const n of [11, 25, 45]) check("upright", n)
             check("upright", 45, "melds22")
             check("upright", 15, "bare")
@@ -172,6 +226,7 @@ Item {
         }
         function test_bSide() {
             fake.landscape = true; root.width = 2160; root.height = 1620
+            for (const k of ["", "linked", "melds22", "over"]) countClear("side", k)
             for (const n of [11, 25, 45]) check("side", n)
             check("side", 45, "melds22")
             check("side", 15, "bare")

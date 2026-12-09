@@ -59,8 +59,8 @@ HTTP/1.1 and JSON on one port (8116). Every body is at most 2 KiB.
   n gives the same answer); 429 too many tries or tables; 503 the room is full.
 - The tablet's states: connecting, starting, waiting, play, away, offline, ended.
 - The room and the tablets update together. `/api/hello` keeps `v` 1 in 0.7.0: a tablet of 0.6.0 refuses any
-  other. A game whose messages changed (War in 0.7.0) ends on the side of the other version with "The game room
-  sent something this tablet can not show. The game ended." The lobby refuses a question between versions in plain
+  other. A game whose messages changed (War in 0.7.0) ends on the side of the other version with "This tablet can
+  not show what the game room sent. The game ended: update Games on both tablets and the game room." The lobby refuses a question between versions in plain
   words (`docs/play-together.md`).
 
 ## Security

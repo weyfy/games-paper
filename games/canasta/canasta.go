@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 
 	"gamespaper/kit"
 	"gamespaper/kit/cards"
@@ -285,7 +286,10 @@ func redWords(n int) string {
 	if n == 0 {
 		return ""
 	}
-	return " and laid out " + plural(n, "red three")
+	if n == 1 {
+		return " and laid out a red three"
+	}
+	return " and laid out " + numberWords(n) + " red threes"
 }
 
 func plural(n int, s string) string {
@@ -315,7 +319,7 @@ func (g *state) take(p int, h []card, ms []meld) {
 	sortHand(g.Hands[p])
 	g.Melds[p] = ms
 	g.Got, g.Took, g.Step = got, true, stepMeld
-	g.Note[p] = "took the pile of " + plural(n, "card") + " and melded " + meldWords(before, ms) + redWords(red)
+	g.Note[p] = "took the pile of " + plural(n, "card") + " and " + meldWords(before, ms) + redWords(red)
 	if len(g.Hands[p]) == 0 {
 		g.endHand(p)
 	}
@@ -326,13 +330,25 @@ func (g *state) meld(p int, h []card, ms []meld) {
 	words := meldWords(g.Melds[p], ms)
 	g.Hands[p], g.Melds[p] = h, ms
 	g.Got = keepHeld(g.Got, h)
-	if g.Note[p] != "" {
-		g.Note[p] += "; "
-	}
-	g.Note[p] += "melded " + words
+	g.addNote(p, words)
 	if len(h) == 0 {
 		g.endHand(p)
 	}
+}
+
+// addNote adds a part to p's line of this turn: "drew 2 cards; melded three kings; discarded an eight". A turn
+// of many melds keeps its first part (the draw or the take) and the newest; the ones between give way to "melded
+// more cards", so the line stays within maxNote.
+func (g *state) addNote(p int, s string) {
+	n := g.Note[p]
+	if n != "" {
+		n += "; "
+	}
+	if len(n)+len(s) > maxNote {
+		first, _, _ := strings.Cut(g.Note[p], "; ")
+		n = first + "; melded more cards; "
+	}
+	g.Note[p] = n + s
 }
 
 // keepHeld: the cards of got that are still in hand h, each copy once.
@@ -358,10 +374,7 @@ func (g *state) discard(p int, k int) error {
 	}
 	c := takeKind(&g.Hands[p], k, 1)[0]
 	g.Pile = append(g.Pile, c)
-	if g.Note[p] != "" {
-		g.Note[p] += "; "
-	}
-	g.Note[p] += "discarded " + kindWords(k, 1)
+	g.addNote(p, "discarded "+cardWords(k, 1))
 	if len(g.Hands[p]) == 0 {
 		g.endHand(p)
 		return nil
@@ -554,19 +567,46 @@ func (g *state) apply(p int, a action) error {
 }
 
 // Think: the next step of the tablet's seat. It reads only what that seat may know (knowFor).
-func (g *state) Think() func(ctx context.Context) func() {
+func (g *state) Think() func(ctx context.Context) func() { return g.think(decide) }
+
+// think: Think with the seat's chooser given, so a test can hand it one whose action the rules refuse. A refused
+// action of the tablet's own is a fault: the seat then plays a safe one (safeAction), so the game goes on and
+// the helper does not ask it again and again on the same position.
+func (g *state) think(choose func(know, int, *rand.Rand, *int) action) func(ctx context.Context) func() {
 	p := g.Turn
 	if g.Over || g.Step == stepCount || g.person(p) {
 		return nil
 	}
-	a := decide(g.knowFor(p), g.Level, g.rnd, nil)
+	a := choose(g.knowFor(p), g.Level, g.rnd, nil)
 	n, m := len(g.List), g.Moves
 	return cards.TabletMove(&g.Match, func() {
 		if g.Over || len(g.List) != n || g.Moves != m || g.Turn != p || g.Step == stepCount {
 			return
 		}
-		if g.apply(p, a) == nil {
+		if g.apply(p, a) == nil || g.apply(p, g.safeAction(p)) == nil {
 			g.Moves++
 		}
 	})
+}
+
+// safeAction: a move the rules always allow p now. At the draw: the draw, or with the stock empty and the top
+// fitting a meld, the take onto that meld. After it: the discard of the cheapest card in hand.
+func (g *state) safeAction(p int) action {
+	if g.Step == stepDraw {
+		if g.mustTake(p) {
+			return action{Take: &[]group{}}
+		}
+		return action{Draw: true}
+	}
+	h := g.Hands[p]
+	if len(h) == 0 {
+		return action{}
+	}
+	low := h[0]
+	for _, c := range h[1:] {
+		if c.value() < low.value() {
+			low = c
+		}
+	}
+	return action{Discard: kindName(low.kind())}
 }

@@ -173,7 +173,7 @@ func (b *budget) spend(now time.Time) {
 }
 
 // brokenView is the screen's text when the room sends a view the game can not draw.
-const brokenView = "The game room sent something this tablet can not show. The game ended."
+const brokenView = "This tablet can not show what the game room sent. The game ended: update Games on both tablets and the game room."
 
 // Remote is a linked game as the tablet helper sees it: a kit.Game whose rules run in the room.
 // Act queues one action; Think sends it, or holds one request open until the table changes.

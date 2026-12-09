@@ -123,7 +123,7 @@ func (g *state) ViewFor(seat int) any {
 	if g.Step != stepCount {
 		s := g.spot(seat)
 		s.Need = v.Need[0]
-		v.PileLine = pileLine(s, len(g.Stock))
+		v.PileLine = pileLine(s, len(g.Stock), g.frozenBy())
 		v.MustTake = v.MyTurn && g.Step == stepDraw && g.mustTake(seat)
 	}
 	if g.Step == stepCount && len(g.List) > 0 {
@@ -150,8 +150,26 @@ func (g *state) ViewFor(seat int) any {
 
 func (g *state) View() any { return g.ViewFor(0) }
 
-// pileLine: one short line on why the player may or may not take the pile now.
-func pileLine(s spot, stock int) string {
+// frozenBy: what in the pile freezes it for both sides, in words: a wild card, a red three turned up at the
+// start, or both.
+func (g *state) frozenBy() string {
+	wild, red := false, false
+	for _, c := range g.Pile {
+		wild = wild || c.wild()
+		red = red || c.red3()
+	}
+	switch {
+	case wild && red:
+		return "a wild card and a red three"
+	case red:
+		return "a red three"
+	}
+	return "a wild card"
+}
+
+// pileLine: one short line on why the player may or may not take the pile now; by names what freezes the pile
+// for both sides (frozenBy), when s.Frozen.
+func pileLine(s spot, stock int, by string) string {
 	if why := pileBlock(s); why != "" {
 		if s.Pile == 0 {
 			return "The pile is empty."
@@ -164,9 +182,9 @@ func pileLine(s spot, stock int) string {
 	hold := fmt.Sprintf(" You hold %d.", held)
 	switch {
 	case s.Frozen && !s.down():
-		return fmt.Sprintf("Frozen by a wild card: only %s and %d points take it.%s", two, s.Need, hold)
+		return fmt.Sprintf("Frozen by %s: only %s and %d points take it.%s", by, two, s.Need, hold)
 	case s.Frozen:
-		return "Frozen by a wild card: only " + two + " from your hand take it." + hold
+		return "Frozen by " + by + ": only " + two + " from your hand take it." + hold
 	case !s.down():
 		return fmt.Sprintf("Frozen until you meld: %s and %d points take it.%s", two, s.Need, hold)
 	case findMeld(s.Melds, k) >= 0:

@@ -118,7 +118,7 @@ func TestHostileViewIsRefused(t *testing.T) {
 			if got.Phase != "" || got.Link.State != "ended" {
 				t.Fatalf("the page got the view: phase %q, state %q", got.Phase, got.Link.State)
 			}
-			if !strings.Contains(got.Link.Text, "can not show") {
+			if !strings.Contains(got.Link.Text, "can not show") || !strings.Contains(got.Link.Text, "update Games on both tablets and the game room") {
 				t.Fatalf("text %q", got.Link.Text)
 			}
 			b, _ := json.Marshal(r.View())

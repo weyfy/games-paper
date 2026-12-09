@@ -813,7 +813,7 @@ func (a *actor) soloVariants(def kit.Def) []string {
 	case "honeycomb":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"human":%d,"size":7}`, l, 1+l%2) })
 	case "seabattle", "dominoes", "liarsdice", "eights", "sixtysix", "rummy", "gofish", "war",
-		"cribbage", "oldmaid", "spite", "hearts", "skat", "doppelkopf", "canasta":
+		"cribbage", "oldmaid", "spite", "hearts", "skat", "doppelkopf", "canasta", "delta":
 		return lv(cardsAt)
 	case "codebreaker":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"role":"break"}`, l) })
@@ -1009,6 +1009,8 @@ func roomOpts(id string) json.RawMessage {
 		o["size"] = 6
 	case "honeycomb":
 		o["size"] = 7
+	case "delta":
+		o["level"], o["short"] = 1, true
 	case "categories":
 		o["rounds"] = 3
 	case "codebreaker":
@@ -1125,7 +1127,7 @@ func (a *actor) playTable(id string, quitAfter, wakeAt int) (tableEnd, error) {
 	var te tableEnd
 	lastChange := time.Now()
 	lastN := 0
-	resigned := false
+	end := ender{id: id, resign: m.resign, budget: m.budget}
 	for {
 		if a.halted() {
 			return te, errHalt
@@ -1175,9 +1177,7 @@ func (a *actor) playTable(id string, quitAfter, wakeAt int) (tableEnd, error) {
 			a.until(time.Second, false, func() bool { return a.views[id] != nil && a.views[id].n != sv.n })
 			continue
 		}
-		if te.moves >= m.budget && m.resign != "" && !resigned && (id != "poker" || num(lk["seat"]) == 0) {
-			resigned = true
-			a.act(id, m.resign)
+		if end.try(sv.v, te.moves, func(c string) bool { _, ok := a.act(id, c); return ok }) {
 			continue
 		}
 		if te.moves >= 3*m.budget {
@@ -1215,6 +1215,50 @@ func (a *actor) playTable(id string, quitAfter, wakeAt int) (tableEnd, error) {
 			return boardOf(now.v) != was
 		})
 	}
+}
+
+// ender is this seat's own end of a table that random play may never finish: a resign at chess, the opener's end
+// at poker. It is due once the seat's own moves reach the budget, and at poker also once the opener has no chips
+// left: such a seat makes no more moves, while the other seat and the tablet may play on for hundreds of moves.
+// A refused end is asked again until the room takes it.
+type ender struct {
+	id     string
+	resign string // the game's way to end ("" none)
+	budget int
+	taken  bool
+}
+
+func (e *ender) due(v view, moves int) bool {
+	if e.resign == "" || e.taken {
+		return false
+	}
+	if e.id != "poker" {
+		return moves >= e.budget
+	}
+	if num(obj(v["link"])["seat"]) != 0 {
+		return false
+	}
+	return moves >= e.budget || ((v["phase"] == "play" || v["phase"] == "show") && stateOfMine(v) == "out")
+}
+
+// stateOfMine: the state of this tablet's place at poker ("out": no chips left).
+func stateOfMine(v view) string {
+	seats, i := arr(v, "seats"), num(v["seat"])
+	if i < 0 || i >= len(seats) {
+		return ""
+	}
+	st, _ := obj(seats[i])["state"].(string)
+	return st
+}
+
+// try sends the end when it is due and tells whether the room took it. Refused, the seat plays on this round (an
+// opener without chips finds nothing and keeps still) and asks again at the next.
+func (e *ender) try(v view, moves int, send func(act string) bool) bool {
+	if !e.due(v, moves) {
+		return false
+	}
+	e.taken = send(e.resign)
+	return e.taken
 }
 
 // quietWait is how long the actor keeps still after a round of refused moves; endStay is its look at the end

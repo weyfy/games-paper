@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -42,7 +43,8 @@ type hiddenCase struct {
 	places int      // views to read: the seats, and for Poker the empty places (watchers)
 	setup  [][2]any // actions before play: {seat, action}
 	cands  func(v view, r *rand.Rand, step int) []string
-	steps  int // random steps per game
+	steps  int      // random steps per game
+	saves  []string // saved games (testdata/) it also plays from, for a deal random play seldom reaches
 	// hidden reads the save: the strings seat may not see in its view now (never), and the strings its view
 	// must hold (must, for a field that must stay empty). nil, nil while nothing is hidden (after the end).
 	hidden func(save view, v view, seat int) (never, must []string)
@@ -168,17 +170,27 @@ func hiddenCases() map[string]hiddenCase {
 			return never, nil
 		}}
 	// Doppelkopf: the hands of the three other places, but not a face the seat may see in its own place: the
-	// other copy in its hand, the open trick, the last trick, or the poverty's cards given back. The hidden
-	// parties are the package's own test (games/doppelkopf TestSecrecy: a view does not change with the hidden cards).
+	// other copy in its hand, the open trick, the last trick, or, for the poor player and the taker, the poverty's
+	// cards given back (read from the save). The hidden parties are the package's own test (games/doppelkopf
+	// TestSecrecy: a view does not change with the hidden cards).
 	cs["doppelkopf"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"poverty":true}`, `{"mode":"linked","level":3,"deals":16,"noNines":true,"second":true}`},
 		cands: d["doppelkopf"].cands, steps: 1500,
+		// poverty in play, the poor player and the taker at tablet places: both seats are neither
+		saves: []string{"testdata/doppelkopf-poverty.json"},
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {
 				return nil, nil
 			}
 			seen := map[string]bool{}
-			for _, s := range quoted(list(list(save["hands"])[2*seat]), list(save["trick"]), list(v["last"]), list(v["back"])) {
+			for _, s := range quoted(list(list(save["hands"])[2*seat]), list(save["trick"]), list(v["last"])) {
 				seen[s] = true
+			}
+			// the cards given back count as seen from the save, and only for the poor player and the taker:
+			// a view that shows them to anyone else must fail here, not pass by its own field
+			if me := float64(2 * seat); save["poor"] == me || save["taker"] == me {
+				for _, s := range quoted(list(save["back"])) {
+					seen[s] = true
+				}
 			}
 			var never []string
 			for q := 0; q < 4; q++ {
@@ -428,7 +440,7 @@ func TestNoViewShowsHiddenState(t *testing.T) {
 		}
 		t.Run(def.ID, func(t *testing.T) {
 			t.Parallel()
-			for _, o := range c.opts {
+			for _, o := range append(append([]string{}, c.opts...), c.saves...) {
 				for seed := uint64(1); seed <= uint64(seedsFromEnv()); seed++ {
 					checked, rounds := playHidden(t, def, c, o, seed)
 					t.Logf("%s seed %d: %d views read with a secret, %d ends seen", o, seed, checked, rounds)
@@ -442,7 +454,16 @@ func TestNoViewShowsHiddenState(t *testing.T) {
 }
 
 func playHidden(t *testing.T, def kit.Def, c hiddenCase, opts string, seed uint64) (checked, ends int) {
-	gg, err := def.New(json.RawMessage(opts), kit.Rand(seed, 5))
+	var gg kit.Game
+	var err error
+	if strings.HasPrefix(opts, "testdata/") {
+		var b []byte
+		if b, err = os.ReadFile(opts); err == nil {
+			gg, err = def.Load(b)
+		}
+	} else {
+		gg, err = def.New(json.RawMessage(opts), kit.Rand(seed, 5))
+	}
 	if err != nil {
 		t.Fatalf("new %s: %v", opts, err)
 	}

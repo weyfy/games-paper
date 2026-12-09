@@ -1041,3 +1041,39 @@ func TestHandOrder(t *testing.T) {
 		}
 	}
 }
+
+// Both seats read the home rules picked for the evening: the view names them in one line from the first
+// bidding on, also on the tablet alone; with none picked the line is empty. The invite card says the same.
+func TestRulesLine(t *testing.T) {
+	for _, c := range []struct{ opts, want string }{
+		{`{"mode":"linked","level":2,"kontra":true,"ramsch":true}`, "Rules on: Kontra and Re · Ramsch"},
+		{`{"mode":"linked","level":2,"deals":24,"tour":true,"kontra":true,"ramsch":true,"bock":true}`,
+			"Rules on: Kontra and Re · Ramsch · Bock"},
+		{`{"mode":"linked","level":2,"deals":36,"tour":true}`, ""},
+		{`{"mode":"tablet","level":1,"bock":true}`, "Rules on: Bock"},
+	} {
+		g := mk(t, c.opts, 5)
+		if g.Step != stepBid || len(g.List) != 0 {
+			t.Fatalf("%s: step %s", c.opts, g.Step)
+		}
+		for s := range g.Seats() {
+			if v := viewOf(t, g, s); v.Rules != c.want {
+				t.Fatalf("%s seat %d: rules %q, want %q", c.opts, s, v.Rules, c.want)
+			}
+		}
+		if g.Mode == cards.Linked {
+			if v := viewOf(t, g, 1); v.Rules != c.want || v.Step != stepBid {
+				t.Fatalf("%s seat 1 at %s: rules %q", c.opts, v.Step, v.Rules)
+			}
+		}
+		if n := HomeRules(json.RawMessage(c.opts)); n != c.want {
+			t.Fatalf("%s: the invite's line %q, want %q", c.opts, n, c.want)
+		}
+	}
+	g := mk(t, `{"mode":"linked","level":2,"kontra":true,"ramsch":true}`, 5)
+	v := viewOf(t, g, 1)
+	v.Rules = "Rules on: Ramsch"
+	if b, _ := json.Marshal(v); CheckView(b) == nil {
+		t.Fatal("CheckView takes a line that does not match the options")
+	}
+}

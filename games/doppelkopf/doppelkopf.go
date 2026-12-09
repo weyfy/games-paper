@@ -91,6 +91,13 @@ type question struct {
 	Ask string `json:"ask"`
 }
 
+// call: an announcement as the save keeps it: place P said up to level K when At cards of the game were played.
+type call struct {
+	P  int `json:"p"`
+	K  int `json:"k"`
+	At int `json:"at"`
+}
+
 type state struct {
 	cards.Match
 	Set     settings             `json:"set"`
@@ -120,6 +127,7 @@ type state struct {
 	Ann     [2]int               `json:"ann"`    // the announcements of Re and Kontra: 0 none, 1 Re/Kontra .. 5 black
 	Late    [2]bool              `json:"late"`   // the party's reply came late: no further announcement
 	Says    [places]int          `json:"says"`   // the highest announcement each place made
+	Calls   []call               `json:"calls"`  // the announcements in order; nil in a save of 0.7.3
 	Tricks  []trick              `json:"tricks"`
 	Trick   []cards.Card         `json:"trick"`
 	Leader  int                  `json:"leader"`
@@ -208,7 +216,7 @@ func (g *state) dealFrom(d []cards.Card) {
 	g.Type, g.Kind, g.Solo, g.Duty, g.Forced, g.Silent = "", kindNormal, -1, false, false, false
 	g.Holder, g.Clar, g.Partner, g.Poor, g.Taker, g.Offers = -1, 0, -1, -1, -1, 0
 	g.Gave, g.Back = []cards.Card{}, []cards.Card{}
-	g.Ann, g.Late, g.Says = [2]int{}, [2]bool{}, [places]int{}
+	g.Ann, g.Late, g.Says, g.Calls = [2]int{}, [2]bool{}, [places]int{}, []call{}
 	g.Tricks, g.Trick, g.Leader, g.Turn, g.Ready, g.Moves = []trick{}, []cards.Card{}, g.left(), g.left(), [2]bool{}, 0
 	if p := g.forcedSolo(); p >= 0 {
 		g.Step, g.Forced, g.Qs = stepName, true, []question{{P: p, Ask: askForced}}
@@ -490,6 +498,9 @@ func (g *state) say(p, k int, late bool) {
 	g.Ann[me] = k
 	g.Says[p] = max(g.Says[p], k)
 	g.Late[me] = g.Late[me] || late
+	if g.Calls != nil { // a game from a save of 0.7.3 keeps none until its next deal
+		g.Calls = append(g.Calls, call{P: p, K: k, At: len(g.Tricks)*places + len(g.Trick)})
+	}
 }
 
 // count: the game goes on the list; at the evening's last game the evening is over.

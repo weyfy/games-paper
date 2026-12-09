@@ -15,7 +15,18 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.7.3 (the file `VERSION`).
+Version: 0.7.4 (the file `VERSION`).
+
+## New in 0.7.4
+- **Both players read the home rules.** In Skat and Doppelkopf the home rules picked for the evening stand
+  in one line: on the invitation, on the list, and on the table while a deal's bidding runs (Skat) or while
+  it asks healthy or reservation (Doppelkopf). Before, only the tablet that asked knew them.
+- **A saved Doppelkopf game keeps each announcement with its moment.** A save that holds this list and an
+  announcement made too late no longer loads. A game saved by 0.7.3 has no list: it loads and plays on.
+- **Updating to 0.7.4.** Against the tablet nothing changes. Skat and Doppelkopf on two tablets need a game
+  room of 0.7.4 and 0.7.4 on both tablets. A tablet that says "The game room sent something this tablet can
+  not show" has met another version: update the room and both tablets. The other games play with the room
+  they have. Do not go back to 0.7.3 in the middle of a Doppelkopf evening: 0.7.3 does not read the new save.
 
 ## New in 0.7.3
 - **Doppelkopf.** The four-player trick game with two packs and hidden partners, after the association's

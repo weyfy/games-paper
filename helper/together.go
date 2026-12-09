@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 
 	"gamespaper/games/dicecore"
+	"gamespaper/games/doppelkopf"
+	"gamespaper/games/skat"
 	"gamespaper/kit"
 	"gamespaper/kit/table"
 	"gamespaper/link"
@@ -390,7 +392,8 @@ func (s *server) sendLobby() {
 }
 
 // askNotice: the question's options come from the asking tablet through the room; a dice game with real dice
-// says so. The room carries the options as they are (room/lobby.go): no room change.
+// says so, and a card game with home rules names the ones picked. The room carries the options as they are
+// (room/lobby.go): no room change.
 func (s *server) askNotice(id int) string {
 	l := s.hall.Lobby()
 	if l == nil {
@@ -405,6 +408,12 @@ func (s *server) askNotice(id int) string {
 		}
 		if json.Unmarshal(a.Opts, &o) == nil && o.Dice == table.DiceReal {
 			return dicecore.RealTwo
+		}
+		switch a.Game {
+		case "doppelkopf":
+			return doppelkopf.HomeRules(a.Opts)
+		case "skat":
+			return skat.HomeRules(a.Opts)
 		}
 	}
 	return ""

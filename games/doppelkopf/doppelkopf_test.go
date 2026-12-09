@@ -1,11 +1,13 @@
 package doppelkopf
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -449,8 +451,10 @@ func (g *state) hiddenFrom(me int) []cards.Card {
 	return out
 }
 
-// swapHidden swaps one card between two hands other than me's, as if they had been dealt so. It reports false
-// when the swap does not make a valid game or when place me could tell it (its knowledge changes).
+// swapHidden swaps one card between two hands other than me's, as if they had been dealt so. It keeps the swap
+// only when the open facts allow it: the game stays valid, each place that announced stays in its party, and the
+// cards place me knows by the wedding or by poverty stay in their hands. It never reads me's knowledge: the test
+// compares that before and after.
 func (g *state) swapHidden(me int, r *rand.Rand) (*state, bool) {
 	a, b := r.IntN(places), r.IntN(places)
 	if a == me || b == me || a == b || len(g.Hands[a]) == 0 || len(g.Hands[b]) == 0 {
@@ -473,18 +477,182 @@ func (g *state) swapHidden(me int, r *rand.Rand) (*state, bool) {
 			h.Silent = h.Silent || h.clubQueens(q) == copies
 		}
 	}
-	if h.valid() != nil || fmt.Sprintf("%+v", h.knowFor(me)) != fmt.Sprintf("%+v", g.knowFor(me)) {
+	if h.valid() != nil {
 		return nil, false
+	}
+	for q := range places {
+		if g.Says[q] > 0 && h.re(q) != g.re(q) || !cards.HasAll(h.Hands[q], g.openCards(me, q)) {
+			return nil, false
+		}
 	}
 	return h, true
 }
 
-// The secrecy test over whole evenings of every kind: a seat's view names no card it never saw; it does not
-// change when two other hands swap cards unseen, also when that changes who is Re (a hidden party) or makes a
-// silent wedding; the tablet's choice does not change either.
+// openCards: the cards place me knows from the table to be in q's hand: the wedding's queens of clubs, and in a
+// poverty game the cards the poor player and the taker passed each other, as far as they are not played.
+func (g *state) openCards(me, q int) []cards.Card {
+	poverty := g.Type == typePoverty && g.Step == stepPlay && len(g.Back) == 3
+	switch {
+	case q == me:
+		return nil
+	case g.Type == typeWedding && q == g.Holder:
+		return unplayed(g, q, []cards.Card{queenClubs, queenClubs})
+	case poverty && me == g.Taker && q == g.Poor:
+		return unplayed(g, q, g.Back)
+	case poverty && me == g.Poor && q == g.Taker:
+		return unplayed(g, q, minus(g.Gave, g.Back))
+	}
+	return nil
+}
+
+// blindKind: the kind of game as the blind-seat tally counts it for place me.
+func (g *state) blindKind(me int) string {
+	switch {
+	case g.Type == typePoverty && me == g.Poor:
+		return "poverty as poor"
+	case g.Type == typePoverty && me == g.Taker:
+		return "poverty as taker"
+	case g.Type == typePoverty:
+		return "poverty as other"
+	case g.Type == typeNormal && g.Silent:
+		return "silent wedding"
+	case g.Type == "":
+		return "before the game"
+	}
+	return g.Type
+}
+
+// knowDiff names the first part of two knowledges that differs, "" when they are the same.
+func knowDiff(a, b know) string {
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	for i := range va.NumField() {
+		x, y := fmt.Sprintf("%+v", va.Field(i)), fmt.Sprintf("%+v", vb.Field(i))
+		if x != y {
+			return fmt.Sprintf("%s: %s; after the swap %s", va.Type().Field(i).Name, x, y)
+		}
+	}
+	return ""
+}
+
+// blind: the blind-seat checks and their tally per kind of game (blindKind).
+type blind struct {
+	r                               *rand.Rand
+	swaps, parties, silent, choices int
+	kinds                           map[string]int
+}
+
+// check swaps unseen cards for place me up to n times. Each swap the open facts allow must leave me's knowledge
+// the same; with choice (me is to act), the first one must also leave its choice at each level the same. It
+// returns the swaps it kept.
+func (b *blind) check(t *testing.T, g *state, me, n int, choice bool) []*state {
+	t.Helper()
+	kind, before := g.blindKind(me), g.knowFor(me)
+	kept := []*state{}
+	for range n {
+		h, ok := g.swapHidden(me, b.r)
+		if !ok {
+			continue
+		}
+		kept = append(kept, h)
+		if d := knowDiff(before, h.knowFor(me)); d != "" {
+			t.Fatalf("place %d (%s, step %s) learns from cards it never saw: its %s", me, kind, g.Step, d)
+		}
+		b.swaps++
+		b.kinds[kind]++
+		for q := range places {
+			if h.Step == stepPlay && h.re(q) != g.re(q) {
+				b.parties++
+				break
+			}
+		}
+		if h.Silent != g.Silent {
+			b.silent++
+		}
+		if !choice {
+			continue
+		}
+		choice = false // one swap per position: level 3 is slow
+		b.choices++
+		for lv := 1; lv <= levels; lv++ {
+			seed := uint64(b.choices)
+			x := decide(g.knowFor(me), lv, kit.Rand(seed, uint64(lv)), nil)
+			y := decide(h.knowFor(me), lv, kit.Rand(seed, uint64(lv)), nil)
+			if actionJSON(x) != actionJSON(y) {
+				t.Fatalf("place %d (%s, step %s): the level %d choice changes with cards it never saw: %s, %s", me,
+					kind, g.Step, lv, actionJSON(x), actionJSON(y))
+			}
+		}
+	}
+	return kept
+}
+
+// dealPoor deals the hands anew so that one place, at random, holds three trumps at most and may name poverty.
+func dealPoor(t *testing.T, g *state, r *rand.Rand) {
+	t.Helper()
+	pack := fullPack(g.Set.NoNines)
+	cards.Shuffle(pack, r)
+	n, q := g.Set.handSize(), r.IntN(places)
+	var hands [places][]cards.Card
+	rest := []cards.Card{}
+	want := r.IntN(4)
+	for _, c := range pack {
+		if tr := isTrump(kindNormal, c); len(hands[q]) < n && (tr && want > 0 || !tr && len(hands[q]) < n-want) {
+			hands[q] = append(hands[q], c)
+			if tr {
+				want--
+			}
+			continue
+		}
+		rest = append(rest, c)
+	}
+	for p := range places {
+		if p != q {
+			hands[p], rest = rest[:n], rest[n:]
+		}
+	}
+	dealHands(t, g, hands)
+}
+
+// blindEvenings: steered tablet evenings with poverty, one deal in two made poor (dealPoor), so that poverty
+// comes up in number; at each turn in the play the place to act gets the blind-seat check, at one in four with
+// its choice.
+func blindEvenings(t *testing.T, b *blind, opts string, games int) {
+	t.Helper()
+	g := mk(t, opts, 61)
+	for range games {
+		if b.r.IntN(2) == 0 {
+			dealPoor(t, g, b.r)
+		}
+		for i := 0; g.Step != stepPlay; i++ {
+			if i > 200 {
+				t.Fatal("no game")
+			}
+			if p := g.turn(); g.Step == stepName && g.canPoor(p) && doErr(g, p, `{"poverty":true}`) == nil {
+				continue
+			}
+			steer(t, g, b.r)
+		}
+		for g.Step == stepPlay {
+			p := g.turn()
+			b.check(t, g, p, 3, b.r.IntN(4) == 0)
+			do(t, g, p, actionJSON(decide(g.knowFor(p), 1, b.r, nil)))
+		}
+		if g.Over {
+			g = mk(t, opts, uint64(b.r.IntN(1000)))
+			continue
+		}
+		act(t, g, 0, `{"next":true}`)
+	}
+}
+
+// The secrecy test over whole evenings of every kind: a seat's view names no card it never saw. Unseen cards
+// swapped between two other hands, as far as the open facts allow (swapHidden), change neither a seat's view nor
+// a place's knowledge nor the tablet's choice at any level, also when the swap changes who is Re (a hidden party)
+// or makes a silent wedding. Steered evenings bring poverty in number, from each of its three places.
 func TestSecrecy(t *testing.T) {
 	r := rand.New(rand.NewPCG(22, 22))
-	checks, swaps, parties, silent, thinks := 0, 0, 0, 0, 0
+	b := &blind{r: r, kinds: map[string]int{}}
+	views := 0
 	for _, opts := range []string{`"poverty":true`, `"second":true`, `"noNines":true,"poverty":true`,
 		`"deals":24,"duty":true`} {
 		for _, mode := range []string{"linked", "tablet"} {
@@ -494,52 +662,45 @@ func TestSecrecy(t *testing.T) {
 					for seat := range g.Seats() {
 						me := place(seat)
 						before, _ := json.Marshal(g.ViewFor(seat))
-						if l := cards.Leaks(before, g.hiddenFrom(me)); len(l) > 0 {
+						// the line of options names "Second ten of hearts": fixed words, no card of a hand
+						open := before
+						if r := g.Set.rules(); r != "" {
+							open = bytes.ReplaceAll(before, []byte(r), nil)
+						}
+						if l := cards.Leaks(open, g.hiddenFrom(me)); len(l) > 0 {
 							t.Fatalf("seat %d sees hidden %v in step %s", seat, l, g.Step)
 						}
-						for range 6 {
-							h, ok := g.swapHidden(me, r)
-							if !ok {
-								continue
-							}
+						for _, h := range b.check(t, g, me, 6, false) {
 							after, _ := json.Marshal(h.ViewFor(seat))
 							if string(before) != string(after) {
 								t.Fatalf("seat %d's view changes with the hidden cards:\n%s\n%s", seat, before, after)
 							}
-							swaps++
-							for q := range places {
-								if h.Step == stepPlay && h.re(q) != g.re(q) {
-									parties++
-									break
-								}
-							}
-							if h.Silent != g.Silent {
-								silent++
-							}
 						}
-						checks++
+						views++
 					}
-					if p := g.turn(); p >= 0 && !g.person(p) || i%3 == 0 && g.turn() >= 0 {
-						p := g.turn()
-						if h, ok := g.swapHidden(p, r); ok {
-							lv := 2 + i%7/6 // level 3 at one step in seven: it is slow
-							a := decide(g.knowFor(p), lv, kit.Rand(uint64(i), 1), nil)
-							b := decide(h.knowFor(p), lv, kit.Rand(uint64(i), 1), nil)
-							if actionJSON(a) != actionJSON(b) {
-								t.Fatalf("the tablet's choice in step %s changes with the hidden cards: %s, %s",
-									g.Step, actionJSON(a), actionJSON(b))
-							}
-							thinks++
-						}
+					if p := g.turn(); p >= 0 && (!g.person(p) || i%3 == 0) {
+						b.check(t, g, p, 3, true)
 					}
 					step(t, g, r, [places]int{1, 1, 1, 1})
 				}
 			}
 		}
 	}
-	t.Logf("%d views, %d swaps, %d of them change a hidden party, %d a silent wedding, %d choices", checks, swaps,
-		parties, silent, thinks)
-	if checks < 3000 || swaps < 3000 || parties < 300 || silent < 5 || thinks < 500 {
+	b.r = rand.New(rand.NewPCG(23, 23)) // the linked games above vary from run to run; these do not
+	for _, opts := range []string{`{"mode":"tablet","level":1,"poverty":true,"deals":24}`,
+		`{"mode":"tablet","level":1,"noNines":true,"poverty":true,"second":true,"deals":24,"duty":true}`} {
+		blindEvenings(t, b, opts, 90)
+	}
+	t.Logf("%d views, %d swaps, %d of them change a hidden party, %d a silent wedding, %d choices at %d levels; "+
+		"swaps by kind %v", views, b.swaps, b.parties, b.silent, b.choices, levels, b.kinds)
+	floors := map[string]int{typeNormal: 9000, typeWedding: 2500, "silent wedding": 60, typeSolo: 2000,
+		"poverty as other": 300, "poverty as poor": 250, "poverty as taker": 150}
+	for k, n := range floors {
+		if b.kinds[k] < n {
+			t.Errorf("too few swaps in %s: %d, at least %d", k, b.kinds[k], n)
+		}
+	}
+	if views < 3000 || b.parties < 300 || b.silent < 5 || b.choices < 500 {
 		t.Fatal("too few checks")
 	}
 }
@@ -744,6 +905,7 @@ func TestDutySoloCountLoads(t *testing.T) {
 
 func TestSavedGamesLoad(t *testing.T) {
 	r := rand.New(rand.NewPCG(26, 26))
+	calls := 0 // saves whose announcements are said again on load
 	for _, opts := range []string{`{"mode":"tablet","level":1,"poverty":true,"second":true}`,
 		`{"mode":"linked","level":2,"deals":24,"duty":true}`, `{"mode":"tablet","level":1,"noNines":true,"poverty":true}`} {
 		g := mk(t, opts, 26)
@@ -752,12 +914,119 @@ func TestSavedGamesLoad(t *testing.T) {
 			if _, err := load(b); err != nil {
 				t.Fatalf("step %s: %v\n%s", g.Step, err, b)
 			}
+			if len(g.Calls) > 0 {
+				calls++
+			}
 			step(t, g, r, [places]int{1, 1, 1, 1})
 		}
 		b, _ := g.Save()
 		if _, err := load(b); err != nil || !g.Over {
 			t.Fatalf("the end: %v", err)
 		}
+	}
+	if calls < 100 {
+		t.Fatalf("%d saves with announcements", calls)
+	}
+}
+
+// edited: g's save with f applied to its fields.
+func edited(t *testing.T, g *state, f func(m map[string]any)) []byte {
+	t.Helper()
+	b, _ := g.Save()
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	f(m)
+	b, _ = json.Marshal(m)
+	return b
+}
+
+// An announcement is said again on load where the save says it was made: one made too late, or a late reply
+// whose flag is cleared, does not load, as the live game refuses both.
+func TestSavedAnnouncements(t *testing.T) {
+	g := mk(t, `{"mode":"tablet","level":1}`, 74)
+	healthy(t, g)
+	do(t, g, 0, `{"say":1}`)
+	playAny(t, g, 8) // two tricks: 10 cards each
+	q := 1
+	for g.party(q) == g.party(0) {
+		q++
+	}
+	do(t, g, q, `{"say":1}`)
+	if !g.Late[g.party(q)] || len(g.Calls) != 2 || g.Calls[1] != (call{P: q, K: 1, At: 8}) {
+		t.Fatalf("the late reply: late %v, calls %v", g.Late, g.Calls)
+	}
+	good, _ := g.Save()
+	if _, err := load(good); err != nil {
+		t.Fatal(err)
+	}
+	// the late flag cleared: the party could say more
+	if _, err := load(edited(t, g, func(m map[string]any) { m["late"] = []bool{false, false} })); err == nil {
+		t.Error("a cleared late flag loads")
+	}
+	// black at three cards, with and without its call
+	for len(g.Hands[0]) > 3 {
+		playAny(t, g, 1)
+	}
+	if _, err := g.sayCheck(0, 5); err == nil {
+		t.Fatal("the live game allows black at three cards")
+	}
+	at := float64(len(g.Tricks)*places + len(g.Trick))
+	black := func(m map[string]any) {
+		ann, says := m["ann"].([]any), m["says"].([]any)
+		ann[g.party(0)], says[0] = 5, 5
+	}
+	for name, f := range map[string]func(m map[string]any){
+		"black at three cards": func(m map[string]any) {
+			black(m)
+			m["calls"] = append(m["calls"].([]any), map[string]any{"p": 0, "k": 5, "at": at})
+		},
+		"black without its call": black,
+		"a call out of order": func(m map[string]any) {
+			c := m["calls"].([]any)
+			c[0], c[1] = c[1], c[0]
+		},
+		"a call twice":         func(m map[string]any) { m["calls"] = append(m["calls"].([]any), m["calls"].([]any)[1]) },
+		"a call of no place":   func(m map[string]any) { m["calls"].([]any)[0].(map[string]any)["p"] = 7 },
+		"a call missing":       func(m map[string]any) { m["calls"] = m["calls"].([]any)[1:] },
+		"a call made earlier":  func(m map[string]any) { m["calls"].([]any)[1].(map[string]any)["at"] = 0 },
+		"a call in the future": func(m map[string]any) { m["calls"].([]any)[1].(map[string]any)["at"] = 200 },
+	} {
+		if _, err := load(edited(t, g, f)); err == nil {
+			t.Errorf("%s loads", name)
+		}
+	}
+}
+
+// A save that 0.7.3 wrote (no calls; three games on the list, Re and Kontra said in the fourth) loads with its
+// list; its announcements pass by the checks of 0.7.3, and from the next game on each one is kept.
+func TestSave073(t *testing.T) {
+	b, err := os.ReadFile("testdata/save-0.7.3.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, err := load(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := x.(*state)
+	if len(g.List) != 3 || g.Calls != nil || g.Ann != [2]int{1, 1} {
+		t.Fatalf("list %d, calls %v, ann %v", len(g.List), g.Calls, g.Ann)
+	}
+	playOut(t, g)
+	act(t, g, 0, `{"next":true}`)
+	if len(g.List) != 4 || g.Calls == nil {
+		t.Fatalf("the next game: list %d, calls %v", len(g.List), g.Calls)
+	}
+	healthy(t, g)
+	do(t, g, 1, `{"say":1}`)
+	if len(g.Calls) != 1 {
+		t.Fatal(g.Calls)
+	}
+	b, _ = g.Save()
+	if _, err := load(b); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -795,5 +1064,41 @@ func TestCheckView(t *testing.T) {
 	}
 	if CheckView([]byte(`{"phase":"play","bogus":1}`)) == nil {
 		t.Fatal("unknown fields")
+	}
+}
+
+// Both seats read the options picked for the evening: the view names them in one line from the first health
+// step on, also on the tablet alone; with none picked the line is empty. The invite card says the same.
+func TestRulesLine(t *testing.T) {
+	for _, c := range []struct{ opts, want string }{
+		{`{"mode":"linked","level":2,"poverty":true,"second":true}`, "Rules on: Poverty · Second ten of hearts"},
+		{`{"mode":"linked","level":2,"deals":24,"duty":true,"noNines":true,"poverty":true,"second":true}`,
+			"Rules on: Compulsory solos · Without nines · Poverty · Second ten of hearts"},
+		{`{"mode":"linked","level":2}`, ""},
+		{`{"mode":"tablet","level":1,"noNines":true}`, "Rules on: Without nines"},
+	} {
+		g := mk(t, c.opts, 5)
+		if g.Step != stepHealth || len(g.List) != 0 {
+			t.Fatalf("%s: step %s", c.opts, g.Step)
+		}
+		for s := range g.Seats() {
+			if v := viewOf(t, g, s); v.Rules != c.want {
+				t.Fatalf("%s seat %d: rules %q, want %q", c.opts, s, v.Rules, c.want)
+			}
+		}
+		if g.Mode == cards.Linked {
+			if v := viewOf(t, g, 1); v.Rules != c.want || v.Step != stepHealth {
+				t.Fatalf("%s seat 1 at %s: rules %q", c.opts, v.Step, v.Rules)
+			}
+		}
+		if n := HomeRules(json.RawMessage(c.opts)); n != c.want {
+			t.Fatalf("%s: the invite's line %q, want %q", c.opts, n, c.want)
+		}
+	}
+	g := mk(t, `{"mode":"linked","level":2,"poverty":true,"second":true}`, 5)
+	v := viewOf(t, g, 1)
+	v.Rules = "Rules on: Poverty"
+	if b, _ := json.Marshal(v); CheckView(b) == nil {
+		t.Fatal("CheckView takes a line that does not match the options")
 	}
 }

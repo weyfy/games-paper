@@ -305,6 +305,16 @@ CardTable {
             }
         }
 
+        // The options picked for the evening, in that corner while each says healthy or reservation: at every deal
+        // both seats read them (vv.rules, "" none).
+        Label {
+            visible: !t.listOn && t.step === "health" && !!t.vv.rules
+            x: table.width - width; y: table.height - height; width: table.boxW
+            wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight
+            font.pixelSize: Math.round(Theme.small * t.u)
+            text: t.vv.rules || ""
+        }
+
         // The trick: card r lies on the side of place r.
         Repeater {
             model: 4
@@ -552,7 +562,7 @@ CardTable {
             readonly property var rows: t.vv.list || []
             readonly property int rowH: Math.round(Theme.body * t.u * 1.7)
             readonly property int footH: Math.round(Theme.touch * t.u)
-            readonly property int per: Math.max(1, Math.floor((height - 2 * rowH - footH - 3 * table.pad) / rowH))
+            readonly property int per: Math.max(1, Math.floor((height - (t.vv.rules ? 3 : 2) * rowH - footH - 3 * table.pad) / rowH))
             readonly property int pages: Math.max(1, Math.ceil(rows.length / per))
             readonly property int page: t.listPage < 0 || t.listPage >= pages ? pages - 1 : t.listPage
             readonly property int noW: Math.round(70 * t.u)
@@ -595,6 +605,14 @@ CardTable {
                         }
                     }
                 }
+            }
+            Label { // the options picked for the evening, above the totals
+                visible: !!t.vv.rules
+                x: table.pad; width: parent.width - 2 * table.pad
+                y: parent.height - listBox.footH - 2 * listBox.rowH - 2 * table.pad; height: listBox.rowH
+                verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                font.pixelSize: Math.round(Theme.small * t.u)
+                text: t.vv.rules || ""
             }
             Label {
                 x: table.pad; width: parent.width - 2 * table.pad

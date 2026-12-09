@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"strings"
 
 	"gamespaper/kit/cards"
 )
@@ -20,6 +21,7 @@ type view struct {
 	Deal     int                `json:"deal"` // the game's number in the evening, from 1
 	Deals    int                `json:"deals"`
 	Set      settings           `json:"set"`
+	Rules    string             `json:"rules"`    // the picked options in one line, "" none (Set.rules)
 	Kind     string             `json:"kind"`     // the trump row of the hand's order
 	GameName string             `json:"gameName"` // "" until the game is known; a silent wedding is a normal game
 	Ask      string             `json:"ask"`      // my turn: "health", or the naming step's question to me
@@ -96,7 +98,7 @@ func (g *state) ViewFor(seat int) any {
 		return (p - me + places) % places
 	}
 	turn := g.turn()
-	v := view{Step: g.Step, Deal: len(g.List) + 1, Deals: g.Set.Deals, Set: g.Set, Kind: g.Kind, Ann: g.Ann,
+	v := view{Step: g.Step, Deal: len(g.List) + 1, Deals: g.Set.Deals, Set: g.Set, Rules: g.Set.rules(), Kind: g.Kind, Ann: g.Ann,
 		Back: []cards.Card{}, Lead: rel(g.Leader), LastWin: -1, TrickNo: len(g.Tricks), Tricks: g.Set.handSize(),
 		Playable: []int{}, List: []viewRow{}}
 	if g.Step == stepCount {
@@ -347,6 +349,33 @@ const (
 	tableSize = 12
 )
 
+// rules: the options picked for the evening that the page shows nowhere else, in one line in the sheet's words;
+// "" with none. The number of games shows in "Game 6 of 8".
+func (s settings) rules() string {
+	var on []string
+	for _, r := range []struct {
+		on   bool
+		name string
+	}{{s.Duty, "Compulsory solos"}, {s.NoNines, "Without nines"}, {s.Poverty, "Poverty"}, {s.Second, "Second ten of hearts"}} {
+		if r.on {
+			on = append(on, r.name)
+		}
+	}
+	if len(on) == 0 {
+		return ""
+	}
+	return "Rules on: " + strings.Join(on, " · ")
+}
+
+// HomeRules: the line of rules() for the options of a question to play (the invite card); "" none or unreadable.
+func HomeRules(opts json.RawMessage) string {
+	var o settings
+	if json.Unmarshal(opts, &o) != nil {
+		return ""
+	}
+	return o.rules()
+}
+
 // CheckView tests a view that a game room sent, before the screen gets it: strict shape, bounded counts.
 func CheckView(b json.RawMessage) error {
 	var v view
@@ -368,7 +397,7 @@ func CheckView(b json.RawMessage) error {
 		names[gameName(typeSolo, k, true)] = true
 	}
 	ok := len(v.Hand) <= tableSize+3 && v.TheirCount == 0 && v.StockCount == 0 && steps[v.Step] && asks[v.Ask] &&
-		v.Set.ok() && v.Deals == v.Set.Deals && v.Deal >= 1 && v.Deal <= v.Deals && validKind(v.Kind) &&
+		v.Set.ok() && v.Rules == v.Set.rules() && v.Deals == v.Set.Deals && v.Deal >= 1 && v.Deal <= v.Deals && validKind(v.Kind) &&
 		names[v.GameName] && v.Gave >= 0 && v.Gave <= 3 && v.SayLevel >= 0 && v.SayLevel <= 5 &&
 		v.Ann[0] >= 0 && v.Ann[0] <= 5 && v.Ann[1] >= 0 && v.Ann[1] <= 5 &&
 		v.Lead >= 0 && v.Lead < places && v.LastWin >= -1 && v.LastWin < places &&

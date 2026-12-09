@@ -19,6 +19,7 @@ type view struct {
 	Deal     int                `json:"deal"` // the deal's number in the evening, from 1
 	Deals    int                `json:"deals"`
 	Set      settings           `json:"set"`
+	Rules    string             `json:"rules"`    // the picked home rules in one line, "" none (Set.rules)
 	Bid      int                `json:"bid"`      // the highest bid
 	Ask      bool               `json:"ask"`      // my turn to say a bid or pass
 	Answer   bool               `json:"answer"`   // my turn to hold the bid or pass
@@ -107,7 +108,7 @@ func (g *state) ViewFor(seat int) any {
 		return (p - me + places) % places
 	}
 	turn := g.turn()
-	v := view{Step: g.Step, Deal: len(g.List) + 1, Deals: g.Set.Deals, Set: g.Set, Bid: g.Bid, Bids: []int{},
+	v := view{Step: g.Step, Deal: len(g.List) + 1, Deals: g.Set.Deals, Set: g.Set, Rules: g.Set.rules(), Bid: g.Bid, Bids: []int{},
 		Maxes: []string{}, Declarer: rel(g.Declarer), Picked: g.Picked, Worth: []string{}, Skat: []cards.Card{},
 		Open: []cards.Card{}, Kontra: g.Kontra, Ramsch: g.Ramsch, Lead: rel(g.Leader), LastWin: -1,
 		TrickNo: len(g.Tricks), Playable: []int{}, List: []viewRow{}}
@@ -387,6 +388,34 @@ const (
 	viewLines = 8
 )
 
+// rules: the home rules picked for the evening, in one line in the sheet's words; "" with none. The page shows
+// the number of deals ("Deal 3 of 12") and the tournament points (on each place) already; these three only
+// when they come up.
+func (s settings) rules() string {
+	var on []string
+	for _, r := range []struct {
+		on   bool
+		name string
+	}{{s.Kontra, "Kontra and Re"}, {s.Ramsch, "Ramsch"}, {s.Bock, "Bock"}} {
+		if r.on {
+			on = append(on, r.name)
+		}
+	}
+	if len(on) == 0 {
+		return ""
+	}
+	return "Rules on: " + strings.Join(on, " · ")
+}
+
+// HomeRules: the line of rules() for the options of a question to play (the invite card); "" none or unreadable.
+func HomeRules(opts json.RawMessage) string {
+	var o settings
+	if json.Unmarshal(opts, &o) != nil {
+		return ""
+	}
+	return o.rules()
+}
+
 // CheckView tests a view that a game room sent, before the screen gets it: strict shape, bounded counts.
 func CheckView(b json.RawMessage) error {
 	var v view
@@ -399,7 +428,7 @@ func CheckView(b json.RawMessage) error {
 	steps := map[string]bool{stepBid: true, stepSkat: true, stepPut: true, stepDeclare: true, stepKontra: true,
 		stepPush: true, stepPlay: true, stepCount: true}
 	ok := len(v.Hand) <= handSize+skatSize && v.TheirCount == 0 && v.StockCount == 0 && steps[v.Step] &&
-		v.Set.ok() && v.Deals == v.Set.Deals && v.Deal >= 1 && v.Deal <= v.Deals &&
+		v.Set.ok() && v.Rules == v.Set.rules() && v.Deals == v.Set.Deals && v.Deal >= 1 && v.Deal <= v.Deals &&
 		v.Bid >= 0 && v.Bid <= maxBid && (v.Bid == 0 || isBid(v.Bid)) &&
 		v.Declarer >= -1 && v.Declarer < places && v.Kontra >= 0 && v.Kontra <= 2 &&
 		v.BockLeft >= 0 && v.BockLeft <= bockRun*36 && v.Lead >= 0 && v.Lead < places &&

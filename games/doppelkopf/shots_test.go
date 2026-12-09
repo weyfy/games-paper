@@ -34,9 +34,9 @@ func TestShotSeeds(t *testing.T) {
 		}
 	}
 	lv := [places]int{2, 2, 2, 2}
-	// Five games first, so the list has rows.
-	prelude := func(seed uint64) (*state, *rand.Rand) {
-		g := mk(t, `{"mode":"tablet","level":2}`, seed)
+	// Five games first, so the list has rows; more is options beside the mode and the level.
+	preludeWith := func(seed uint64, more string) (*state, *rand.Rand) {
+		g := mk(t, `{"mode":"tablet","level":2`+more+`}`, seed)
 		r := rand.New(rand.NewPCG(seed, 7))
 		for len(g.List) < 5 {
 			playDeal(t, g, r, lv)
@@ -44,6 +44,7 @@ func TestShotSeeds(t *testing.T) {
 		}
 		return g, r
 	}
+	prelude := func(seed uint64) (*state, *rand.Rand) { return preludeWith(seed, "") }
 	// reach steps the game until ok holds; false when the game ends first. My seat says nothing: where it would
 	// announce, it plays its card.
 	reach := func(g *state, r *rand.Rand, ok func() bool) bool {
@@ -88,13 +89,16 @@ func TestShotSeeds(t *testing.T) {
 	}
 	me := "QC TH JC QS JD AD TD 9D AS TS AH KC"
 
-	// The reservations: my turn to say healthy or reservation; then my solo to name.
-	g, _ := prelude(11)
+	// The reservations: my turn to say healthy or reservation, in an evening with two home rules (their line in
+	// the corner); then my solo to name.
+	g, _ := preludeWith(11, `,"poverty":true,"second":true`)
 	dealWith(t, g, map[int]string{0: me})
 	for g.turn() != 0 {
 		do(t, g, g.turn(), `{"healthy":true}`)
 	}
 	write("health", g)
+	g, _ = prelude(11)
+	dealWith(t, g, map[int]string{0: me})
 	reserve(t, g, 0)
 	write("name", g)
 

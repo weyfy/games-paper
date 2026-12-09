@@ -18,6 +18,9 @@ func load(data []byte) (kit.Game, error) {
 	if err := g.valid(); err != nil {
 		return nil, err
 	}
+	if g.Calls == nil && g.Says == [places]int{} {
+		g.Calls = []call{} // a save of 0.7.3 before any announcement: from now on each one is kept
+	}
 	g.rnd = cards.Reseed()
 	return g, nil
 }
@@ -351,7 +354,7 @@ func (g *state) validPlay() error {
 		}
 	}
 	if !play {
-		if len(g.Tricks) != 0 || len(g.Trick) != 0 || g.Leader != g.left() || g.Turn != g.left() {
+		if len(g.Tricks) != 0 || len(g.Trick) != 0 || g.Leader != g.left() || g.Turn != g.left() || len(g.Calls) != 0 {
 			return errSave
 		}
 		return sameHands(hands, g.Hands)
@@ -365,8 +368,32 @@ func (g *state) validPlay() error {
 	if g.Step == stepCount && len(g.Tricks) != n || g.Step == stepPlay && len(g.Tricks) == n {
 		return errSave
 	}
+	// The announcements said again where they were made, each by the live game's own check (a save of 0.7.3
+	// has no Calls: its announcements pass by validStep's checks alone).
+	s := &state{Set: g.Set, Step: stepPlay, Type: g.Type, Kind: g.Kind, Solo: g.Solo, Holder: g.Holder, Partner: -1,
+		Poor: g.Poor, Taker: g.Taker, Dealt: g.Dealt}
+	played, said := 0, 0
+	say := func() error {
+		for ; said < len(g.Calls) && g.Calls[said].At == played; said++ {
+			c := g.Calls[said]
+			if !in(c.P, 0, places-1) {
+				return errSave
+			}
+			s.Hands, s.Clar, s.Partner = hands, clar, partner
+			late, err := s.sayCheck(c.P, c.K)
+			if err != nil {
+				return errSave
+			}
+			s.say(c.P, c.K, late)
+		}
+		return nil
+	}
 	follow := func(lead int, cs []cards.Card) error {
 		for j, c := range cs {
+			if err := say(); err != nil {
+				return err
+			}
+			played++
 			p := (lead + j) % places
 			if !cards.Has(hands[p], c) || !cards.Has(legal(g.Kind, hands[p], cs[:j]), c) {
 				return errSave
@@ -401,6 +428,12 @@ func (g *state) validPlay() error {
 	}
 	if err := follow(lead, g.Trick); err != nil {
 		return err
+	}
+	if err := say(); err != nil {
+		return err
+	}
+	if g.Calls != nil && (said != len(g.Calls) || s.Ann != g.Ann || s.Late != g.Late || s.Says != g.Says) {
+		return errSave
 	}
 	if g.Clar != clar || g.Partner != partner {
 		return errSave

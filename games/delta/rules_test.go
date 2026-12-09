@@ -668,6 +668,22 @@ func TestDealIsFair(t *testing.T) {
 				}
 			}
 		}
+		// Each good pays in every season: the middle good on 3 tiles a season, each other good on 2, 2, 4 and 4.
+		var pay [4][4]int
+		for _, x := range b {
+			for q := range 4 {
+				pay[x.Good][q] += x.Seasons >> q & 1
+			}
+		}
+		for g, n := range pay {
+			want := []int{2, 2, 4, 4}
+			if g == b[middle[0]].Good {
+				want = []int{3, 3, 3, 3}
+			}
+			if got := slices.Sorted(slices.Values(n[:])); !slices.Equal(got, want) {
+				t.Fatalf("seed %d: good %d pays on %v tiles in the four seasons, not %v (sorted)", seed, g, n, want)
+			}
+		}
 		middleGood[b[middle[0]].Good]++
 		most, sum = max(most, tries), sum+tries
 	}

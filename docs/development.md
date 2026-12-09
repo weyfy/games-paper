@@ -199,5 +199,7 @@ These tools run once after a change of their sources; their results are committe
 
 ## Release
 
-The release zip `regames-<version>-arm64.zip` holds the folder `gamespaper` of `./build.sh`. The version is in
-the file `VERSION`; `manifest.json` has no version field.
+The release zip `regames-<version>-arm64.zip` holds the folder `gamespaper` of `./build.sh`. Beside the app's four
+files (`manifest.json`, `icon.png`, `resources.rcc`, `backend/entry`) the folder holds `licenses/` with the licence
+texts (`THIRD-PARTY.md`, "In the release zip"); a new part with its own licence gets its line in `build.sh`.
+The version is in the file `VERSION`; `manifest.json` has no version field.

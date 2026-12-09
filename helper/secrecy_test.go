@@ -236,6 +236,27 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// Mystery cards: the key and the hands of the other places. A hand is a list of four or five cards; one that
+	// holds a card above 5 cannot be a sheet row by chance. That a view does not change when the hidden cards
+	// trade places is the package's own test (games/mystery TestSecrecy).
+	cs["mystery"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"places":4}`, `{"mode":"linked","level":3,"places":3,"fill":false}`},
+		cands: d["mystery"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if v["phase"] == "over" {
+				return nil, nil
+			}
+			never := []string{`"key":` + js(save["key"])}
+			for _, h := range list(save["hands"]) {
+				high := false
+				for _, c := range list(h) {
+					high = high || num(c) > 5
+				}
+				if high && js(h) != js(v["mine"]) {
+					never = append(never, js(h))
+				}
+			}
+			return never, []string{`"key":[]`}
+		}}
 	// River delta (pack G8): the faces of the face-down tiles, and the other player's goods (a count only).
 	cs["delta"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"short":true}`, `{"mode":"linked","level":1}`},
 		cands: d["delta"].cands, steps: 1500,

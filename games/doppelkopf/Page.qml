@@ -300,7 +300,7 @@ CardTable {
                 visible: t.step !== "health"
                 width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                 font.bold: true; font.pixelSize: Math.round(Theme.body * t.u)
-                text: t.step === "count" ? "Count" : t.vv.gameName || "Reservations"
+                text: t.step === "count" ? "Count" : t.vv.gameName || (t.vv.forced ? "Compulsory solo" : "Reservations")
             }
             Label {
                 visible: t.step !== "health"
@@ -357,7 +357,8 @@ CardTable {
                     switch (t.step) {
                     case "health": return panel.mine ? "Healthy, or a reservation?" : "Healthy or a reservation: each in turn"
                     case "name":
-                        if (!panel.mine) return "A reservation: " + t.nameIn(t.players.findIndex(p => p.turn)) + " names it"
+                        if (!panel.mine) return t.vv.forced ? "The list ends: " + t.nameIn(t.players.findIndex(p => p.turn)) + " must name a compulsory solo"
+                            : "A reservation: " + t.nameIn(t.players.findIndex(p => p.turn)) + " names it"
                         return ({ name: "Name your reservation", forced: "The list ends: your compulsory solo",
                                   duty: "Several reservations: your compulsory solo?", solo: "Several reservations: a solo?",
                                   poverty: "Several reservations: poverty?" })[panel.ask] || "Name your game"

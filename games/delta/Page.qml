@@ -331,6 +331,7 @@ Item {
             x: Math.round(page.ox + 0.15 * page.hw); y: Math.round(page.oy)
             width: d; height: d
             readonly property int season: page.ready ? page.v.season : 0
+            readonly property real hand: 0.28 // the hand's length in radii: clear of the word it points at (tst_page: wheelHand)
             readonly property string look: season + " " + Theme.on + " " + width
             onLookChanged: requestPaint()
             onPaint: {
@@ -347,7 +348,7 @@ Item {
                 // the hand
                 const am = -Math.PI / 2 + (season + 0.5) * Math.PI / 2
                 c.strokeStyle = Theme.ink; c.lineWidth = Math.max(4, d * 0.04); c.lineCap = "round"
-                c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(am) * r * 0.34, cy + Math.sin(am) * r * 0.34); c.stroke()
+                c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(am) * r * hand, cy + Math.sin(am) * r * hand); c.stroke()
                 c.fillStyle = Theme.ink; c.beginPath(); c.ellipse(cx - d * 0.05, cy - d * 0.05, d * 0.1, d * 0.1); c.fill()
             }
             Repeater {
@@ -891,13 +892,25 @@ Item {
                 }
                 model: items.length
                 Column {
+                    id: buildItem
                     readonly property var modelData: repBuild.items[index]
+                    readonly property string whole: modelData ? modelData.label + ": " + page.goodsText(modelData.cost) : ""
+                    // A button wider than the box (on its side the box is narrow) shows the build alone and gives
+                    // its cost a line of its own below: no word is cut and nothing passes the frame.
+                    readonly property bool fits: wholeBtn.implicitWidth <= width
                     width: choices.width - 2 * choices.pad
                     spacing: Math.round(6 * page.u)
+                    Btn { id: wholeBtn; visible: false; u: page.u; text: buildItem.whole } // measures the whole label
                     Btn {
                         u: page.u; strong: modelData.why === ""; enabled: page.canStep && modelData.why === ""
-                        text: modelData.label + ": " + page.goodsText(modelData.cost)
+                        text: buildItem.fits ? buildItem.whole : modelData.label
                         onClicked: { const a = {}; a[modelData.what] = modelData.at; page.act(a) }
+                    }
+                    Label {
+                        visible: !buildItem.fits
+                        width: parent.width; wrapMode: Text.Wrap
+                        font.pixelSize: Math.round(Theme.small * page.u)
+                        text: "It costs " + page.goodsText(modelData.cost) + "."
                     }
                     Label {
                         visible: modelData.why !== ""

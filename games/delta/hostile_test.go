@@ -201,6 +201,9 @@ func copyTile(from, to any) any {
 	return x
 }
 
+// field reads a number of a tile in a save decoded into maps.
+func field(tile any, k string) float64 { return tile.(map[string]any)[k].(float64) }
+
 // Saves: every save of whole games loads back to the same game; a save changed by hand is refused.
 func TestHostileSave(t *testing.T) {
 	r := rand.New(rand.NewPCG(3, 4))
@@ -325,10 +328,30 @@ func TestHostileSave(t *testing.T) {
 			x := m["tiles"].([]any)[mirror(down)].(map[string]any)
 			x["seasons"] = pairs[(slices.Index(pairs, int(x["seasons"].(float64)))+1)%len(pairs)]
 		}},
-		{"one face on two mirror pairs", func(m map[string]any) {
+		{"one face on two mirror pairs, six tiles a good", func(m map[string]any) {
+			// b takes the face of a, a tile of the same good with another season pair: the counts stay right.
 			ts := m["tiles"].([]any)
-			a, b := left[0], left[1]
-			ts[b], ts[mirror(b)] = copyTile(ts[a], ts[b]), copyTile(ts[a], ts[mirror(b)])
+			for _, a := range left {
+				for _, b := range left {
+					if b != a && field(ts[a], "good") == field(ts[b], "good") && field(ts[a], "seasons") != field(ts[b], "seasons") {
+						ts[b], ts[mirror(b)] = copyTile(ts[a], ts[b]), copyTile(ts[a], ts[mirror(b)])
+						return
+					}
+				}
+			}
+			panic("no two left tiles of one good")
+		}},
+		{"a middle tile with the face of a pair, six tiles a good", func(m map[string]any) {
+			// A middle tile takes the face of a left tile of its own good: the counts stay right.
+			ts := m["tiles"].([]any)
+			c := middle[0]
+			for _, a := range left {
+				if field(ts[a], "good") == field(ts[c], "good") && field(ts[a], "seasons") != field(ts[c], "seasons") {
+					ts[c] = copyTile(ts[a], ts[c])
+					return
+				}
+			}
+			panic("no left tile of the middle good")
 		}},
 		{"an open row face down", set("tiles.3.open", false)},
 		{"a hut on covered land", set(fmt.Sprintf("tiles.%d.wet", hutTile), true)},

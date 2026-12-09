@@ -1,7 +1,7 @@
 # reGames: games for the reMarkable Paper Pro
 
-Seventy-five small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 45 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-six small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 46 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -18,7 +18,26 @@ reGames is an app for [AppLoad](https://github.com/asivery/rm-appload); on the t
 The parts by other people are named in [THIRD-PARTY.md](THIRD-PARTY.md). A person set the goals, chose what to
 build and tried the games on their own tablets.
 
-Version: 0.7.7 (the file `VERSION`).
+Version: 0.7.8 (the file `VERSION`).
+
+## New in 0.7.8
+- **Mystery cards.** Who hid the lighthouse key on a small coast ship, where, and in what? Ask a seat how many
+  of two or three cards it holds; with a lantern it also shows you one of them, and nobody else sees which.
+  Every seat has two lanterns and a note sheet, which fills itself at Gentle and Fair. Three or four seats:
+  alone against two or three tablet seats at three levels, or two people on two tablets with tablet seats
+  beside them.
+- **Doppelkopf.** When the list ends, the waiting seats read who must name a compulsory solo, not a
+  reservation nobody made.
+- **Canasta.** Where the count lies under the melds, it shows the score before the hand, so before and this
+  hand add up to the game score. After a long turn the last-turn line keeps the take short instead of growing
+  past its length.
+- **River delta.** On its side, a build button too wide for the box puts its cost on a line below. The season
+  wheel's hand no longer touches the season's word.
+- **Licence texts in the zip.** The release zip now carries the licence texts of the app and of its parts (chess
+  engine, chess pieces, word lists, fonts) in `gamespaper/licenses/`. The zips before 0.7.8 lacked them.
+- **Updating to 0.7.8.** Saved games load. Mystery cards against the tablet needs only the tablets. On two
+  tablets it needs a game room of 0.7.8: an older room says "This room does not have that game." The other
+  games play with the room they have. On two tablets both show the new Doppelkopf words once both hold 0.7.8.
 
 ## New in 0.7.7
 - **Night raid.** A game of hidden ranks for two at sea, of this app's own design. Each side sets up 16 boats
@@ -327,6 +346,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Skat | Bid game values, take the Skat or play hand, then alone against two: suit, grand or null, with the count of each game shown. Two tablet players at three levels, or two tablets with the tablet in the third seat. Kontra and Re, Ramsch and Bock as switches. |
 | Doppelkopf | Four players, two packs, hidden partners: the two queens of clubs play together. Against three tablet players at three levels, or two people on two tablets with two tablet players. Home rules: without nines, poverty, the second heart ten beats the first. |
 | Canasta | Two packs and four jokers: meld sets of one rank, take the whole pile, build canastas of seven and go out with two. Against the tablet at three levels, or two tablets. Games to 5000, or a shorter 1500 or 3000. |
+| Mystery cards | Find three hidden cards: who, where and in what. Ask a seat how many of two or three cards it holds, spend one of two lanterns to be shown one, and keep a note sheet that can fill itself. A wrong answer costs two turns; the tide ends the game after ten rounds. Three or four seats: against tablet seats at three levels, or two tablets. |
 | Torch and deck | A dungeon in one deck of playing cards for one player. Fight, slip past, keep the torch alight. |
 | Harbour market | Buy quays round a harbour, build, trade and outlast a season clock. 2 to 4 seats, tablet players at three levels, or a second tablet. |
 | Poker | Two own cards, five shared cards, bets with play chips; the best five cards win the pot. 2 to 6 seats: tablets, browsers, and seats the tablet plays at three levels. |
@@ -421,6 +441,10 @@ and a **Redraw** button that clears ghosting.
 <p>
   <img src="docs/screenshots/canasta-hand25.png" width="49%" alt="Canasta: a hand of 25 cards as one place per rank with its count, both sides' melds and a pile frozen by a wild card with its line">
   <img src="docs/screenshots/canasta-count.png" width="49%" alt="Canasta: the count of a hand, one line per item with its reason for both sides, then the score and each side's next minimum">
+</p>
+<p>
+  <img src="docs/screenshots/mystery-question.png" width="49%" alt="Mystery cards: a question, two or three cards and a seat picked, the note sheet below">
+  <img src="docs/screenshots/mystery-answer.png" width="49%" alt="Mystery cards: the last round in words, a card shown only to the two seats that saw it">
 </p>
 <p>
   <img src="docs/screenshots/spite-play.png" width="49%" alt="Spite and malice: the four builds in the middle, both stocks and side piles; the own hand below">
@@ -541,7 +565,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 45 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 46 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -726,7 +750,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 76 games ok` (75 games and the pen test).
+   The last line says `all 77 games ok` (76 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:
@@ -811,6 +835,7 @@ To report a fault, open an [issue](https://github.com/weyfy/reGames/issues/new/c
 Games as a whole is GPL-2.0-or-later ([LICENSE](LICENSE)), because the chess pieces are GPL-2.0-or-later.
 The other parts keep their own licences; each licence text is beside its part.
 [THIRD-PARTY.md](THIRD-PARTY.md) lists every part with its source.
+The release zip carries all licence texts in `gamespaper/licenses/`.
 
 - Chess engine: [Blunder](https://github.com/algerbrex/blunder) by Christian Dean, MIT.
 - Chess pieces: "cburnett" by Colin M.L. Burnett, GPL-2.0-or-later, as kept by

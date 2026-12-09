@@ -17,6 +17,13 @@ beside it. Each part was compared with its source; the commit or release is name
 | Source Serif 4, 4.005R (Regular, Bold) | `shell/fonts/SourceSerif4-*.ttf` | SIL OFL 1.1, `shell/fonts/SourceSerif4-OFL.txt` | https://github.com/adobe-fonts/source-serif, release 4.005R, `source-serif-4.005_Desktop.zip`, folder `TTF` | none; the files are equal to the release |
 | The tools image | `tools/Dockerfile` | MIT, `tools/LICENSE-t3-paper` | T3 Paper, https://github.com/weyfy/t3-paper, `tools/Dockerfile` | image name and comment |
 
+## In the release zip
+
+The zip and the app folder on the tablet carry these texts in `gamespaper/licenses/`: `LICENSE` (the whole app),
+this file, `LICENSE-blunder`, `LICENSE-chess-pieces.md`, `LICENSE-scribble.rs`, `LICENSE-german-wordlist`,
+`LICENSE-scowl`, `Inter-OFL.txt` and `SourceSerif4-OFL.txt`. `./build.sh` copies them from the places named above;
+the paths in the table are those of the source, https://github.com/weyfy/reGames.
+
 ## Used to build or test, not shipped
 
 | Part | Licence | How it is used |

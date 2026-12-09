@@ -96,4 +96,24 @@ func TestNoteLength(t *testing.T) {
 	if !strings.HasPrefix(g.Note[0], "drew 2 cards; melded more cards; ") || !strings.HasSuffix(g.Note[0], "added a king to the kings") {
 		t.Errorf("the line of a long turn: %q", g.Note[0])
 	}
+	// A long take, then melds of 100 bytes each: the first part keeps its head.
+	g = &state{}
+	g.Note[0] = "took the pile of 37 cards and melded three queens with a two and a joker, three jacks with two twos, three tens with two jokers and laid out a red three"
+	if n := len(g.Note[0]); n < 150 || n > 155 {
+		t.Fatalf("the first part is %d bytes", n)
+	}
+	words := strings.Repeat("added a king with a two and a joker to the kings, ", 2)[:maxMeldWords]
+	for i := 0; i < 5; i++ {
+		g.addNote(0, words)
+		if n := len(g.Note[0]); n > maxNote || n > cards.MaxText {
+			t.Fatalf("after meld %d the line is %d bytes: %q", i+1, n, g.Note[0])
+		}
+	}
+	g.addNote(0, "discarded a black three")
+	if n := len(g.Note[0]); n > maxNote {
+		t.Fatalf("after the discard the line is %d bytes: %q", n, g.Note[0])
+	}
+	if want := "took the pile of 37 cards; melded more cards; discarded a black three"; g.Note[0] != want {
+		t.Errorf("the line of a long take: %q", g.Note[0])
+	}
 }

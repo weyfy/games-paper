@@ -8,7 +8,8 @@ import ".."
 // lies on the page, every place of the hand is at least a finger wide and high (Theme.touch), and no band of plain
 // paper is wider than 15 % of the page height; on two tablets (the seat band) the line under the hand lies below
 // every place and stays whole. After a hand the count lies on the page clear of every meld, with no next first meld
-// at the end of the game. Then the pick: taps on the places make the groups the page sends.
+// at the end of the game, and the score before the hand shows beside it (in the score box, or as a line of the count
+// where the box gives way on its side) so that before + this hand = game score. Then the pick: taps on the places make the groups the page sends.
 // Run: GAMESPAPER_QMLTEST_SHOTS=dir tools/qml-test.sh games/canasta/testdata/tst_fill.qml
 Item {
     id: root
@@ -87,6 +88,7 @@ Item {
             v.phase = "over"; v.result = "You won 5310 to 2305."; v.status = "You won."
             v.count.after = [5310, 2305]
         }
+        v.points = [v.count.after[0] - 1290, v.count.after[1] - 325] // the helper's score before this hand's count
         return v
     }
     // The meld boxes: the items with a meld `m` and a canasta flag `can`.
@@ -214,6 +216,24 @@ Item {
                 verify(!next, name + ": no next first meld at the end of the game")
                 verify(!tally.lines.some(r => r[0] === "Next first meld"), name + ": no next first meld among the lines")
             } else verify(next, name + ": the next first meld shows")
+            // The score before this hand: game score minus this hand, for both sides; on its side the score box gives
+            // way, and a line of the count shows it.
+            const c = fake.view.count, before = [c.after[0] - c.t[0].total, c.after[1] - c.t[1].total]
+            const table = root.find(page, o => o.countLow !== undefined && o.countRows !== undefined)
+            if (side === "side") verify(table.countLow, name + ": the count lies under the melds")
+            if (table.countLow) {
+                const row = root.find(tally, o => o.r !== undefined && o.r[0] === "Before this hand")
+                verify(row && row.visible && row.y + row.height <= tally.height + 0.5, name + ": the line Before this hand shows")
+                const texts = []
+                for (let i = 0; i < row.children.length; i++) if (row.children[i].visible && row.children[i].text !== undefined) texts.push(row.children[i].text)
+                compare(texts.join(" | "), "Before this hand | " + before[0] + " | " + before[1], name + ": the scores before this hand")
+                const sum = root.find(tally, o => o.r !== undefined && o.r[0] === "This hand")
+                verify(sum && sum.y > row.y, name + ": the line Before this hand comes above This hand")
+            } else {
+                const box = root.find(page, o => o.visible && o.text !== undefined && /^Before this hand: /.test(o.text))
+                verify(box && box.text.indexOf("you " + before[0] + ", ") >= 0 && box.text.indexOf(" " + before[1] + ". Goal") >= 0,
+                       name + ": the score box shows " + before + ": " + (box ? box.text : "none"))
+            }
             shoot("canasta-" + side + "-count" + (kind ? "-" + kind : ""))
         }
         function test_aUpright() {

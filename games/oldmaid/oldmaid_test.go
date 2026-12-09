@@ -109,6 +109,14 @@ func TestDeal(t *testing.T) {
 			t.Fatalf("seed %d: %d queens in the hands, want an odd number", seed, queens)
 		}
 		// The dealer starts as seat 1: seat 0 draws first, and the next deal turns it round.
+		// A linked game deals from the secure source, so a seed fixes nothing here. About one deal in a few
+		// thousand leaves only the old maid: that deal is over at once and the dealer has turned round already.
+		if g.Over {
+			if len(g.Hands[0])+len(g.Hands[1]) != 1 || g.Turn != 0 || g.Dealer != 0 || g.Winner < 0 {
+				t.Fatalf("seed %d: a deal over at once: hands %v turn %d dealer %d winner %d", seed, g.Hands, g.Turn, g.Dealer, g.Winner)
+			}
+			continue
+		}
 		if g.Turn != 0 || g.Dealer != 1 {
 			t.Fatalf("seed %d: turn %d dealer %d", seed, g.Turn, g.Dealer)
 		}

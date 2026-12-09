@@ -219,13 +219,16 @@ CardTable {
         function sideH0(n) { const r = meldRows(n); return body + mgap + r * mh0 + (r - 1) * mgap }
         // The count: a row for the title with the two columns, then one per line; nine lines, eight at the end
         // of the game (no next first meld). Where it does not fit in the hand's place (countLow) the top row gives
-        // way, the melds move up, and they shrink as far as the count needs (two tablets on its side).
+        // way, the melds move up, and they shrink as far as the count needs (two tablets on its side). The score box
+        // goes with the top row, so there the count takes one line more: the score before this hand. Its rows are a
+        // little lower (1.3 times the text), so the melds give up only a few pixels for it (lowNeed).
         readonly property int countRows: t.over ? 9 : 10
         readonly property int countNeed: countRows * Math.round(body * 1.4) + Math.round(32 * t.u)
         readonly property bool countLow: t.counting && height - (topH + sideH0(t.theirs.length) + sideH0(t.mine.length) + 3 * gap) < countNeed
+        readonly property int lowNeed: Math.max(countNeed, (countRows + 1) * Math.ceil(body * 1.3) + Math.round(32 * t.u))
         readonly property int topY: countLow ? 0 : topH + gap
         readonly property int meldBoxes: meldRows(t.theirs.length) + meldRows(t.mine.length)
-        readonly property int mh: !countLow ? mh0 : Math.max(0, Math.min(mh0, Math.floor((height - countNeed - 2 * gap
+        readonly property int mh: !countLow ? mh0 : Math.max(0, Math.min(mh0, Math.floor((height - lowNeed - 2 * gap
             - 2 * (body + mgap) - (meldBoxes - 2) * mgap) / meldBoxes)))
         function sideH(n) { const r = meldRows(n); return body + mgap + r * mh + (r - 1) * mgap }
         readonly property int theirH: sideH(t.theirs.length)
@@ -479,7 +482,8 @@ CardTable {
         }
 
         // The count of the hand: one line per item, both sides, then the game score and, while the game goes on,
-        // the next minimum. It takes the place of the hand, or lies under the melds (table.countLow).
+        // the next minimum. It takes the place of the hand, or lies under the melds (table.countLow); there the score
+        // box is gone, so a line with the score before this hand comes first in the sum: before + this hand = game.
         Rectangle {
             visible: t.counting && !!t.vv.count
             y: table.countLow ? table.topY + table.theirH + table.gap + table.myH + table.gap : table.handTop
@@ -498,11 +502,15 @@ CardTable {
                 ["Mixed canastas, 300 each", 300 * (a.mixed || 0), 300 * (b.mixed || 0)],
                 ["Red threes: 100 each, 800 for four; minus with no meld", a.redPts || 0, b.redPts || 0],
                 ["Melded cards, their values", a.melded || 0, b.melded || 0],
-                ["Cards left in hand, taken off", -(a.left || 0), -(b.left || 0)],
+                ["Cards left in hand, taken off", -(a.left || 0), -(b.left || 0)]
+            ].concat(table.countLow ? [["Before this hand", (c.after || [0, 0])[0] - (a.total || 0), (c.after || [0, 0])[1] - (b.total || 0)]] : [], [
                 ["This hand", a.total || 0, b.total || 0],
                 ["Game score", (c.after || [0, 0])[0], (c.after || [0, 0])[1]]
-            ].concat(t.over ? [] : [["Next first meld", (c.need || [50, 50])[0], (c.need || [50, 50])[1]]])
+            ].concat(t.over ? [] : [["Next first meld", (c.need || [50, 50])[0], (c.need || [50, 50])[1]]]))
             id: tally
+            // The row (the title is row 0) of the sum's first line, "Before this hand" or "This hand": a rule above it,
+            // it and the rows under it bold.
+            readonly property int sumAt: lines.length - (t.over ? 2 : 3) + 1 - (table.countLow ? 1 : 0)
             readonly property int rowH: Math.floor((height - Math.round(32 * t.u)) / (lines.length + 1))
             readonly property int numW: Math.round(Math.min(220 * t.u, width * 0.18))
             Repeater {
@@ -510,11 +518,11 @@ CardTable {
                 Item {
                     // Row 0: how the hand ended (with the goal when the score box gave way), and the two columns.
                     readonly property var r: index === 0 ? [tally.title, "You", t.named ? t.theirName : t.theirName === "The tablet" ? "Tablet" : "They"] : tally.lines[index - 1]
-                    readonly property bool strongRow: index === 0 || index >= 7
+                    readonly property bool strongRow: index === 0 || index >= tally.sumAt
                     x: Math.round(20 * t.u); y: Math.round(12 * t.u) + index * tally.rowH
                     width: tally.width - 2 * x; height: tally.rowH
                     Rectangle {
-                        visible: index === 7; width: parent.width; height: Theme.outline; color: Theme.ink
+                        visible: index === tally.sumAt; width: parent.width; height: Theme.outline; color: Theme.ink
                     }
                     Label {
                         width: parent.width - 2 * tally.numW; height: parent.height; verticalAlignment: Text.AlignVCenter

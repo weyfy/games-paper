@@ -336,17 +336,23 @@ func (g *state) meld(p int, h []card, ms []meld) {
 	}
 }
 
-// addNote adds a part to p's line of this turn: "drew 2 cards; melded three kings; discarded an eight". A turn
-// of many melds keeps its first part (the draw or the take) and the newest; the ones between give way to "melded
-// more cards", so the line stays within maxNote.
+// addNote adds a part to p's line of this turn: "drew 2 cards; melded three kings; discarded an eight". When
+// the line would pass maxNote, the parts between the first (the draw or the take) and the new one give way to
+// "melded more cards". When even that would pass maxNote, the first part keeps only its head ("took the pile of
+// 37 cards", "drew 2 cards") and drops what it melded or laid out. A new part stays within maxMeldWords, so the
+// line stays within maxNote.
 func (g *state) addNote(p int, s string) {
 	n := g.Note[p]
 	if n != "" {
 		n += "; "
 	}
 	if len(n)+len(s) > maxNote {
+		const more = "; melded more cards; "
 		first, _, _ := strings.Cut(g.Note[p], "; ")
-		n = first + "; melded more cards; "
+		if len(first)+len(more)+len(s) > maxNote {
+			first, _, _ = strings.Cut(first, " and ")
+		}
+		n = first + more
 	}
 	g.Note[p] = n + s
 }

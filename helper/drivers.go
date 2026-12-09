@@ -634,6 +634,7 @@ func drivers() map[string]driver {
 		}}
 
 	cardDuels(d, phaseOver)
+	mysteryCards(d, phaseOver)
 	soloGames(d)
 	penDiceGames(d)
 	islesAndCup(d)

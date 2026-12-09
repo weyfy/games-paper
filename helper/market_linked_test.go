@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -56,6 +57,11 @@ type mkView struct {
 func (c mkCan) idle() bool {
 	return !c.Roll && !c.Buy && !c.Pass && len(c.Bid) == 0 && len(c.Build) == 0 && len(c.Sell) == 0 &&
 		len(c.Loan) == 0 && len(c.Repay) == 0 && !c.Offer && !c.Answer && !c.Counter && !c.Withdraw && !c.End
+}
+
+// step names the moment a view shows: the phase, who is due, the round and season, and the log.
+func (v mkView) step() string {
+	return fmt.Sprintf("%s due %d round %d season %d log %q", v.Phase, v.Due, v.RoundIn, v.Season, v.Log)
 }
 
 // refused sends an action and waits for the room's answer; it returns the note (empty: taken).
@@ -157,15 +163,24 @@ func TestTwoHelpersMarket(t *testing.T) {
 	if steps < 20 || refusedOther < 3 || !traded {
 		t.Fatalf("too little play: %d steps, %d refused, traded %v", steps, refusedOther, traded)
 	}
-	// Both screens agree on the board.
+	// Both screens agree on the board, once both show the same step: the room's tablet seat may still be playing,
+	// and a view may still be on its way to one screen.
 	var va, vb mkView
-	a.wait("calm", &va, func() bool { return !va.Link.Pending })
-	b.wait("calm", &vb, func() bool { return !vb.Link.Pending })
-	time.Sleep(50 * time.Millisecond)
-	json.Unmarshal([]byte(a.raw()), &va)
-	json.Unmarshal([]byte(b.raw()), &vb)
+	sameStep := time.Now().Add(10 * time.Second)
+	for {
+		va, vb = mkView{}, mkView{}
+		json.Unmarshal([]byte(a.raw()), &va)
+		json.Unmarshal([]byte(b.raw()), &vb)
+		if !va.Link.Pending && !vb.Link.Pending && va.step() == vb.step() {
+			break
+		}
+		if time.Now().After(sameStep) {
+			t.Fatalf("after 10 s the two screens still show different steps:\n%s\n%s", va.step(), vb.step())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 	if !reflect.DeepEqual(va.Places, vb.Places) {
-		t.Fatal("the two screens show different owners")
+		t.Fatalf("at the same step the two screens show different owners (%s)", va.step())
 	}
 	t.Logf("%d steps, %d actions of the wrong device refused, one trade between the devices", steps, refusedOther)
 }

@@ -8,7 +8,7 @@ import "views.js" as V
 // River delta's page with the rules' own views (testdata/views.js, made by TestPageView), upright and on its side,
 // colour on and off: every block lies on the screen and on no other; no band of bare paper across the screen is
 // as high as 15 % of it; a tile and a channel take a finger; a tap on a tile chooses it, a second tap on its
-// button builds; the turn line and the lines are whole.
+// button builds; the turn line and the lines are whole; every button of the choices box lies inside it.
 // Run: GAMESPAPER_QMLTEST_SHOTS=dir tools/qml-test.sh games/delta/testdata/tst_page.qml
 Item {
     id: root
@@ -134,6 +134,71 @@ Item {
             mouseClick(root, page.tcx(t), page.tcy(t))
             compare(page.selTile, -1, "a second tap on the tile lets it go")
         }
+        // Every button of the choices box lies inside its frame, for each view and each tile or channel chosen: a
+        // build too wide for the box shows the build alone, its cost on a line below.
+        function fit(side) {
+            const choices = root.find(page, o => o.pad !== undefined && o.boatOwner !== undefined, [])[0]
+            verify(!!choices, "the choices box")
+            const shown = o => { for (let k = o; k && k !== page; k = k.parent) if (!k.visible) return false; return true }
+            let checked = 0, hut = 0, costBelow = 0
+            for (const n of root.names) {
+                show(n)
+                const sel = [["", -1]]
+                for (let t = 0; t < 24; t++) sel.push(["tile", t])
+                for (let e = 0; e < page.v.edges.length; e++) sel.push(["edge", e])
+                for (const [kind, i] of sel) {
+                    page.selKind = kind; page.selI = i
+                    wait(1)
+                    const btns = root.find(choices, o => typeof o.clicked === "function" && o.strong !== undefined && shown(o), [])
+                    for (const b of btns) {
+                        const p = b.mapToItem(choices, 0, 0)
+                        verify(p.x >= choices.pad - 0.5 && p.x + b.width <= choices.width - choices.pad + 0.5,
+                            side + " " + n + " " + kind + " " + i + ": the button \"" + b.text + "\" spans " + Math.round(p.x) + " to "
+                            + Math.round(p.x + b.width) + ", the box's inside " + choices.pad + " to " + (choices.width - choices.pad))
+                        checked++
+                        if (String(b.text).startsWith("Build a hut")) hut++
+                    }
+                    for (const it of root.find(choices, o => o.fits === false && o.whole !== undefined && shown(o), [])) {
+                        const cost = root.find(it, o => o.visible && String(o.text).startsWith("It costs "), [])
+                        verify(cost.length === 1, side + " " + n + ": the build " + it.whole + " has its cost on a line below")
+                        costBelow++
+                    }
+                }
+                page.selKind = ""; page.selI = -1
+            }
+            console.log(side + ": " + checked + " buttons inside the choices box, " + hut + " hut buttons, " + costBelow + " builds with the cost below")
+            verify(hut > 0, side + ": no hut button was checked")
+        }
+        // The season wheel's hand stays clear of the season's word it points at: the word's ink (drawn with the word
+        // and without it) lies at least 2 px from the hand's stroke.
+        function wheelHand(side) {
+            const wheel = root.find(page, o => o.look !== undefined && o.d !== undefined && o.season !== undefined, [])[0]
+            verify(!!wheel, "the season wheel")
+            for (const n of ["start", "summer", "autumn", "winter"]) {
+                show(n); wait(300)
+                const q = wheel.season, d = wheel.d, word = page.seasonShort[q]
+                const lab = root.find(wheel, o => o.text === word, [])[0]
+                verify(!!lab, "the word " + word)
+                lab.visible = false; wait(100)
+                const bare = grabImage(root)
+                lab.visible = true; wait(100)
+                const im = grabImage(root)
+                const o = wheel.mapToItem(root, 0, 0), cx = o.x + d / 2, cy = o.y + d / 2, r = d / 2 - 3
+                const am = -Math.PI / 2 + (q + 0.5) * Math.PI / 2, len = r * wheel.hand, lw = Math.max(4, d * 0.04)
+                const ux = Math.cos(am), uy = Math.sin(am)
+                const dark = (img, x, y) => { const c = img.pixel(x, y); return (c.r + c.g + c.b) / 3 < 0.5 }
+                const p = lab.mapToItem(root, 0, 0)
+                let gap = 1e9
+                for (let y = Math.floor(p.y) - 2; y <= p.y + lab.height + 2; y++)
+                    for (let x = Math.floor(p.x) - 2; x <= p.x + lab.width + 2; x++) {
+                        if (!dark(im, x, y) || dark(bare, x, y)) continue // not the word's own ink
+                        const t = Math.max(0, Math.min(len, (x + 0.5 - cx) * ux + (y + 0.5 - cy) * uy))
+                        gap = Math.min(gap, Math.hypot(x + 0.5 - cx - t * ux, y + 0.5 - cy - t * uy) - lw / 2)
+                    }
+                console.log(side + " " + n + ": the hand is " + gap.toFixed(1) + " px from the word " + word)
+                verify(gap >= 2, side + " " + n + ": the hand touches the word " + word + " (" + gap.toFixed(1) + " px)")
+            }
+        }
         function shoot(side) {
             for (const colour of [true, false]) {
                 Prefs.colour = colour
@@ -206,7 +271,7 @@ Item {
             }
             Prefs.colour = true
         }
-        function each(side) { layout(side); taps(side); texts(side); build(side); warnMark(side); shoot(side) }
+        function each(side) { layout(side); taps(side); texts(side); build(side); fit(side); wheelHand(side); warnMark(side); shoot(side) }
 
         function test_upright() {
             fake.landscape = false; root.width = 1620; root.height = 2160; wait(50)

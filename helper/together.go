@@ -10,6 +10,7 @@ import (
 
 	"gamespaper/games/dicecore"
 	"gamespaper/games/doppelkopf"
+	"gamespaper/games/mystery"
 	"gamespaper/games/skat"
 	"gamespaper/kit"
 	"gamespaper/kit/table"
@@ -414,6 +415,8 @@ func (s *server) askNotice(id int) string {
 			return doppelkopf.HomeRules(a.Opts)
 		case "skat":
 			return skat.HomeRules(a.Opts)
+		case "mystery":
+			return mystery.HomeRules(a.Opts)
 		}
 	}
 	return ""

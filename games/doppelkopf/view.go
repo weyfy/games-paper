@@ -29,6 +29,7 @@ type view struct {
 	CanWed   bool               `json:"canWed"`
 	CanPoor  bool               `json:"canPoor"`
 	Duty     bool               `json:"duty"`     // my compulsory solo is still to play (with the compulsory solos)
+	Forced   bool               `json:"forced"`   // the list ends: this deal is a compulsory solo the asked seat must name (public)
 	Give     bool               `json:"give"`     // my turn to lay down or give back three cards
 	Offer    bool               `json:"offer"`    // my turn to take the poor player's three cards, or pass
 	Gave     int                `json:"gave"`     // poverty: the trumps among the cards laid down, for the poor player
@@ -118,6 +119,7 @@ func (g *state) ViewFor(seat int) any {
 	if g.Set.Duty {
 		v.Duty = !g.Done[me]
 	}
+	v.Forced = g.Forced && g.Step == stepName
 	if turn == me {
 		switch g.Step {
 		case stepHealth:
@@ -294,6 +296,9 @@ func (g *state) status(seat int, v view) string {
 				return "Several reservations: poverty?"
 			}
 		}
+		if g.Qs[g.Asked].Ask == askForced {
+			return whoT + " must name a compulsory solo: the list ends."
+		}
 		return whoT + g.verb(turn, me, " has", " have") + " a reservation."
 	case stepPoor:
 		if turn == me {
@@ -401,7 +406,8 @@ func CheckView(b json.RawMessage) error {
 		names[v.GameName] && v.Gave >= 0 && v.Gave <= 3 && v.SayLevel >= 0 && v.SayLevel <= 5 &&
 		v.Ann[0] >= 0 && v.Ann[0] <= 5 && v.Ann[1] >= 0 && v.Ann[1] <= 5 &&
 		v.Lead >= 0 && v.Lead < places && v.LastWin >= -1 && v.LastWin < places &&
-		v.TrickNo >= 0 && v.TrickNo <= tableSize && v.Tricks == v.Set.handSize() && len(v.List) <= v.Deals
+		v.TrickNo >= 0 && v.TrickNo <= tableSize && v.Tricks == v.Set.handSize() && len(v.List) <= v.Deals &&
+		(!v.Forced || v.Step == stepName && v.Set.Duty)
 	if !ok {
 		return errors.New("bad view")
 	}

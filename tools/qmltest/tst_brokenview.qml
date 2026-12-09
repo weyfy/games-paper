@@ -4,7 +4,7 @@ import "../../shell"
 
 // The link card after the room sent a view this tablet can not draw (link/remote.go, brokenView): the whole
 // sentence shows, on the card and on the page, upright and on its side. The text here is the constant's; when the
-// constant changes, change it here too (link/hostile_test.go checks the Go side).
+// constant changes, change it here too: link/brokentext_test.go fails until this copy matches it.
 // With GAMESPAPER_QMLTEST_SHOTS set (tools/qml-test.sh), each card is saved as a picture.
 Item {
     id: root

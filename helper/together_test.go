@@ -14,6 +14,7 @@ import (
 
 	"gamespaper/games/dicecore"
 	"gamespaper/games/doppelkopf"
+	"gamespaper/games/mystery"
 	"gamespaper/games/pig"
 	"gamespaper/games/seabattle"
 	"gamespaper/games/skat"
@@ -758,7 +759,7 @@ func unwrap(t *testing.T, b []byte) []byte {
 // The invite says "real dice" before the yes, and a card game's home rules: the asking tablet's options come
 // through the room as they are.
 func TestTogetherInviteSaysRealDice(t *testing.T) {
-	defs := []kit.Def{pig.Def(), doppelkopf.Def(), skat.Def()}
+	defs := []kit.Def{pig.Def(), doppelkopf.Def(), skat.Def(), mystery.Def()}
 	r := room.New(room.Config{Hold: 3 * time.Second, Games: defs})
 	ln, err := room.Listen("127.0.0.1:0")
 	if err != nil {
@@ -815,6 +816,8 @@ func TestTogetherInviteSaysRealDice(t *testing.T) {
 		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true,"kontra":true,"ramsch":false,"bock":true}`,
 			"Rules on: Kontra and Re · Bock"},
 		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true}`, ""},
+		{"mystery", `{"mode":"linked","level":1,"places":3,"fill":true}`, "Rules: 3 seats · tablet seats at Gentle · sheet fills itself"},
+		{"mystery", `{"mode":"linked","level":3,"places":4,"fill":false}`, "Rules: 4 seats · tablet seats at Strong · sheet by hand"},
 	} {
 		if n := notice(c.game, c.opts); n != c.want {
 			t.Fatalf("%s %s: notice %q, want %q", c.game, c.opts, n, c.want)

@@ -98,6 +98,11 @@ if [ "${1:-}" = pc ]; then arch=amd64 out=dist/pc/gamespaper; fi
 docker image inspect gamespaper-tools >/dev/null 2>&1 || nice -n 19 docker build -q -t gamespaper-tools tools >/dev/null
 rm -rf "$out" && mkdir -p "$out/backend"
 cp icon.png manifest.json "$out/"
+# The licence texts go with the app, into the zip and onto the tablet (THIRD-PARTY.md, "In the release zip").
+mkdir "$out/licenses"
+cp LICENSE THIRD-PARTY.md games/wordlists/LICENSE-* shell/fonts/Inter-OFL.txt shell/fonts/SourceSerif4-OFL.txt "$out/licenses/"
+cp games/chess/blunder/LICENSE "$out/licenses/LICENSE-blunder"
+cp games/chess/pieces/LICENSE.md "$out/licenses/LICENSE-chess-pieces.md"
 nice -n 19 docker run --rm --network none --memory=3g --memory-swap=3g -e LANG=C.UTF-8 -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src gamespaper-tools \
   rcc --binary -o "/src/$out/resources.rcc" application.qrc
 go_run -e GOOS=linux -e GOARCH="$arch" "$GO_IMAGE" go build -trimpath -buildvcs=false -ldflags "-s -w" -o "/src/$out/backend/entry" ./helper

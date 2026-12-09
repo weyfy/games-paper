@@ -382,7 +382,8 @@ func meldWords(before, after []meld) string {
 }
 
 // The line of the last move: a view carries at most cards.MaxText bytes of it. One action's words stay under
-// maxMeldWords; a turn's line under maxNote, else the middle of the turn gives way (addNote).
+// maxMeldWords; a turn's line within maxNote, else the middle of the turn and, if need be, the end of its first
+// part give way (addNote).
 const (
 	maxMeldWords = 100
 	maxNote      = 270

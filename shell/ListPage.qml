@@ -21,7 +21,7 @@ Item {
         pipes: "puzzle", galaxies: "puzzle", dominosa: "puzzle", tents: "puzzle",
         eights: "cards", sixtysix: "cards", rummy: "cards", gofish: "cards", war: "cards", torchdeck: "cards",
         oldmaid: "cards", cribbage: "cards", spite: "cards", hearts: "cards", skat: "cards", doppelkopf: "cards",
-        canasta: "cards",
+        canasta: "cards", mystery: "cards",
         market: "dice", poker: "cards",
         spider: "cards", freecells: "cards", golf: "cards", pyramid: "cards", yukon: "cards", clock: "cards",
         tenthousand: "dice", pig: "dice", hundred: "dice", ship: "dice", shutbox: "dice",

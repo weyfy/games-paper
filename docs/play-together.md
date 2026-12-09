@@ -229,7 +229,9 @@ The invitation card (S5):
   (72) and the notices (100).
 - It shows no countdown: a countdown would redraw the e-ink screen every second.
 - A game with real dice says so before the yes: "Real dice: each player types their own throw. The tablets
-  cannot check it." (the text of `dicecore.RealTwo`, `TestTogetherInviteSaysRealDice`).
+  cannot check it." (the text of `dicecore.RealTwo`, `TestTogetherInviteSaysTheOptions`).
+- Doppelkopf and Skat name the home rules picked; Crossword tiles names its language and length, for example
+  "English words, short game." (`crosstiles.AskLine`).
 
 Expiry (S4):
 

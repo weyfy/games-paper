@@ -3,6 +3,7 @@ package oldmaid
 import (
 	"context"
 	"encoding/json"
+	"math/rand/v2"
 	"strings"
 	"testing"
 
@@ -109,16 +110,64 @@ func TestDeal(t *testing.T) {
 			t.Fatalf("seed %d: %d queens in the hands, want an odd number", seed, queens)
 		}
 		// The dealer starts as seat 1: seat 0 draws first, and the next deal turns it round.
-		// A linked game deals from the secure source, so a seed fixes nothing here. About one deal in a few
-		// thousand leaves only the old maid: that deal is over at once and the dealer has turned round already.
-		if g.Over {
-			if len(g.Hands[0])+len(g.Hands[1]) != 1 || g.Turn != 0 || g.Dealer != 0 || g.Winner < 0 {
-				t.Fatalf("seed %d: a deal over at once: hands %v turn %d dealer %d winner %d", seed, g.Hands, g.Turn, g.Dealer, g.Winner)
+		// A linked game deals from the secure source, so a seed fixes nothing here. A deal that leaves only the
+		// old maid is shuffled again (TestRedeal), so no deal is over at once.
+		if g.Over || g.Turn != 0 || g.Dealer != 1 {
+			t.Fatalf("seed %d: turn %d dealer %d", seed, g.Turn, g.Dealer)
+		}
+	}
+}
+
+// stacked is a deck that pairs out at the deal: the first hand gets two queens and two cards of every other rank,
+// the dealer the third queen and the other two of every rank. Only the old maid is left.
+func stacked() []cards.Card {
+	var a, b []cards.Card
+	for _, c := range deck() {
+		switch {
+		case c.Rank() == cards.Queen && c.Suit() == cards.Diamonds:
+			b = append(b, c)
+		case c.Suit() == cards.Spades || c.Suit() == cards.Hearts:
+			a = append(a, c)
+		default:
+			b = append(b, c)
+		}
+	}
+	var d []cards.Card
+	for i := range a {
+		d = append(d, a[i])
+		if i < len(b) {
+			d = append(d, b[i])
+		}
+	}
+	return d
+}
+
+// TestRedeal: a deal that leaves only the old maid is shuffled again, so that somebody draws a card. When every
+// try pairs out, the deal stands and is over at once, with the dealer turned round.
+func TestRedeal(t *testing.T) {
+	defer func() { shuffle = cards.Shuffle }()
+	for _, bad := range []int{1, 3, redeals - 1, redeals} {
+		n := 0
+		shuffle = func(d []cards.Card, rnd *rand.Rand) {
+			if n++; n <= bad {
+				copy(d, stacked())
+				return
+			}
+			cards.Shuffle(d, rnd)
+		}
+		g := mk(t, `{"mode":"tablet","level":1}`, 5)
+		if err := cards.Check(deck(), true, g.Hands[0], g.Hands[1], g.Pairs[0], g.Pairs[1]); err != nil {
+			t.Fatalf("%d stacked decks: %v", bad, err)
+		}
+		left := len(g.Hands[0]) + len(g.Hands[1])
+		if bad < redeals {
+			if n != bad+1 || g.Over || left < 3 || g.Turn != 0 || g.Dealer != 1 || g.Wins != [2]int{} {
+				t.Fatalf("%d stacked decks: %d shuffles, over %v, %d cards left, turn %d dealer %d wins %v", bad, n, g.Over, left, g.Turn, g.Dealer, g.Wins)
 			}
 			continue
 		}
-		if g.Turn != 0 || g.Dealer != 1 {
-			t.Fatalf("seed %d: turn %d dealer %d", seed, g.Turn, g.Dealer)
+		if n != redeals || !g.Over || left != 1 || g.Winner != 0 || g.Dealer != 0 {
+			t.Fatalf("%d stacked decks: %d shuffles, over %v, %d cards left, winner %d dealer %d", bad, n, g.Over, left, g.Winner, g.Dealer)
 		}
 	}
 }

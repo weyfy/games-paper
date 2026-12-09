@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"gamespaper/games/crosstiles"
 	"gamespaper/games/dicecore"
 	"gamespaper/games/doppelkopf"
 	"gamespaper/games/mystery"
@@ -393,8 +394,8 @@ func (s *server) sendLobby() {
 }
 
 // askNotice: the question's options come from the asking tablet through the room; a dice game with real dice
-// says so, and a card game with home rules names the ones picked. The room carries the options as they are
-// (room/lobby.go): no room change.
+// says so, a card game with home rules names the ones picked, and Crossword tiles names its language and length.
+// The room carries the options as they are (room/lobby.go): no room change.
 func (s *server) askNotice(id int) string {
 	l := s.hall.Lobby()
 	if l == nil {
@@ -417,6 +418,8 @@ func (s *server) askNotice(id int) string {
 			return skat.HomeRules(a.Opts)
 		case "mystery":
 			return mystery.HomeRules(a.Opts)
+		case "crosstiles":
+			return crosstiles.AskLine(a.Opts)
 		}
 	}
 	return ""

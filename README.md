@@ -1,7 +1,7 @@
 # reGames: games for the reMarkable Paper Pro
 
-Seventy-six small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 46 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-seven small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 47 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -18,7 +18,21 @@ reGames is an app for [AppLoad](https://github.com/asivery/rm-appload); on the t
 The parts by other people are named in [THIRD-PARTY.md](THIRD-PARTY.md). A person set the goals, chose what to
 build and tried the games on their own tablets.
 
-Version: 0.7.8 (the file `VERSION`).
+Version: 0.7.9 (the file `VERSION`).
+
+## New in 0.7.9
+- **Crossword tiles.** A word game of this app's own design for two: lay letter tiles on a 13 by 13 board so
+  that every row and column reads a word, in German or English, as a whole game or a short one. The word list
+  decides at once; a word it does not hold costs nothing. A line shows the words and points before a move counts.
+  Laying many tiles at once and making several words in one move bring more points. Against the tablet (Gentle,
+  Fair, Strong; Gentle and Fair lay only everyday words), at one tablet, or on two tablets, where each sees only
+  their own tiles. You lay first (at one tablet: the first name); after Again the other player begins. The end
+  card says why the game ended.
+- **Old maid.** A deal in which every card but the old maid pairs at once ended the game before the first draw.
+  Such a deal is now shuffled again.
+- **Updating to 0.7.9.** Saved games load. Crossword tiles against the tablet or at one tablet needs only the
+  tablet. On two tablets it needs a game room of 0.7.9: an older room says "This room does not have that game."
+  The other games play with the room they have. The app grows by about 1.6 MB for the two word lists.
 
 ## New in 0.7.8
 - **Mystery cards.** Who hid the lighthouse key on a small coast ship, where, and in what? Ask a seat how many
@@ -379,6 +393,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Hidden word | Find the word the tablet hides. Four to six letters. |
 | Letters | Find a long word letter by letter. German or English. |
 | Letters for two | Set a word, find theirs; the roles swap each round. On two tablets, or against the tablet at three levels. |
+| Crossword tiles | Lay letter tiles so that rows and columns read words; German or English, whole or short game. Against the tablet at three levels, a friend across the table, or a second tablet. |
 | Draw and guess | One player draws a word with the pen, the other guesses it. Against the tablet or a second tablet. |
 | Categories | One letter, five categories: handwrite a word for each, then mark the answers. Against the tablet or a second tablet. |
 | Folded drawing | Draw a head, a body and legs on two tablets; of the part before you see only the join marks. Both whole figures show at the end. |
@@ -565,7 +580,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 46 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 47 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -630,6 +645,10 @@ A browser in the same network opens `http://192.0.2.10:8116/` and types the code
   <img src="docs/screenshots/letterstwo.png" width="32%" alt="Letters for two, the finder's view: found letters on green lines, missed keys struck through">
   <img src="docs/screenshots/letterstwo-setter.png" width="32%" alt="The setter's view of the same round: the whole word, letters still hidden in red">
   <img src="docs/screenshots/letterstwo-end.png" width="32%" alt="The end card of a linked match: a tick in a green circle and You win">
+</p>
+<p>
+  <img src="docs/screenshots/crosstiles-check.png" width="32%" alt="Crossword tiles: white tiles with their points in a black tab; the tiles put this turn in heavy frames, and the Check line with the words and points before Lay">
+  <img src="docs/screenshots/crosstiles-linked-ben.png" width="32%" alt="Crossword tiles on two tablets: Ben's own tiles and his Check line">
 </p>
 <p>
   <img src="docs/screenshots/codebreaker.png" width="32%" alt="Code breaker against the tablet: rows of four pegs, each with an In place and an Elsewhere count">
@@ -750,7 +769,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 77 games ok` (76 games and the pen test).
+   The last line says `all 78 games ok` (77 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:
@@ -787,7 +806,7 @@ rm -rf /home/root/.local/share/gamespaper /home/root/.config/gamespaper
 Each game is one folder under `games/` and one line in `games.list`.
 
 - **Remove a game:** delete its line in `games.list` and its folder `games/<id>/`, then run `./build.sh`.
-  The folder `games/wordlists/` serves Hidden word, Letters, Letters for two and Word steps; remove it only after all four.
+  The folder `games/wordlists/` serves Hidden word, Letters, Letters for two, Word steps and Crossword tiles; remove it only after all five.
 - **Add a game:** write a folder `games/<id>/` with `<id>.go` (the logic), `Page.qml` (the screen),
   `rules.md` (the rules for the player) and `<id>_test.go`, then add `<id>` as a line in `games.list`. [docs/development.md](docs/development.md#add-a-game)
   says what each file holds.
@@ -840,7 +859,9 @@ The release zip carries all licence texts in `gamespaper/licenses/`.
 - Chess engine: [Blunder](https://github.com/algerbrex/blunder) by Christian Dean, MIT.
 - Chess pieces: "cburnett" by Colin M.L. Burnett, GPL-2.0-or-later, as kept by
   [lichess](https://github.com/lichess-org/lila).
-- Word lists: [Scribble.rs](https://github.com/scribble-rs/scribble.rs), BSD-3-Clause.
+- Word lists: [Scribble.rs](https://github.com/scribble-rs/scribble.rs), BSD-3-Clause;
+  [german-wordlist](https://github.com/enz/german-wordlist), CC0 1.0; SCOWL (via Debian `wamerican-large` and
+  `wamerican`), SCOWL licence. `games/wordlists/README.md` says what each list holds.
 - Fonts: [Inter](https://github.com/rsms/inter) and [Source Serif 4](https://github.com/adobe-fonts/source-serif),
   SIL Open Font License 1.1.
 - AppLoad (GPL-3.0) is built only inside the test image for the emulator. It is never shipped.

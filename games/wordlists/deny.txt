@@ -1,5 +1,8 @@
 # Words no word game may give as the answer: rude or dark. One per line, lowercase; "de:" or "en:" first.
-# tools/filter-words.sh drops them from de.txt and en.txt, and wordlists_test.go checks that none is left.
+# tools/filter-words.sh drops them from every list, and wordlists_test.go checks that none is left.
+# A line "de:rot13:word" holds a word this folder does not spell out, each letter turned by 13 places: a product
+# name is no word of a word game (the name of a word game, and in English its forms; in English one more
+# product name, 2026-12-09).
 en:bitch
 en:crack
 en:heroin
@@ -12,3 +15,12 @@ de:pistole
 de:schwanz
 de:selbstmord
 de:waffe
+en:rot13:fpenooyr
+en:rot13:fpenooyrq
+en:rot13:fpenooyre
+en:rot13:fpenooyref
+en:rot13:fpenooyrf
+en:rot13:fpenooyvat
+en:rot13:cncreyrff
+de:rot13:fpenooyr
+de:rot13:fpenooyrf

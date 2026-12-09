@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<!-- Crossword tiles: two words of white tiles crossing on a lettered tile with its ink points tab, a lilac and a mint bonus square of the board beside them. -->
+<rect x="10" y="10" width="20" height="20" rx="4" fill="#b782cd" stroke="none"/>
+<rect x="66" y="66" width="20" height="20" rx="4" fill="#a1d87d" stroke="none"/>
+<g fill="#fff">
+<rect x="38" y="10" width="20" height="20" rx="4"/>
+<rect x="10" y="38" width="20" height="20" rx="4"/>
+<rect x="66" y="38" width="20" height="20" rx="4"/>
+<rect x="38" y="66" width="20" height="20" rx="4"/>
+<rect x="34" y="34" width="28" height="28" rx="6"/>
+</g>
+<rect x="38" y="38" width="7" height="7" rx="2" fill="#000" stroke="none"/>
+<path stroke-width="5" d="M45 57L51 44L57 57M47.5 52.5H54.5"/>
+</svg>

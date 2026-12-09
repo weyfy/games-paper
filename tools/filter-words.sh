@@ -1,10 +1,11 @@
 #!/bin/bash
-# Makes the eight word lists of games/wordlists/ from their sources, so that one run gives the files in the
+# Makes the ten word lists of games/wordlists/ from their sources, so that one run gives the files in the
 # repository byte for byte: the answers de.txt and en.txt, and the check lists of five letters check-de.txt and
 # check-en.txt, of four letters check-de-four.txt and check-en-four.txt, of six letters check-de-six.txt and
-# check-en-six.txt (games/wordlists/README.md). Runs at development time, never on the tablet.
+# check-en-six.txt, and the lists of Crossword tiles tiles-de.txt and tiles-en.txt (games/wordlists/README.md).
+# Runs at development time, never on the tablet.
 #
-#   tools/filter-words.sh SOURCES           writes the eight lists
+#   tools/filter-words.sh SOURCES           writes the ten lists
 #   tools/filter-words.sh --check SOURCES   writes nothing; says per list whether a run gives the same bytes
 #
 # It downloads nothing. SOURCES is a folder that holds these files (README.md says where each comes from):
@@ -27,6 +28,13 @@
 #   Check lists (check-de.txt, check-en.txt: five letters, 2026-12-07; -four and -six: 2026-12-08)
 #     German: german-wordlist, every word fully lowered; words of exactly n letters of a to z, ä, ö, ü, ß.
 #     English: american-english-large, lines of exactly n letters a to z (this drops names and signs).
+#     Both sorted, doubles dropped, deny.txt's words dropped.
+#   Crossword tiles (tiles-de.txt, tiles-en.txt: 2026-12-09)
+#     German: german-wordlist, every word fully lowered, ß written ss; words of 2 to 13 letters of a to z, ä, ö, ü.
+#     English: american-english-large, lines of 2 to 13 letters a to z. A word of two or three letters stays only
+#     if american-english holds it too and short-en.txt (written by hand) holds it. Of four letters or more, roman
+#     numerals go (letters i, v, x, l, c, d, m only), but for a few words named below, and the abbreviations of
+#     abbrev-en.txt (written by hand) go (2026-12-09, second cut).
 #     Both sorted, doubles dropped, deny.txt's words dropped.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -79,8 +87,16 @@ keep_in() {
     }
     while (my $l = <STDIN>) { chomp $l; print "$l\n" if $d{$mode eq "any" ? lc $l : $l} }' "$1" "$2"
 }
-# deny LANG: drops the words deny.txt names for LANG.
-deny() { grep -vxF -f <(grep "^$1:" deny.txt | cut -d: -f2) || true; }
+# deny LANG: drops the words deny.txt names for LANG. A line "LANG:rot13:word" holds its word turned by 13 letters.
+deny_words() {
+  grep "^$1:" deny.txt | cut -d: -f2- | while IFS= read -r w; do
+    case $w in
+      rot13:*) printf '%s\n' "${w#rot13:}" | tr 'a-z' 'n-za-m' ;;
+      *) printf '%s\n' "$w" ;;
+    esac
+  done
+}
+deny() { grep -vxF -f <(deny_words "$1") || true; }
 
 grep -xE '[a-zäöüß]+' "$src/scribble-de" | sort -u | keep_in ascii "$src/ngerman" | deny de \
   | keep_in any "$src/german-wordlist" > "$out/de.txt"
@@ -95,9 +111,46 @@ check "" 5
 check -four 4
 check -six 6
 
-for f in de.txt en.txt check-de.txt check-en.txt check-de-four.txt check-en-four.txt check-de-six.txt check-en-six.txt; do
+# The lists of Crossword tiles. German has no ß on a tile: ß is written ss (as in capitals), so "straße" is "strasse".
+# Each tiles list starts with a header of "#" lines: it is a changed cut of its source, and what was cut (the SCOWL
+# notice asks a changed copy to say so). wordlists.TileList leaves the header out.
+cat > "$out/tiles-de.txt" <<'HEAD'
+# Crossword tiles, German. A changed cut of german-wordlist (CC0 1.0, LICENSE-german-wordlist), not the original
+# list: every word lowered, ß written ss; kept only words of 2 to 13 letters of a to z, ä, ö, ü; sorted, doubles
+# dropped; the words of deny.txt dropped. Made by tools/filter-words.sh; README.md says how and when.
+HEAD
+perl -CSD -Mutf8 -ne 'chomp; $_ = lc; s/ß/ss/g; print "$_\n" if /^[a-zäöü]{2,13}$/' < "$src/german-wordlist" \
+  | sort -u | deny de >> "$out/tiles-de.txt"
+cat > "$out/tiles-en.txt" <<'HEAD'
+# Crossword tiles, English. A changed cut of SCOWL (american-english-large, with american-english for the words of
+# two and three letters; the SCOWL licence and its notices are in LICENSE-scowl), not the original list: kept only
+# lines of 2 to 13 lowercase letters a to z; a word of two or three letters only if both lists and short-en.txt
+# hold it; roman numerals of four letters or more and the abbreviations of abbrev-en.txt dropped; sorted, doubles
+# dropped; the words of deny.txt dropped. Made by tools/filter-words.sh; README.md says how and when.
+HEAD
+# English, words of four letters or more: roman numerals go (every word of the letters i, v, x, l, c, d, m only),
+# except the words below, each held by american-english (checked: the run stops if one is not); and the
+# abbreviations of abbrev-en.txt go.
+roman_words="civic civil dill livid mild mill mimic vivid"
+grep -xE '[a-z]{2,13}' "$src/american-english-large" | sort -u \
+  | perl -e '
+    my %small; my %hand; my %abbr; my %roman = map { $_ => 1 } split / /, $ARGV[3];
+    open(my $f, "<", $ARGV[0]) or die "$ARGV[0]: $!\n"; while (<$f>) { chomp; $small{$_} = 1 }
+    open($f, "<", $ARGV[1]) or die "$ARGV[1]: $!\n"; while (<$f>) { chomp; $hand{$_} = 1 unless /^#/ }
+    open($f, "<", $ARGV[2]) or die "$ARGV[2]: $!\n"; while (<$f>) { chomp; $abbr{$_} = 1 unless /^#/ }
+    for (keys %roman) { $small{$_} or die "roman_words: $_ is not in american-english\n" }
+    while (my $w = <STDIN>) {
+      chomp $w;
+      next if length($w) <= 3 && !($small{$w} && $hand{$w});
+      next if length($w) >= 4 && $w =~ /^[ivxlcdm]+$/ && !$roman{$w};
+      next if $abbr{$w};
+      print "$w\n";
+    }' "$src/american-english" short-en.txt abbrev-en.txt "$roman_words" | deny en >> "$out/tiles-en.txt"
+
+for f in de.txt en.txt check-de.txt check-en.txt check-de-four.txt check-en-four.txt check-de-six.txt check-en-six.txt \
+  tiles-de.txt tiles-en.txt; do
   if cmp -s "$out/$f" "$f"; then same="same bytes"; else same="DIFFERENT"; fi
-  if [ -f "$f" ]; then was=$(wc -l < "$f"); else was="no file"; fi
-  echo "$f: $was -> $(wc -l < "$out/$f") words, $same"
+  if [ -f "$f" ]; then was=$(grep -vc "^#" "$f"); else was="no file"; fi
+  echo "$f: $was -> $(grep -vc "^#" "$out/$f") words, $same"
   $check || cp "$out/$f" "$f"
 done

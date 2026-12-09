@@ -25,7 +25,7 @@ Item {
         market: "dice", poker: "cards",
         spider: "cards", freecells: "cards", golf: "cards", pyramid: "cards", yukon: "cards", clock: "cards",
         tenthousand: "dice", pig: "dice", hundred: "dice", ship: "dice", shutbox: "dice",
-        words: "words", letters: "words", letterstwo: "words", drawguess: "words", categories: "words",
+        words: "words", letters: "words", letterstwo: "words", crosstiles: "words", drawguess: "words", categories: "words",
         wordsteps: "words", folded: "words", dicesheets: "dice", racetrack: "board",
         conquest: "board", delta: "board", raid: "board", dicecup: "dice",
         pentest: "tool" })

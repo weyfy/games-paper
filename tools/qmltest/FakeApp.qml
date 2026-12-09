@@ -22,12 +22,13 @@ QtObject {
     property var games: [{ id: gameId, title: gameId }]
     property var acts: []       // each act the page sent
     property int news: 0        // new games asked for
+    property var lastNew: null  // the options of the last new game asked for
     function titleOf(id) { return id }
     function waysOf(g) { return ["tablet", "tablets"] }
     function partnersFor(g) { return [] }
     function act(m) { acts = acts.concat([JSON.stringify(m)]) }
     function notice(t, ok) { noticeText = t }
-    function newGame(m) { news++ }
+    function newGame(m) { news++; lastNew = m }
     function play(a, b, c) { }
     function ended(m) { }
     function lobby(m) { }

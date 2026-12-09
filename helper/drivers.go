@@ -640,6 +640,7 @@ func drivers() map[string]driver {
 	islesAndCup(d)
 	riverDelta(d)
 	raidDriver(d)
+	crossTiles(d)
 	puzzleShelf(d)
 	return d
 }

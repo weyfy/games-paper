@@ -24,6 +24,7 @@ var games = [
     {"id":"pairs","title":"Pairs","blurb":"Turn two cards; a pair is yours. 2 to 4 players.","saved":true,"ways":[]},
     {"id":"seabattle","title":"Sea battle","blurb":"Find the hidden fleet. Against the tablet, two tablets or a browser.","saved":true,"ways":["tablet","tablets"]},
     {"id":"letterstwo","title":"Letters for two","blurb":"Set a word, find theirs. On two tablets, or against the tablet.","saved":true,"ways":["tablet","tablets"]},
+    {"id":"crosstiles","title":"Crossword tiles","blurb":"Lay words from your hidden rack on a board of 13 by 13, in German or English.","saved":true,"ways":["tablet","two","tablets"]},
     {"id":"codebreaker","title":"Code breaker","blurb":"Find the hidden code of four pegs. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"dominoes","title":"Dominoes","blurb":"Match the open ends. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"liarsdice","title":"Liar's dice","blurb":"Bid on hidden dice, or call a lie. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},

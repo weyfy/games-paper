@@ -561,7 +561,7 @@ var nextLevelGames = map[string]bool{
 	"categories": true, "dominoes": true, "liarsdice": true, "letterstwo": true, "sudokurace": true,
 	"codebreaker": true, "seabattle": true, "goban": true,
 	"foxgeese": true, "konane": true, "honeycomb": true,
-	"conquest": true, "delta": true, "words": true, "raid": true,
+	"conquest": true, "delta": true, "words": true, "raid": true, "crosstiles": true,
 }
 
 // bestRule: what "best" means for a game played alone, where it has a plain meaning.

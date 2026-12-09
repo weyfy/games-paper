@@ -66,6 +66,11 @@ type options struct {
 	cards.Options
 }
 
+// redeals is how often one deal is shuffled at most; shuffle is a variable so that a test can stack the deck.
+const redeals = 8
+
+var shuffle = cards.Shuffle
+
 func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 	o := options{cards.Options{Mode: cards.Tablet, Level: 1}}
 	if err := kit.Decode(raw, &o); err != nil {
@@ -82,21 +87,29 @@ func newGame(raw json.RawMessage, rnd *rand.Rand) (kit.Game, error) {
 
 // deal: the cards go out one by one, the first to the player after the dealer; each lays down its pairs.
 // That player draws first, from the dealer.
+//
+// About one shuffle in a few thousand leaves only the old maid after the pairs: nobody would draw a card. Such a
+// deal is shuffled again. After redeals tries the deal stands as it is, and settle ends it.
 func (g *state) deal() {
 	d := deck()
-	cards.Shuffle(d, g.rnd)
-	g.Hands = [2][]cards.Card{{}, {}}
-	g.Pairs = [2][]cards.Card{{}, {}}
 	first := 1 - g.Dealer
-	for i, c := range d {
-		s := first
-		if i%2 == 1 {
-			s = g.Dealer
+	for range redeals {
+		shuffle(d, g.rnd)
+		g.Hands = [2][]cards.Card{{}, {}}
+		g.Pairs = [2][]cards.Card{{}, {}}
+		for i, c := range d {
+			s := first
+			if i%2 == 1 {
+				s = g.Dealer
+			}
+			g.Hands[s] = append(g.Hands[s], c)
 		}
-		g.Hands[s] = append(g.Hands[s], c)
-	}
-	for s := range 2 {
-		g.lay(s)
+		for s := range 2 {
+			g.lay(s)
+		}
+		if len(g.Hands[0])+len(g.Hands[1]) > 1 {
+			break
+		}
 	}
 	g.Turn, g.Over, g.Winner, g.Moves = first, false, -1, 0
 	g.Last = draw{Seat: -1, At: -1, Card: 0}

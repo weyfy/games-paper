@@ -819,6 +819,8 @@ func (a *actor) soloVariants(def kit.Def) []string {
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"role":"break"}`, l) })
 	case "letterstwo":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","lang":"en","level":%d,"rounds":2}`, l) })
+	case "crosstiles":
+		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","lang":"en","short":true,"level":%d}`, l) })
 	case "categories":
 		return lv(func(l int) string { return fmt.Sprintf(`{"mode":"tablet","level":%d,"rounds":1}`, l) })
 	case "sudokurace":
@@ -1017,6 +1019,8 @@ func roomOpts(id string) json.RawMessage {
 		o["rounds"] = 2
 	case "letterstwo":
 		o["lang"], o["rounds"] = "en", 2
+	case "crosstiles":
+		o["lang"], o["short"] = "en", true
 	case "draughts":
 		o["rules"] = "german"
 	case "drawguess":

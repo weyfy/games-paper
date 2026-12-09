@@ -272,6 +272,17 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, []string{`"goods":null`}
 		}}
+	// Crossword tiles (pack G6c): field by field. A seat's view holds its own rack, its own tiles put and their
+	// Check line, the counts of the other rack and of the bag, and what both see (the board, the scores, the last
+	// moves, the rule tables). Every field is compared with the save; a field the list does not know fails too.
+	cs["crosstiles"] = hiddenCase{opts: []string{`{"mode":"linked","level":1,"lang":"en","short":true}`, `{"mode":"linked","level":1,"lang":"de"}`},
+		cands: d["crosstiles"].cands, steps: 1500,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			return crossTilesFields(save, v, seat), nil
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {
@@ -608,4 +619,46 @@ func playHidden(t *testing.T, def kit.Def, c hiddenCase, opts string, seed uint6
 		}
 	}
 	return checked, ends
+}
+
+// crossTilesFields: the fields of a Crossword tiles view that differ from what the seat may know, as marks; an
+// empty list when every field is right.
+func crossTilesFields(save, v view, seat int) []string {
+	racks, pend := list(save["racks"]), list(save["pend"])
+	again := list(save["again"])
+	turn := num(save["turn"])
+	want := map[string]any{
+		"mode": save["mode"], "level": save["level"], "seat": seat, "you": seat, "lang": save["lang"], "short": save["short"],
+		"board": save["board"], "rack": racks[seat], "pend": pend[seat], "racks": []int{len(list(racks[0])), len(list(racks[1]))},
+		"bag": len(list(save["bag"])), "turn": turn, "first": save["first"], "myTurn": turn == seat, "cover": false,
+		"scores": save["scores"], "turns": save["turns"], "final": save["final"], "idle": save["idle"], "lines": save["lines"],
+		"over": false, "won": save["winner"], "result": "", "ended": "", "left": save["left"], "wins": save["wins"],
+		"again": again[seat], "theyAgain": again[1-seat],
+	}
+	marks := []string{}
+	for k, x := range v {
+		switch k {
+		case "letters", "values", "squares", "rules", "swapWhy":
+			continue // the rule tables, the same for both seats; the swap line reads the bag count only
+		case "check":
+			if (x == nil) != (len(list(pend[seat])) == 0) {
+				marks = append(marks, "a mark: the Check line does not follow the own tiles put")
+			}
+			continue
+		}
+		w, ok := want[k]
+		if !ok {
+			marks = append(marks, "a mark: a field the secrecy test does not know: "+k)
+			continue
+		}
+		if js(x) != js(w) {
+			marks = append(marks, fmt.Sprintf("a mark: field %s is %.200s, the seat may know %.200s", k, js(x), js(w)))
+		}
+	}
+	for _, k := range []string{"letters", "values", "squares", "rules", "swapWhy", "check"} {
+		if _, ok := v[k]; !ok {
+			marks = append(marks, "a mark: the view lacks "+k)
+		}
+	}
+	return marks
 }

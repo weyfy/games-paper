@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"gamespaper/games/crosstiles"
 	"gamespaper/games/dicecore"
 	"gamespaper/games/doppelkopf"
 	"gamespaper/games/mystery"
@@ -758,8 +759,50 @@ func unwrap(t *testing.T, b []byte) []byte {
 
 // The invite says "real dice" before the yes, and a card game's home rules: the asking tablet's options come
 // through the room as they are.
-func TestTogetherInviteSaysRealDice(t *testing.T) {
-	defs := []kit.Def{pig.Def(), doppelkopf.Def(), skat.Def(), mystery.Def()}
+func TestTogetherInviteSaysTheOptions(t *testing.T) {
+	notice := inviteNotice(t, []kit.Def{pig.Def(), doppelkopf.Def(), skat.Def()})
+	if n := notice("pig", `{"mode":"linked","dice":"real","goal":100}`); n != dicecore.RealTwo {
+		t.Fatalf("real dice: notice %q", n)
+	}
+	if n := notice("pig", `{"mode":"linked","dice":"tablet","goal":100}`); n != "" {
+		t.Fatalf("tablet dice: notice %q", n)
+	}
+	for _, c := range []struct{ game, opts, want string }{
+		{"doppelkopf", `{"mode":"linked","level":2,"deals":8,"duty":false,"noNines":false,"poverty":true,"second":true}`,
+			"Rules on: Poverty · Second ten of hearts"},
+		{"doppelkopf", `{"mode":"linked","level":2,"deals":24,"duty":true,"noNines":false,"poverty":false,"second":false}`,
+			"Rules on: Compulsory solos"},
+		{"doppelkopf", `{"mode":"linked","level":2,"deals":8}`, ""},
+		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true,"kontra":true,"ramsch":false,"bock":true}`,
+			"Rules on: Kontra and Re · Bock"},
+		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true}`, ""},
+	} {
+		if n := notice(c.game, c.opts); n != c.want {
+			t.Fatalf("%s %s: notice %q, want %q", c.game, c.opts, n, c.want)
+		}
+	}
+}
+
+// The same for the two games that say their options in a line of their own. A second test with its own room:
+// a room takes ten questions of one device in a minute (maxAskRate), and one test must stay under that.
+func TestTogetherInviteSaysTheOptionsLine(t *testing.T) {
+	notice := inviteNotice(t, []kit.Def{mystery.Def(), crosstiles.Def()})
+	for _, c := range []struct{ game, opts, want string }{
+		{"mystery", `{"mode":"linked","level":1,"places":3,"fill":true}`, "Rules: 3 seats · tablet seats at Gentle · sheet fills itself"},
+		{"mystery", `{"mode":"linked","level":3,"places":4,"fill":false}`, "Rules: 4 seats · tablet seats at Strong · sheet by hand"},
+		{"crosstiles", `{"mode":"linked","level":2,"lang":"en","short":true}`, "English words, short game."},
+		{"crosstiles", `{"mode":"linked","level":2,"lang":"de"}`, "German words, whole game."},
+	} {
+		if n := notice(c.game, c.opts); n != c.want {
+			t.Fatalf("%s %s: notice %q, want %q", c.game, c.opts, n, c.want)
+		}
+	}
+}
+
+// inviteNotice: a room with these games and two tablets in it; the function it gives lets Anna ask Ben for a
+// game with options, reads the notice Ben's question shows and takes the question back.
+func inviteNotice(t *testing.T, defs []kit.Def) func(game, opts string) string {
+	t.Helper()
 	r := room.New(room.Config{Hold: 3 * time.Second, Games: defs})
 	ln, err := room.Listen("127.0.0.1:0")
 	if err != nil {
@@ -801,26 +844,5 @@ func TestTogetherInviteSaysRealDice(t *testing.T) {
 		}
 		return v.Asks[0].Notice
 	}
-	if n := notice("pig", `{"mode":"linked","dice":"real","goal":100}`); n != dicecore.RealTwo {
-		t.Fatalf("real dice: notice %q", n)
-	}
-	if n := notice("pig", `{"mode":"linked","dice":"tablet","goal":100}`); n != "" {
-		t.Fatalf("tablet dice: notice %q", n)
-	}
-	for _, c := range []struct{ game, opts, want string }{
-		{"doppelkopf", `{"mode":"linked","level":2,"deals":8,"duty":false,"noNines":false,"poverty":true,"second":true}`,
-			"Rules on: Poverty · Second ten of hearts"},
-		{"doppelkopf", `{"mode":"linked","level":2,"deals":24,"duty":true,"noNines":false,"poverty":false,"second":false}`,
-			"Rules on: Compulsory solos"},
-		{"doppelkopf", `{"mode":"linked","level":2,"deals":8}`, ""},
-		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true,"kontra":true,"ramsch":false,"bock":true}`,
-			"Rules on: Kontra and Re · Bock"},
-		{"skat", `{"mode":"linked","level":2,"deals":12,"tour":true}`, ""},
-		{"mystery", `{"mode":"linked","level":1,"places":3,"fill":true}`, "Rules: 3 seats · tablet seats at Gentle · sheet fills itself"},
-		{"mystery", `{"mode":"linked","level":3,"places":4,"fill":false}`, "Rules: 4 seats · tablet seats at Strong · sheet by hand"},
-	} {
-		if n := notice(c.game, c.opts); n != c.want {
-			t.Fatalf("%s %s: notice %q, want %q", c.game, c.opts, n, c.want)
-		}
-	}
+	return notice
 }

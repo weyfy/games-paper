@@ -59,6 +59,7 @@ import (
 	"gamespaper/games/ship"
 	"gamespaper/games/shutbox"
 	"gamespaper/games/sixtysix"
+	"gamespaper/games/skat"
 	"gamespaper/games/spite"
 	"gamespaper/games/sudokurace"
 	"gamespaper/games/tenthousand"
@@ -140,7 +141,7 @@ func config() room.Config {
 			foxgeese.Def(), konane.Def(), honeycomb.Def(),
 			fiverow.Def(), dots.Def(), goban.Def(), chess.Def(), eights.Def(), sixtysix.Def(), rummy.Def(), gofish.Def(), war.Def(), market.Def(), poker.Def(),
 			tenthousand.Def(), pig.Def(), hundred.Def(), ship.Def(), shutbox.Def(),
-			oldmaid.Def(), cribbage.Def(), spite.Def(), hearts.Def(),
+			oldmaid.Def(), cribbage.Def(), spite.Def(), hearts.Def(), skat.Def(),
 			folded.Def(), wordsteps.Def(), dicesheets.Def(), racetrack.Def(),
 			conquest.Def()},
 		Rules: map[string]string{"seabattle": seabattle.Rules, "dominoes": dominoes.Rules, "liarsdice": liarsdice.Rules,
@@ -148,7 +149,7 @@ func config() room.Config {
 			"letterstwo": letterstwo.Rules, "codebreaker": codebreaker.Rules, "eights": eights.Rules, "sixtysix": sixtysix.Rules,
 			"rummy": rummy.Rules, "gofish": gofish.Rules, "war": war.Rules, "market": market.Rules, "poker": poker.Rules,
 			"tenthousand": tenthousand.Rules, "pig": pig.Rules, "hundred": hundred.Rules, "ship": ship.Rules, "shutbox": shutbox.Rules,
-			"oldmaid": oldmaid.Rules, "cribbage": cribbage.Rules, "spite": spite.Rules, "hearts": hearts.Rules,
+			"oldmaid": oldmaid.Rules, "cribbage": cribbage.Rules, "spite": spite.Rules, "hearts": hearts.Rules, "skat": skat.Rules,
 			"folded": folded.Rules, "wordsteps": wordsteps.Rules, "dicesheets": dicesheets.Rules, "racetrack": racetrack.Rules,
 			"foxgeese": foxgeese.Rules, "konane": konane.Rules, "honeycomb": honeycomb.Rules,
 			"conquest": conquest.Rules},

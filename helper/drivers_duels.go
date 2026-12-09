@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 )
 
-// cardDuels: the drivers of the card games of pack G2 (Cribbage, Old maid, Spite and malice, Hearts). Each plays
+// cardDuels: the drivers of the card games of pack G2 (Cribbage, Old maid, Spite and malice, Hearts) and of Skat. Each plays
 // against the tablet at its lowest and its highest level; the candidates hold every move of the view's own hand
 // and some that the game must refuse.
 func cardDuels(d map[string]driver, over func(view) bool) {
@@ -68,4 +68,33 @@ func cardDuels(d map[string]driver, over func(view) bool) {
 			}
 			return out
 		}}
+	// Skat: one person and two tablet places; the second form has a 24-deal evening with every home rule.
+	skatOpts := []string{`{"mode":"tablet","level":1}`, `{"mode":"tablet","level":2,"deals":24,"kontra":true,"ramsch":true,"bock":true,"tour":true}`}
+	d["skat"] = driver{opts: skatOpts, tablet: tab, max: 4000, over: over,
+		keys:  []string{"bid", "hold", "pass", "take", "hand", "push", "put", "declare", "say", "play", "next", "again"},
+		cands: skatCands(pick, bad)}
+}
+
+// skatCands: every bid the view offers and one that is no game value, the answers, the Skat, two cards and one
+// card to put away, random declarations (some the game must refuse), the Kontra words and every card of the hand.
+func skatCands(pick func(*rand.Rand, []int, int) string, bad []string) func(v view, r *rand.Rand, step int) []string {
+	kinds := []string{"clubs", "spades", "hearts", "diamonds", "grand", "null", "trumps"}
+	return func(v view, r *rand.Rand, step int) []string {
+		h := hand(v)
+		out := append([]string{`{"next":true}`, `{"bid":19}`, `{"hold":true}`, `{"pass":true}`, `{"take":true}`,
+			`{"hand":true}`, `{"push":true}`, `{"say":"kontra"}`, `{"say":"re"}`, `{"say":"no"}`, `{"say":"double"}`,
+			`{"put":` + pick(r, h, 2) + `}`, `{"put":` + pick(r, h, 1) + `}`, `{"declare":{"kind":"grand"}}`,
+			fmt.Sprintf(`{"declare":{"kind":"%s"}}`, kinds[r.IntN(4)])}, bad[:2]...)
+		for _, b := range arr(v, "bids") {
+			out = append(out, fmt.Sprintf(`{"bid":%d}`, num(b)))
+		}
+		for range 2 {
+			out = append(out, fmt.Sprintf(`{"declare":{"kind":"%s","hand":%t,"schneider":%t,"schwarz":%t,"ouvert":%t}}`,
+				kinds[r.IntN(len(kinds))], r.IntN(2) == 0, r.IntN(3) == 0, r.IntN(5) == 0, r.IntN(6) == 0))
+		}
+		for _, c := range h {
+			out = append(out, `{"play":`+card(c)+`}`)
+		}
+		return append(out, rare(r, 40, `{"again":true}`)...)
+	}
 }

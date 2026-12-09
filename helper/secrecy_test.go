@@ -145,6 +145,28 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// Skat: the hands of the other two places (the declarer's once it lies open in an ouvert game), and the Skat
+	// to everyone but the declarer who took it up.
+	cs["skat"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`, `{"mode":"linked","level":3,"kontra":true,"ramsch":true}`},
+		cands: d["skat"].cands, steps: 1200,
+		hidden: func(save, v view, seat int) ([]string, []string) {
+			if save["over"] == true {
+				return nil, nil
+			}
+			decl, game := num(save["declarer"]), obj(save["game"])
+			open := save["declared"] == true && game["ouvert"] == true
+			var never []string
+			for q := 0; q < 3; q++ {
+				if q != seat && !(open && q == decl) {
+					never = append(never, quoted(list(list(save["hands"])[q]))...)
+				}
+			}
+			// The Skat stays hidden until the deal is over (the count turns it up), except from a declarer who took it.
+			if !(seat == decl && save["picked"] == true) && save["step"] != "count" {
+				never = append(never, quoted(list(save["skat"]))...)
+			}
+			return never, nil
+		}}
 	cs["war"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["war"].cands, steps: 900,
 		hidden: func(save, v view, seat int) ([]string, []string) {
 			if save["over"] == true {

@@ -194,3 +194,19 @@ func TestEndCardKeepsTheGameTextAndShowsTheRosette(t *testing.T) {
 		}
 	}
 }
+
+// Every game of games.list has its own entry in the kinds map of ListPage.qml: without one a game shows under
+// Board and no other test fails. The trick games are card games.
+func TestListEveryGameHasItsKind(t *testing.T) {
+	_, _, kinds := listTabs(t)
+	for _, d := range registry() {
+		if kinds[d.ID] == "" {
+			t.Errorf("%s: no entry in the kinds map of shell/ListPage.qml", d.ID)
+		}
+	}
+	for _, id := range []string{"hearts", "skat"} {
+		if kinds[id] != "cards" {
+			t.Errorf("%s: kind %q, want \"cards\"", id, kinds[id])
+		}
+	}
+}

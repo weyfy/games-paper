@@ -1,7 +1,7 @@
 # Games for the reMarkable Paper Pro
 
-Seventy small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 40 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-one small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 41 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -15,7 +15,17 @@ It is not made by or affiliated with reMarkable.
 
 The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
 
-Version: 0.7.1 (the file `VERSION`).
+Version: 0.7.2 (the file `VERSION`).
+
+## New in 0.7.2
+- **Skat.** The German trick game for three, by the official order. Bid in game values, take the Skat or
+  play hand, and play suit, grand or null, with hand, schneider, schwarz and ouvert. The count shows how each
+  game's value comes about. Against two tablet players at three levels, or two people on two tablets with the
+  tablet in the third seat. Kontra and Re, Ramsch, Bock rounds and tournament points are switches, all off
+  by default.
+- **Updating to 0.7.2.** Skat against the tablet needs only the tablets. Skat on two tablets needs a game
+  room of 0.7.2: an older room says "This room does not have that game." The other games play with a room
+  of 0.7.0 as before.
 
 ## New in 0.7.1
 - **Keys under a card.** While an end, waiting, link or question card shows, a typed key changes nothing
@@ -249,6 +259,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Cribbage | Fifteens, pairs and runs in the play and the show, pegged on a drawn board to 121. Against the tablet at three levels, or a second tablet. |
 | Spite and malice | Two packs, kings wild: build up from ace to queen and empty your stock of 20 first. Against the tablet at three levels, or a second tablet. |
 | Hearts | Four at the table: pass three, avoid hearts and the queen of spades, or take them all. Three tablet players at three levels, or two tablets across with the tablet in the other two seats. |
+| Skat | Bid game values, take the Skat or play hand, then alone against two: suit, grand or null, with the count of each game shown. Two tablet players at three levels, or two tablets with the tablet in the third seat. Kontra and Re, Ramsch and Bock as switches. |
 | Torch and deck | A dungeon in one deck of playing cards for one player. Fight, slip past, keep the torch alight. |
 | Harbour market | Buy quays round a harbour, build, trade and outlast a season clock. 2 to 4 seats, tablet players at three levels, or a second tablet. |
 | Poker | Two own cards, five shared cards, bets with play chips; the best five cards win the pot. 2 to 6 seats: tablets, browsers, and seats the tablet plays at three levels. |
@@ -329,6 +340,10 @@ and a **Redraw** button that clears ghosting.
 <p>
   <img src="docs/screenshots/hearts-play.png" width="49%" alt="Hearts: the three other places with their points round the open trick; the own hand below, cards that may not be played grey">
   <img src="docs/screenshots/cribbage-play.png" width="49%" alt="Cribbage: the drawn peg board, the count of the play and the cards laid; the own hand below">
+</p>
+<p>
+  <img src="docs/screenshots/skat-count.png" width="49%" alt="Skat: the count of a won clubs game, with the line of its value, the card points and the two cards put away">
+  <img src="docs/screenshots/skat-bid.png" width="49%" alt="Skat bidding: the next game values to bid and what each game kind of the hand is worth">
 </p>
 <p>
   <img src="docs/screenshots/spite-play.png" width="49%" alt="Spite and malice: the four builds in the middle, both stocks and side piles; the own hand below">
@@ -441,7 +456,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 40 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 41 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -625,7 +640,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 71 games ok` (70 games and the pen test).
+   The last line says `all 72 games ok` (71 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:

@@ -37,6 +37,7 @@ var games = [
     {"id":"cribbage","title":"Cribbage","blurb":"Fifteens, pairs and runs to 121. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"spite","title":"Spite and malice","blurb":"Empty your stock first; kings are wild. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"hearts","title":"Hearts","blurb":"Avoid hearts and the queen of spades. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
+    {"id":"skat","title":"Skat","blurb":"Bid, take the Skat, play alone against two. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"drawguess","title":"Draw and guess","blurb":"One draws a word with the pen, the other guesses it. Two tablets.","saved":true,"ways":["tablets"]},
     {"id":"folded","title":"Folded drawing","blurb":"Draw a head, a body and legs without seeing the rest. Two tablets.","saved":true,"ways":["tablets"]},
     {"id":"categories","title":"Categories","blurb":"Five words on one letter. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},

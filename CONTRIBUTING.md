@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Open an [issue](https://github.com/weyfy/games-paper/issues/new/choose). These facts help to find the cause:
+Open an [issue](https://github.com/weyfy/reGames/issues/new/choose). These facts help to find the cause:
 
 - the **Games** version (the name of the zip you installed, or the commit you built),
 - the tablet and its **OS version** (Settings, Help, About),

@@ -119,6 +119,10 @@ func TestListCardsAndDiceAreTwoTabsOfOnePage(t *testing.T) {
 	if n := count["puzzle"]; n <= upright || n > 2*upright || n > 2*side {
 		t.Errorf("tab puzzle holds %d games: want two pages upright, at most %d upright and %d on its side", n, 2*upright, 2*side)
 	}
+	// The Board tab holds two pages: 18 games since Night raid (pack G6a).
+	if n := count["board"]; n <= upright || n > 2*upright || n > 2*side {
+		t.Errorf("tab board holds %d games: want two pages, at most %d upright and %d on its side", n, 2*upright, 2*side)
+	}
 }
 
 // The level names come from one place (shell/Levels.qml) for scales of 2 to 6 levels; the Level row and the

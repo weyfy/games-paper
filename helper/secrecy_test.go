@@ -350,6 +350,9 @@ func hiddenCases() map[string]hiddenCase {
 			}
 			return never, nil
 		}}
+	// Night raid (pack G6a): the other side's ranks until a meeting in the open or a light shows one; the other
+	// set-up until the end (raid_secrecy_test.go replays the moves from the save).
+	cs["raid"] = hiddenCase{opts: []string{`{"mode":"linked","level":1}`}, cands: d["raid"].cands, steps: 1200, hidden: raidHidden}
 	cs["letterstwo"] = hiddenCase{opts: []string{`{"mode":"linked","lang":"en","level":1,"rounds":2}`}, steps: 600,
 		cands: sc["letterstwo"],
 		hidden: func(save, v view, seat int) ([]string, []string) {

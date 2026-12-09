@@ -22,6 +22,7 @@ import (
 // actor may count them as moves.
 var bothSeats = map[string]map[string]string{
 	"seabattle": {"place": "both seats place their fleets at the same time; ready ends it (the turn only says who shoots first)"},
+	"raid":      {"place": "both seats set up their boats at the same time; ready ends it (the turn only says who moves first)"},
 }
 
 func TestNoMoveOutOfTurn(t *testing.T) {

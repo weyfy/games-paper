@@ -70,6 +70,7 @@ var games = [
     {"id":"honeycomb","title":"Honeycomb","blurb":"Connect your two edges with a chain of cells.","saved":true,"ways":["tablet","two","tablets"]},
     {"id":"conquest","title":"Isles","blurb":"Take the isles in dice battles. Hold the most when the last tide comes.","saved":true,"ways":["tablets"]},
     {"id":"delta","title":"River delta","blurb":"Gather, trade and build on a river delta, where the sea rises each winter.","saved":true,"ways":["tablet","two","tablets"]},
+    {"id":"raid","title":"Night raid","blurb":"Hidden ranks at sea. Reach their lighthouse. Against the tablet or two tablets.","saved":true,"ways":["tablet","tablets"]},
     {"id":"dicecup","title":"Dice cup","blurb":"Throw one to six dice for a game on the table. Tap a die to hold it.","saved":true,"ways":[]},
     {"id":"pipes","title":"Pipes","blurb":"Turn the pieces until one net reaches every cell.","saved":true,"ways":[]},
     {"id":"galaxies","title":"Galaxies","blurb":"Draw walls so each galaxy holds one dot and turns round it.","saved":true,"ways":[]},

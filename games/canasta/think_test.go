@@ -8,7 +8,7 @@ import (
 	"gamespaper/kit/cards"
 )
 
-// wrong: a chooser for the tablet whose every action the rules refuse (the test hook of J-8): a discard before
+// wrong: a chooser for the tablet whose every action the rules refuse (a test hook): a discard before
 // the draw, a draw after it.
 func wrong(k know, _ int, _ *rand.Rand, _ *int) action {
 	if k.Step == stepDraw {

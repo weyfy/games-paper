@@ -199,5 +199,5 @@ These tools run once after a change of their sources; their results are committe
 
 ## Release
 
-The release zip `gamespaper-<version>-arm64.zip` holds the folder `gamespaper` of `./build.sh`. The version is in
+The release zip `regames-<version>-arm64.zip` holds the folder `gamespaper` of `./build.sh`. The version is in
 the file `VERSION`; `manifest.json` has no version field.

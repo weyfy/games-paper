@@ -27,7 +27,7 @@ Item {
         tenthousand: "dice", pig: "dice", hundred: "dice", ship: "dice", shutbox: "dice",
         words: "words", letters: "words", letterstwo: "words", drawguess: "words", categories: "words",
         wordsteps: "words", folded: "words", dicesheets: "dice", racetrack: "board",
-        conquest: "board", delta: "board", dicecup: "dice",
+        conquest: "board", delta: "board", raid: "board", dicecup: "dice",
         pentest: "tool" })
     // Older kind names: a kind and its tab. "table" was the tab of table games, later "Cards and dice", now two
     // tabs, Cards and Dice: an old "table" or "cards" opens Cards. Each of the two fits one page, upright and on

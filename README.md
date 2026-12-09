@@ -1,7 +1,7 @@
-# Games for the reMarkable Paper Pro
+# reGames: games for the reMarkable Paper Pro
 
-Seventy-four small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
-games, puzzles, table games for up to six players, and 44 games that two people play on two tablets. One app, one list, made for the colour
+Seventy-five small games for the reMarkable Paper Pro: chess, sudoku, go, backgammon, card games, patience, dice
+games, puzzles, table games for up to six players, and 45 games that two people play on two tablets. One app, one list, made for the colour
 e-ink screen. It works offline, except a game on two tablets or with a browser, and saves each game after every
 move.
 
@@ -10,12 +10,28 @@ move.
   <img src="docs/screenshots/chess.png" width="49%" alt="Chess against the tablet, level 3">
 </p>
 
-Games is an app for [AppLoad](https://github.com/asivery/rm-appload). It is free software (GPL-2.0-or-later).
-It is not made by or affiliated with reMarkable.
+reGames is an app for [AppLoad](https://github.com/asivery/rm-appload); on the tablet its tile is called
+"Games". It is free software (GPL-2.0-or-later). It is not made by or affiliated with reMarkable.
 
-The code was written with [Claude Code](https://claude.com/claude-code) and tested on the author's own tablet.
+**Made by AI.** Claude, the AI model of Anthropic, wrote this app as a coding agent in
+[Claude Code](https://claude.com/claude-code): the code, the drawings, the rules pages, the tests and this page.
+The parts by other people are named in [THIRD-PARTY.md](THIRD-PARTY.md). A person set the goals, chose what to
+build and tried the games on their own tablets.
 
-Version: 0.7.6 (the file `VERSION`).
+Version: 0.7.7 (the file `VERSION`).
+
+## New in 0.7.7
+- **Night raid.** A game of hidden ranks for two at sea, of this app's own design. Each side sets up 16 boats
+  in its two back rows: a lighthouse, fireships, lanterns and five ranks of sails. Boats move one cell; when
+  two meet, the higher rank stays. A fireship sinks with any boat it meets, a lantern lights a boat and shows
+  its rank, and in the fog a meeting shows no rank. Reach the other side's lighthouse to win. Against the
+  tablet at three levels, or two people on two tablets, each setting up at the same time.
+- **A new name: reGames.** The project and its release zip are called reGames now
+  (`regames-0.7.7-arm64.zip`); the old links still lead here. On the tablet nothing changes: the tile is
+  still "Games", and an update keeps every saved game.
+- **Updating to 0.7.7.** Night raid against the tablet needs only the tablets. On two tablets it needs a game
+  room of 0.7.7: an older room says "This room does not have that game." The other games play with the room
+  they have.
 
 ## New in 0.7.6
 - **River delta.** A trading and building game of this app's own design for two. Huts on tiles gather four
@@ -351,6 +367,7 @@ The games in the order of the list, tab by tab: Board, Cards, Dice, Puzzles, Wor
 | Word steps | Change one letter a step from the start word to the goal word, in German or English. Alone or on two tablets; fewer steps win. |
 | Isles | Take regions on seven isles in dice battles; whole isles bring armies, and the player behind gets more. 2 to 4 players, tablet players at three levels, real or tablet dice, a short game of about 20 minutes, or a second tablet. |
 | River delta | Build huts on a river delta, trade at a moving market and fill guild orders; each winter the sea covers bare land. Against the tablet at three levels, a friend at one tablet, or a second tablet; a short game of eight seasons. |
+| Night raid | Hidden ranks on a sea of 8 by 8 with fog: set up 16 boats, meet the other side's boats and reach their lighthouse. A fireship sinks with what it meets, a lantern shows a rank. Against the tablet at three levels, or two tablets. |
 | Dice cup | One to six drawn dice for a game on the table: tap to throw, tap a die to hold it; the sum and the last five throws. |
 
 Two tools sit in Settings: the **pen test** (draw, and read the pen's delay and the screen's refresh mode) and
@@ -439,6 +456,10 @@ and a **Redraw** button that clears ghosting.
   <img src="docs/screenshots/delta-two-anna.png" width="49%" alt="River delta on two tablets: own goods open, the other's goods as a count">
 </p>
 <p>
+  <img src="docs/screenshots/raid-fight.png" width="49%" alt="Night raid: the sea of 8 by 8 with fog cells, own boats with their ranks, the other side's backs, and the line of a meeting">
+  <img src="docs/screenshots/raid-over.png" width="49%" alt="The end of Night raid: both set-ups open on the board, the boats each side lost and the count">
+</p>
+<p>
   <img src="docs/screenshots/dicesheets-two-side-end-anna.png" width="49%" alt="The end of Dice sheets on its side: both sheets with the points of each row and column">
   <img src="docs/screenshots/wordsteps-two-end-anna.png" width="49%" alt="The end of Word steps on two tablets: both ladders and the tablet's way">
 </p>
@@ -520,7 +541,7 @@ The emulator shows exact colours; the tablet's colour screen shows them softer.
 ## Two tablets together
 
 Two people, each with a tablet, find each other once in the game room and then play game after game.
-Nobody types a code. The 44 games whose card shows the two-tablets sign play this way;
+Nobody types a code. The 45 games whose card shows the two-tablets sign play this way;
 [docs/play-together.md](docs/play-together.md) has the design.
 
 1. On each tablet: open Games, tap **Together**, then **Connect**. The first time, the tablet asks for its name.
@@ -689,8 +710,9 @@ reMarkable 1 or 2.
 
 ## Install
 
-1. Download `gamespaper-<version>-arm64.zip` from the
-   [releases page](https://github.com/weyfy/games-paper/releases) and unpack it. It holds the folder `gamespaper`.
+1. Download `regames-<version>-arm64.zip` from the
+   [releases page](https://github.com/weyfy/reGames/releases) and unpack it. It holds the folder `gamespaper`
+   (the app's name inside the tablet; a release before 0.7.7 has a zip called `gamespaper-...`).
 2. Connect the tablet with its USB cable. The root password is on the tablet: Settings, Help, About, Copyrights
    and licenses. Copy the folder:
 
@@ -704,7 +726,7 @@ reMarkable 1 or 2.
    ssh root@10.11.99.1 /home/root/xovi/exthome/appload/gamespaper/backend/entry --check
    ```
 
-   The last line says `all 75 games ok` (74 games and the pen test).
+   The last line says `all 76 games ok` (75 games and the pen test).
 4. On the tablet open AppLoad, tap its reload button once, then tap **Games**.
 
 To install from a clone of this repository, build the app first (Docker only), then run the install script:
@@ -781,7 +803,7 @@ How the app is made, its files, the emulator and the tests: [docs/development.md
 - **A game starts new and its old game is gone.** A save file that does not load is kept as
   `/home/root/.local/share/gamespaper/<game>.json.bad`; the game starts new.
 
-To report a fault, open an [issue](https://github.com/weyfy/games-paper/issues/new/choose).
+To report a fault, open an [issue](https://github.com/weyfy/reGames/issues/new/choose).
 [CONTRIBUTING.md](CONTRIBUTING.md) says what a report needs.
 
 ## Licences

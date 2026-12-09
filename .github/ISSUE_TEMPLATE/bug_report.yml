@@ -14,7 +14,7 @@ body:
     attributes:
       label: Games version
       description: The name of the zip you installed, or the commit you built.
-      placeholder: gamespaper-0.1.0-arm64.zip
+      placeholder: regames-0.7.7-arm64.zip
     validations:
       required: true
   - type: input
